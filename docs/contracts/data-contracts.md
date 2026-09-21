@@ -1,0 +1,93 @@
+# 数据契约（草案 v0.1）
+
+> 定稿人：刘政 ｜ Material 初稿：毕鑫 ｜ 其余四类初稿：刘政
+> 这些 schema 是全系统的通用语言。Python 侧用 pydantic 实现，字段名以下表为准，不得自创同义词。
+
+## 1. Material（材料分段）— 毕鑫出初稿
+
+卷宗解析的最小单元。**生成端（合成案例）与解析端（ingest）共用此定义，一头定死。**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `material_id` | str | 全局唯一：`{case_id}-{doc_seq}-{para_seq}`，如 `A-03-012` |
+| `case_id` | str | 案例编号：`A` / `B` / `C` |
+| `doc_type` | enum | 讯问笔录/询问笔录/司法审计报告/合同/发票/银行流水/提取笔录/价格认定书/其他 |
+| `title` | str | 文件名（不含扩展名） |
+| `source_file` | str | 相对路径 `data/cases/{case_id}/...` |
+| `page` | int | PDF 页码（docx 记 0） |
+| `seq` | int | 段落序号（从 1） |
+| `text` | str | 段落原文，**不清洗不改写**（溯源的对象就是它） |
+| `meta` | dict\|null | 可选结构化槽位：speaker/date/amount 等，仅供检索加权，不作为结论依据 |
+
+```json
+{"material_id": "A-03-012", "case_id": "A", "doc_type": "司法审计报告",
+ "title": "司法审计报告(节选)", "source_file": "data/cases/A/03_审计报告.docx",
+ "page": 0, "seq": 12, "text": "经审计，张某于2024年3月5日至7日分三笔将79.5万元转入其个人账户……",
+ "meta": {"amount": 795000, "date_range": ["2024-03-05", "2024-03-07"]}}
+```
+
+## 2. Finding（结论）— 刘政出初稿
+
+系统最终输出。三类措辞口径冻结：**要件证据缺口 `gap` / 材料间事实冲突 `conflict` / 取证程序瑕疵 `procedure`**。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `finding_id` | str | `F-{case_id}-{n}` |
+| `type` | enum | `gap` / `conflict` / `procedure` |
+| `severity` | enum | `high` / `medium` / `low`（Adjudicator 排序用） |
+| `statement` | str | 结论表述，一句话；gap 类必须以"在已检索范围内未发现"开头 |
+| `rule_ref` | str | 引用的规则条目 id（指向 `data/rules/` 的 YAML，如 `R-crime224-elm3`） |
+| `evidence_refs` | list[str] | 支撑材料 material_id 列表 |
+| `citations` | list[Citation] | 见 §3；gap 类为空（无原文可引） |
+| `search_log_ids` | list[str] | 指向检索日志记录 id（gap 类必填 ≥1） |
+| `remediation` | str | 补证方向建议 |
+| `audit_hash` | str | 结论集 SHA-256 链的一环 |
+
+## 3. Citation（引用）— 刘政出初稿
+
+**claim / verified 两态**：Builder 只能产出 `claim`；`verified` 由 Locator（`app/evidence`）独立产生。模型无权写 `verified`。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `state` | enum | `claim` / `verified` |
+| `material_id` | str | 主张/命中的材料 |
+| `quoted_text` | str | 被引原文（Builder 主张的片段） |
+| `locator` | object\|null | 仅 verified 态有：`{"path": "exact"\|"fuzzy", "page": n, "span": [start, end], "score": 0.0-1.0}` |
+
+**拦截规则**：Auditor 阶段结束时仍为 `claim` 且定位失败的 Citation → 整条 Finding 被拦截，不得输出。
+
+## 4. CoverageJudgment（要件覆盖判定）— 刘政出初稿
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `element_id` | str | 指向规则表的构成要件条目 |
+| `crime_id` | str | 罪名规则文件 id |
+| `verdict` | enum | `covered` / `partial` / `missing` |
+| `search_log_ids` | list[str] | **必填 ≥1**：判定依据的检索日志（缺检阅痕迹 = 完整性门退回，Mock 实测已验证此规则） |
+| `confidence` | float | 0-1，<0.55 触发旗舰复审路由 |
+
+## 5. SearchLog（检索日志）— Q4 复审修正的核心机制
+
+**由检索基础设施（`app/knowledge`）落盘生成，模型只能引用其 id，不得自造内容。**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `log_id` | str | `L-{run_id}-{n}` |
+| `run_id` | str | 流水线运行 id |
+| `query` | str | 实际发出的检索词 |
+| `hits` | list | `[{material_id, score}]` top-k 原样记录 |
+| `ts` | str | ISO 时间戳 |
+
+## 6. PipelineEvent（流水线事件）— 刘政出初稿
+
+SSE 推给前端的实时事件，前端只消费不解析业务对象。
+
+```json
+{"ts": "...", "run_id": "...", "stage": "builder|auditor|adjudicator|system",
+ "event_type": "extract_start|candidate|locate_fail|blocked|coverage|gate_return|finalized|...",
+ "payload": {...}, "case_id": "A"}
+```
+
+## 7. 审计链
+
+一次 run 的全部 Finding 序列化后做 SHA-256 链式哈希（每条 Finding 的 `audit_hash` 包含前一条的哈希）。任何改动 → 链断，可程序化验证。
