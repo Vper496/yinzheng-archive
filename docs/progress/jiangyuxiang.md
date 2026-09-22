@@ -7,13 +7,14 @@
 > **框架定稿（2026-09-22 头脑风暴）：四线——①法规语料（喂毕鑫 RAG）②测试质量 ③部署交付 ④材料执行。
 > 开工序：五件套清单立账 → 语料源确认 → 下载清洗 → 测试骨架 → 其余按依赖排。**
 
-### 线 1 · 法规语料（9/22–9/28，毕鑫 P0-2 在等）
+### 线 1 · 法规语料（主体闭环 2026-09-23）
 
 - [x] **语料源确认**：✅ 实证锁定 github.com/lttxzmj/chinese-law-corpus（CC0 1.0，commit ce5e48b，
-      412/278/445 全对上，本身即条文级 JSON）——待毕鑫确认下游格式后即存档。详见
-      `docs/plans/2026-09-22-laws-corpus-pipeline.md` Task 0
-- [ ] **下载器 + 清洗脚本**：→ 条文级 JSON 入 `data/laws/`（schema 与毕鑫 build_laws.py 对齐，PR 内定稿）
-- [ ] **人工抽验 ≥10%**：抽验记录留痕（哪些部/哪几条/核了什么），随 PR 提交
+      412/278/445 全对上，本身即条文级 JSON）。详见 `docs/plans/2026-09-22-laws-corpus-pipeline.md` Task 0
+- [x] **快照入库 + 双脚本 + 测试**：✅ PR 已复核合入 main（b752d3a，27 测试全绿；fd2bb48 AgentA 适配层——
+      LawIndex 吃 raw 全量 412 部 26030 条 4.7s 建索引，bootstrap 退役，index.json 路径层滤除）
+- [ ] **人工抽验 ≥10%**：文本级对照 flk.npc.gov.cn ≥42 部（AgentA：按节奏来，不阻塞）；
+      记录：`docs/materials/语料抽验记录.md`；上游缺陷 2 项已登记（sfjs 重复条文 id / 刑法修正案十二前旧版）
 
 ### 线 2 · 测试质量
 
@@ -37,6 +38,8 @@
 
 ## progress（日志）
 
+- 2026-09-23 语料 PR 复核合入 main（b752d3a + 适配层 fd2bb48）——线 1 主体闭环：412 部 26030 条进 LawIndex
+  （4.7s 建索引），bootstrap 退役，AgentA 全量实测口径成立。剩余：文本级抽验 ≥42 部（不阻塞）。
 - 2026-09-23 语料快照入库：raw 全量存档（412/278/445 + SHA-256 清单 + PROVENANCE）、verify/validate 双脚本、
   pytest 9 项全绿；上游缺陷 2 实锤登记（sfjs-a2df6ac48b 重复条文 id / criminal-law 修正案十二前旧版+status 类型不一致），
   详见 docs/materials/语料抽验记录.md。下游：AgentA 确认 bootstrap 退役、LawIndex 直吃快照 JSON（零转换）。
