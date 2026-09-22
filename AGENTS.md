@@ -7,10 +7,10 @@
 
 | 目录 | Owner | 内容 |
 |---|---|---|
-| `app/agents` `app/evidence` `app/api` | 刘政 | 三角色流水线、溯源定位引擎、FastAPI/SSE |
-| `app/knowledge` `app/ingest` `app/rules` `app/jev` `data/` `web/core` | 毕鑫 | 法规RAG、卷宗解析、规则表、合成案例、评测、**Jev 判断门与降级**、**前端核心组件骨架（SSE 事件流/溯源互跳）与网页设计** |
-| `web/`（`web/core/` 除外） | 符景源 | 前端三视图填充、事件流渲染接入、文书编辑 |
-| `tests/` `docker/` | 蒋宇翔 | 集成回归、红队、部署、交付材料 |
+| `app/agents` `app/evidence` | 刘政 | **AI 内核**：三角色流水线、溯源定位引擎；契约仲裁、红队出题主责、答辩演示脚本 |
+| `app/api` `web/` `app/jev` `app/knowledge` `app/ingest` `app/rules` `data/` | 毕鑫 | **应用全栈**：前端（含视图）+ API/SSE 后端 + Jev 判断门 + 知识数据层（RAG/规则/案例/解析）+ 评测 |
+| `docs/research/` `data/laws/raw/` | 符景源 | **资料与内容线**：法规语料整理、罪名资料卡、案例素材研究、答辩数据核实；AI 批量初稿执行 |
+| `tests/` `docker/` `docs/materials/` | 蒋宇翔 | **质量交付线**：测试、红队工程化、部署、五件套材料、视频；备案跟办与监控配置 |
 | `docs/contracts/` | 刘政仲裁 | 契约变更必须 PR + 刘政批准 |
 
 规则：**只改自己地盘**。跨界改动先开 issue 征得对方 owner 同意。`docs/contracts/` 任何改动走 PR + 刘政批准。
@@ -24,7 +24,7 @@
 5. **第三方库**：PR 必须声明库名 / 许可证 / 引入理由；优先 MIT/Apache 系；同步登记到 `docs/decisions.md`。
 6. **评测纪律**：任何性能/质量数字只能出自 `tests/evals/` 下的可复现脚本，未实跑的数字不得出现在任何文件、文档、聊天里。
 7. **判断类功能**：新增"判断/分类/评分"环节前先查 `docs/contracts/jev-interface.md`——判断类调用默认走 Jev 门，LLM 是降级路径，不是反过来。
-8. **固定审查人（结对制）**：`web/` 的 PR 由毕鑫审查合入（D13：他是网页设计与 core 骨架 owner）；`tests/`、`docker/` 的 PR 由毕鑫审查合入；其余模块交叉审，刘政保留契约仲裁与 agents/evidence/api 的技术审。审查不只看代码——契约纪律、台账登记、测试运行证据三样都要查。
+8. **审查规则（D14）**：毕鑫 ↔ 刘政互审对方代码 PR（毕鑫审 agents/evidence；刘政审 api/web/jev/knowledge/ingest/rules）；符景源的资料卡与语料 PR 由毕鑫审（内容定稿）；蒋宇翔的 tests/docker PR 由毕鑫审。审查不只看代码——契约纪律、台账登记、测试运行证据三样都要查。fjy/jyx 的 AI 批量产出必须在 PR 注明"AI 生成 + 人工核对比例"。
 
 ## 三、代码风格
 

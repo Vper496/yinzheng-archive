@@ -1,6 +1,6 @@
 # app/api — FastAPI 路由与 SSE
 
-**Owner：刘政** ｜ 契约：`docs/contracts/api-contract.md`（本模块就是它的实现）
+**Owner：毕鑫（D14 起）** ｜ 契约：`docs/contracts/api-contract.md`（本模块就是它的实现，初稿同为毕鑫）
 
 ## 职责
 

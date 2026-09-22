@@ -1,6 +1,6 @@
 # web/ — 案审工作台（前端）
 
-**Owner：符景源（视图层）**；**`web/core/` = 毕鑫**（D13：网页设计 + 前端核心组件骨架） ｜ 契约：`api-contract.md`（对 Mock 模式开发，不等后端）
+**Owner：毕鑫（D14：前端到后端全栈，`web/` 全部归他）** ｜ 契约：`api-contract.md`（对 Mock 模式开发）
 
 ## 职责
 
@@ -18,10 +18,10 @@
 ```
 web/
 ├── index.html           # 工作台入口（CDN 引入清单集中在此）
-├── core/                # 【毕鑫】核心组件骨架：SSE 事件流组件、溯源互跳高亮组件、
-│                        #   视觉设计规范（主题/布局）——出接口给视图层填充
-├── js/                  # 【符景源】按视图分模块（dashboard/timeline/chat/trace/doc）
-├── css/                 # 主题变量一处定义（变量值由 core 的设计规范定）
+├── core/                # 核心组件：SSE 事件流组件、溯源互跳高亮组件、视觉设计规范
+├── js/                  # 视图模块（dashboard/timeline/chat/trace/doc）
+│                        #   减压阀：毕鑫忙不过来时可下放符景源的 ZCode 照 core 规格生成、毕鑫审
+├── css/                 # 主题变量一处定义
 └── mock-note.md         # Mock 模式连接说明（新会话 ZCode 先读）
 ```
 

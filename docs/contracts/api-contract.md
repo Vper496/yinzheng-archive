@@ -1,7 +1,7 @@
 # API 契约（草案 v0.1）
 
-> 定稿人：刘政 ｜ 实现于 `app/api`（FastAPI，自动生成 OpenAPI 文档挂 `/docs`）
-> 前端（符景源）对 **Mock 模式**开发；Mock 与真实实现共用同一契约。
+> 初稿：毕鑫（D14 起，实现与初稿同 owner） ｜ 定稿仲裁：刘政 ｜ 实现于 `app/api`（FastAPI，自动生成 OpenAPI 文档挂 `/docs`）
+> 前端与后端（D14 起同为毕鑫）对 **Mock 模式**开发；Mock 与真实实现共用同一契约。
 
 ## 基础
 

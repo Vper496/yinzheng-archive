@@ -4,12 +4,12 @@
 
 ## task_plan（当前）
 
-- [ ] 契约定稿：data-contracts（Finding/Citation/CoverageJudgment/PipelineEvent/SearchLog）、api-contract（jev-interface 初稿已转毕鑫，我只仲裁）
+- [ ] 契约仲裁：data-contracts（Finding/Citation/CoverageJudgment/PipelineEvent/SearchLog）定稿（api/jev 契约初稿已转毕鑫，我只仲裁）
 - [ ] app/agents orchestrator + 三角色骨架（对 LLM Mock fixture 开发；高频判断经 `app/jev` 判断门调用）
 - [ ] app/evidence 双路溯源定位（exact 优先 / fuzzy 兜底，复用毕鑫 BGE 设施）
-- [ ] app/api + SSE + Mock 模式（前端依赖它，最先出）
-- [ ] **红队出题主责（D13，毕鑫辅）**：对抗用例设计（提示词注入/伪造引用/绕检索日志）→ 交蒋宇翔工程化执行
-- [ ] 技术审：agents/evidence/api 的 PR + 契约仲裁
+- [ ] 红队出题主责（D14）：对抗用例设计（提示词注入/伪造引用/绕检索日志）→ 交蒋宇翔工程化执行
+- [ ] **答辩演示脚本 owner（D14）**：8 分钟脚本细化、答辩问题库、消融实验设计（与毕鑫合）
+- [ ] 交叉审：毕鑫侧代码 PR（api/web/jev/knowledge/ingest/rules）我审
 
 ## progress（日志）
 
