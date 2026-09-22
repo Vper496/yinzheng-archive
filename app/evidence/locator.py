@@ -35,7 +35,7 @@ class Locator:
         ]
 
     # ---- 检索日志（基础设施生成，模型只引用 id）--------------------------
-    def _log_search(self, query: str, hits: list[dict]) -> str:
+    def log_search(self, query: str, hits: list[dict]) -> str:
         self._n += 1
         log = SearchLog(log_id=f"L-{self.run_id}-{self._n}", run_id=self.run_id,
                         query=query, hits=hits, ts=datetime.now())
@@ -81,7 +81,7 @@ class Locator:
                                              "span": span, "score": round(score, 4),
                                              "seq": seq})
 
-        self._log_search(quoted_text, sorted(hits, key=lambda h: -h["score"])[:5])
+        self.log_search(quoted_text, sorted(hits, key=lambda h: -h["score"])[:5])
 
         if best:
             return best
@@ -94,7 +94,7 @@ class Locator:
             if hit:
                 mid, score = hit[0], hit[1]
                 raw = self.materials[mid]["text"]
-                log2 = self._log_search(f"[vector] {quoted_text}",
+                log2 = self.log_search(f"[vector] {quoted_text}",
                                         [{"material_id": mid, "score": round(score, 4)}])
                 return Citation(state="verified", material_id=mid, quoted_text=raw,
                                 locator={"path": "fuzzy", "page": 0, "span": [-1, -1],

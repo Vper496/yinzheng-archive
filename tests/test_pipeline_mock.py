@@ -75,7 +75,7 @@ def test_conflict_finding_passes_when_citations_verified():
 
 def test_gap_finding_requires_rule_ref_and_real_log_ids():
     locator = Locator(MATERIALS, run_id="T")
-    real_log_id = locator._log_search("elm1 非法占有目的",
+    real_log_id = locator.log_search("elm1 非法占有目的",
                                       [{"material_id": "T-01-001", "score": 0.5}])
     auditor = Auditor(RULES, "crime224", _logs(locator))
 

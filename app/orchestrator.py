@@ -17,6 +17,7 @@ from .agents.auditor import Auditor
 from .audit import make_record
 from .config import MODEL_ROUTES
 from .evidence.locator import Locator
+from .knowledge import BM25Index
 from .schemas import PipelineEvent
 
 AUDITOR_PROMPT_VERSION = "auditor-v0.4"
@@ -38,13 +39,20 @@ def review(materials: list[dict], rules: dict, crime_id: str, case_id: str,
     events: list[PipelineEvent] = []
     seq = 0
 
-    # Stage 0 · 检索日志前置：逐要件生成基础设施检索记录（Q4 修正）
+    # Stage 0 · 检索日志前置：逐要件真实检索（P0-2——BM25 真分数入日志，替掉骨架版全 0.0 假检索）
     locator = Locator(materials, run_id)
+    mat_index = BM25Index([(m["material_id"], m["text"]) for m in materials])
+    crime_name = rules.get(crime_id, {}).get("crime_name", crime_id)
     element_logs: dict[str, str] = {}
     for e in rules.get(crime_id, {}).get("elements", []):
-        q = f"{e.get('element_id','')} {e.get('desc','')}"
-        element_logs[e["element_id"]] = locator._log_search(
-            q, [{"material_id": m["material_id"], "score": 0.0} for m in materials])
+        q = f"{e.get('element_id','')} {e.get('desc','')} {crime_name}"
+        hits = mat_index.search(q, k=5)
+        element_logs[e["element_id"]] = locator.log_search(
+            q, [{"material_id": mid, "score": score} for mid, score in hits])
+        if not hits:
+            events.append(PipelineEvent(seq=seq, stage="builder",
+                                        action=f"要件 {e.get('element_id')} 检索零命中（真实 BM25 结果）：{q[:24]}…"))
+            seq += 1
 
     def remap(ids: list[str]) -> list[str]:
         """fixture 占位符（L:elmN）→ 真实日志 id；真实模式直接透传。"""
