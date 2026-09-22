@@ -1,8 +1,8 @@
 """印证 · Auditor（审计者）— 壁垒组件之二：幻觉护栏（刘政地盘）。
 
-对 Builder 产出的每条 Finding 执行（契约 v0.1 + AgentA 复审 Q4 修正）：
-  gap 类   ：rule_ref 必须存在于规则表 + search_log_ids 必须真实存在于检索日志
-             + statement 口径开头校验
+对 Builder 产出的每条 Finding 执行（契约 v0.1 + AgentA 复审 Q4 修正 + 语义仲裁裁决 B）：
+  gap 类   ：rule_ref 必须存在于规则表 + search_log_ids 必须真实存在于检索账本
+             （hits 可空——零命中是 gap 的最强证据形式，D19）+ statement 口径开头校验
   其余类型 ：claim 态 Citation 必须全部定位成功（调用方经 Locator 替换为 verified）
 拦截是机制化的：任何一项不过 ⇒ 整条 Finding 不得输出（不信任模型自我声明）。
 """
@@ -30,14 +30,14 @@ class Auditor:
         return crime == self.crime_id and elm in elms
 
     def _valid_log_ids(self, log_ids: list[str]) -> bool:
-        """gap 类 grounding：引用的日志必须真实存在且命中非空。"""
+        """gap 类 grounding：引用的日志必须真实存在于检索账本（语义仲裁裁决 B，2026-09-23）。
+
+        hits 可为空——零命中恰是"在已检索范围内未发现"的最强证据形式；反伪造保证
+        由"日志由基础设施落账"承载（Q4），与命中数无关。原"命中非空"条款废止。
+        """
         if not log_ids:
             return False
-        for lid in log_ids:
-            log = self.logs_by_id.get(lid)
-            if log is None or not log.hits:
-                return False
-        return True
+        return all(lid in self.logs_by_id for lid in log_ids)
 
     def review(self, findings: list[Finding]) -> tuple[list[Finding], int, list[PipelineEvent]]:
         events: list[PipelineEvent] = []

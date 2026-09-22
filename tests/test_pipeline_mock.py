@@ -73,6 +73,18 @@ def test_conflict_finding_passes_when_citations_verified():
     assert all(c.is_verified for c in passed[0].citations)
 
 
+def test_gap_finding_with_zero_hit_log_passes():
+    """语义仲裁裁决 B（D19）：零命中日志合法——检索过且未发现恰是 gap 的最强证据形式。"""
+    locator = Locator(MATERIALS, run_id="T")
+    zero_hit_log = locator.log_search("户籍信息 工商登记 主体资质", [])  # 真实检索、零命中（如实为空）
+    auditor = Auditor(RULES, "crime224", _logs(locator))
+    good = Finding(type="gap", severity="high",
+                   statement="在已检索范围内未发现主体身份与经营资质材料",
+                   rule_ref="R-crime224-elm1", search_log_ids=[zero_hit_log])
+    passed, intercepted, _ = auditor.review([good])
+    assert intercepted == 0 and len(passed) == 1
+
+
 def test_gap_finding_requires_rule_ref_and_real_log_ids():
     locator = Locator(MATERIALS, run_id="T")
     real_log_id = locator.log_search("elm1 非法占有目的",
