@@ -11,13 +11,13 @@ from pathlib import Path
 
 import yaml
 
-from .agents import builder, llm
+from .agents import builder
 from .agents.adjudicator import Adjudicator
 from .agents.auditor import Auditor
-from .audit import conclusions_digest, make_record
+from .audit import make_record
 from .config import MODEL_ROUTES
 from .evidence.locator import Locator
-from .schemas import AuditRecord, Finding, PipelineEvent, SearchLog
+from .schemas import PipelineEvent
 
 AUDITOR_PROMPT_VERSION = "auditor-v0.4"
 

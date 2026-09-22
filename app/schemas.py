@@ -10,27 +10,53 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 DocType = Literal[
     "讯问笔录", "询问笔录", "司法审计报告", "合同", "发票", "银行流水",
     "提取笔录", "价格认定书", "其他",
 ]
 
+CaseId = Literal["A", "B", "C"]
+
 
 class Material(BaseModel):
-    """卷宗解析最小单元（段落级，生成端与解析端共用一头定死）。"""
+    """卷宗解析最小单元（段落级，生成端与解析端共用一头定死）。
+
+    P0-1 加固（对齐契约 §1）：校验只拒收、绝不自动修补——格式非法直接 ValidationError，
+    text 原文尤其如此（不清洗不改写是溯源红线）。位数上限未定（仲裁项），不硬编码。
+    """
+
     material_id: str                       # {case_id}-{doc_seq}-{para_seq}，如 A-03-012
-    case_id: str
+    case_id: CaseId
     doc_type: DocType
     title: str
-    source_file: str
-    page: int = 0                          # docx 记 0
-    seq: int                               # 段落序号（从 1）
-    text: str                              # 段落原文，不清洗不改写（溯源对象）
-    meta: Optional[dict] = None            # speaker/date/amount 等检索加权槽位
+    source_file: str                       # 必须位于 data/cases/{case_id}/ 下
+    page: int = Field(default=0, ge=0)     # docx 记 0
+    seq: int = Field(ge=1)                 # 段落序号（从 1）
+    text: str = Field(min_length=1)        # 段落原文，不清洗不改写（溯源对象）
+    meta: dict | None = None               # speaker/date/amount 等检索加权槽位
+
+    @model_validator(mode="after")
+    def _check_contract_invariants(self) -> Material:
+        parts = self.material_id.split("-")
+        if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+            raise ValueError(
+                f"material_id 必须形如 {{case_id}}-{{doc_seq}}-{{para_seq}}（如 A-03-012），"
+                f"实际：{self.material_id}"
+            )
+        if parts[0] != self.case_id:
+            raise ValueError(
+                f"material_id 前缀 {parts[0]} 与 case_id {self.case_id} 不一致（契约 §1）"
+            )
+        prefix = f"data/cases/{self.case_id}/"
+        if not self.source_file.startswith(prefix):
+            raise ValueError(f"source_file 必须位于 {prefix} 下（契约 §1）")
+        if not self.text.strip():
+            raise ValueError("text 不得为空白（原文不清洗——空白段直接拒收）")
+        return self
 
 
 class SearchLog(BaseModel):
@@ -47,7 +73,7 @@ class Citation(BaseModel):
     state: Literal["claim", "verified"] = "claim"
     material_id: str
     quoted_text: str                       # Builder 主张的被引片段
-    locator: Optional[dict] = None         # verified 态：{path, page, span, score}
+    locator: dict | None = None         # verified 态：{path, page, span, score}
 
     @property
     def is_verified(self) -> bool:

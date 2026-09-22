@@ -15,7 +15,7 @@ class Auditor:
     def __init__(self, rules: dict, crime_id: str, search_logs: list[SearchLog]):
         self.rules = rules
         self.crime_id = crime_id
-        self.logs_by_id = {l.log_id: l for l in search_logs}
+        self.logs_by_id = {log.log_id: log for log in search_logs}
 
     def _valid_rule_ref(self, rule_ref: str) -> bool:
         """rule_ref 形如 R-crime224-elm3：校验 crime 与 elm 均在规则表内。"""

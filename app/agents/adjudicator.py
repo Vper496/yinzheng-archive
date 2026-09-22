@@ -8,7 +8,6 @@
 """
 from __future__ import annotations
 
-from ..config import CONFIDENCE_ESCALATE
 from ..schemas import Finding, PipelineEvent, SearchLog
 
 _SEV_ORDER = {"high": 0, "medium": 1, "low": 2}
@@ -18,7 +17,7 @@ class Adjudicator:
     def __init__(self, rules: dict, crime_id: str, search_logs: list[SearchLog]):
         self.rules = rules
         self.crime_id = crime_id
-        self.logs_by_id = {l.log_id: l for l in search_logs}
+        self.logs_by_id = {log.log_id: log for log in search_logs}
 
     def adjudicate(self, findings: list[Finding], coverage: list[dict]):
         """coverage：Builder 的覆盖判定（dict 形式，含 search_log_ids）。"""

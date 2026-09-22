@@ -11,7 +11,7 @@ import json
 from .schemas import AuditRecord, Finding
 
 
-def conclusions_digest(conclusions: list[Conclusion]) -> str:
+def conclusions_digest(conclusions: list[Finding]) -> str:
     """结论集摘要：排序后整体 SHA-256——任何一条改动都会改变哈希。"""
     payload = json.dumps(
         [c.model_dump() for c in sorted(conclusions, key=lambda x: (x.type, x.statement))],
@@ -21,7 +21,7 @@ def conclusions_digest(conclusions: list[Conclusion]) -> str:
 
 
 def make_record(case_id: str, models: dict[str, str], prompt_versions: dict[str, str],
-                conclusions: list[Conclusion], intercepted: int, escalation_count: int = 0,
+                conclusions: list[Finding], intercepted: int, escalation_count: int = 0,
                 search_logs: list | None = None) -> AuditRecord:
     return AuditRecord(
         case_id=case_id,

@@ -1,0 +1,12 @@
+# ruff 配置——契约红线：字段名/措辞口径不自创同义词，lint 不做任何自动改写
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+  "E501", # 行长由 line-length 软约束（长提示词/长条文文本不可避免）
+]
+
+[lint.isort]
+known-first-party = ["app"]
