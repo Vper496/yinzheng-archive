@@ -44,8 +44,12 @@ def load_law_articles(*paths: str | Path) -> list[dict]:
 
 
 def default_law_paths(base: str | Path = ".") -> list[Path]:
-    """全量语料 laws/*.json（412 部）。指导案例/公报案例不入 LawIndex（另有用途，见 raw/PROVENANCE.md）。"""
-    return sorted((Path(base) / "data/laws/raw").glob("*/laws/*.json"))
+    """全量语料 laws/*.json（412 部，index.json 目录清单已滤除）。
+    指导案例/公报案例不入 LawIndex（另有用途，见 raw/PROVENANCE.md）。"""
+    return [
+        p for p in sorted((Path(base) / "data/laws/raw").glob("*/laws/*.json"))
+        if p.name != "index.json"
+    ]
 
 
 class LawIndex:
