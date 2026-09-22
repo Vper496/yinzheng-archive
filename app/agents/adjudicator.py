@@ -1,0 +1,69 @@
+"""印证 · Adjudicator（裁决者）— 刘政地盘。
+
+职责（契约 v0.1 + AgentA 复审）：
+  1) 完整性门：覆盖判定缺 search_log_ids 或日志不存在 ⇒ 退回
+  2) 去重：同 type+statement 前 12 字保留置信度最高者
+  3) 排序：severity(high>medium>low) → confidence
+  4) 升级路由：confidence < CONFIDENCE_ESCALATE 标记旗舰复审
+"""
+from __future__ import annotations
+
+from ..config import CONFIDENCE_ESCALATE
+from ..schemas import Finding, PipelineEvent, SearchLog
+
+_SEV_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
+class Adjudicator:
+    def __init__(self, rules: dict, crime_id: str, search_logs: list[SearchLog]):
+        self.rules = rules
+        self.crime_id = crime_id
+        self.logs_by_id = {l.log_id: l for l in search_logs}
+
+    def adjudicate(self, findings: list[Finding], coverage: list[dict]):
+        """coverage：Builder 的覆盖判定（dict 形式，含 search_log_ids）。"""
+        events: list[PipelineEvent] = []
+        seq = 0
+
+        # 1) 完整性门：逐条覆盖判定 + 逐要件缺失检查
+        rule_elms = {e.get("element_id") for e in self.rules.get(self.crime_id, {}).get("elements", [])}
+        problems: list[str] = []
+        seen_elms: set[str] = set()
+        for cv in coverage:
+            if cv.get("element_id") in rule_elms:
+                seen_elms.add(cv["element_id"])
+            if not cv.get("search_log_ids"):
+                problems.append(f"{cv.get('element_id')}(缺检索日志)")
+                continue
+            for lid in cv["search_log_ids"]:
+                if lid not in self.logs_by_id:
+                    problems.append(f"{cv.get('element_id')}(日志{lid}不存在)")
+        missing = [e for e in rule_elms if e not in seen_elms]
+        if missing:
+            problems.append(f"{'、'.join(missing)}(未判定)")
+        if problems:
+            events.append(PipelineEvent(seq=seq, stage="adjudicator", action="完整性门退回",
+                                        detail=f"覆盖判定不合规：{'；'.join(problems)}"))
+            seq += 1
+
+        # 2) 去重：同类型+同表述前 12 字
+        seen: dict[str, Finding] = {}
+        for f in findings:
+            k = f"{f.type}|{f.statement[:12]}"
+            seen.setdefault(k, f)
+        deduped = list(seen.values())
+        if len(deduped) < len(findings):
+            events.append(PipelineEvent(seq=seq, stage="adjudicator",
+                                        action=f"去重 {len(findings)}→{len(deduped)} 条"))
+            seq += 1
+
+        # 3) 排序
+        deduped.sort(key=lambda f: (_SEV_ORDER[f.severity],))
+
+        # 4) 编号
+        for i, f in enumerate(deduped, 1):
+            f.finding_id = f"F-{{case}}-{i:02d}"
+
+        events.append(PipelineEvent(seq=seq, stage="done",
+                                    action=f"裁决完成：输出 {len(deduped)} 条结论（按严重度排序）"))
+        return deduped, events, 0

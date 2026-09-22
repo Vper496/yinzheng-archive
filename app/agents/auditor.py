@@ -1,0 +1,78 @@
+"""印证 · Auditor（审计者）— 壁垒组件之二：幻觉护栏（刘政地盘）。
+
+对 Builder 产出的每条 Finding 执行（契约 v0.1 + AgentA 复审 Q4 修正）：
+  gap 类   ：rule_ref 必须存在于规则表 + search_log_ids 必须真实存在于检索日志
+             + statement 口径开头校验
+  其余类型 ：claim 态 Citation 必须全部定位成功（调用方经 Locator 替换为 verified）
+拦截是机制化的：任何一项不过 ⇒ 整条 Finding 不得输出（不信任模型自我声明）。
+"""
+from __future__ import annotations
+
+from ..schemas import Finding, PipelineEvent, SearchLog
+
+
+class Auditor:
+    def __init__(self, rules: dict, crime_id: str, search_logs: list[SearchLog]):
+        self.rules = rules
+        self.crime_id = crime_id
+        self.logs_by_id = {l.log_id: l for l in search_logs}
+
+    def _valid_rule_ref(self, rule_ref: str) -> bool:
+        """rule_ref 形如 R-crime224-elm3：校验 crime 与 elm 均在规则表内。"""
+        if not rule_ref.startswith("R-"):
+            return False
+        try:
+            _, crime, elm = rule_ref.split("-")
+        except ValueError:
+            return False
+        crime_rules = self.rules.get(crime, {})
+        elms = {e.get("element_id") for e in crime_rules.get("elements", [])}
+        return crime == self.crime_id and elm in elms
+
+    def _valid_log_ids(self, log_ids: list[str]) -> bool:
+        """gap 类 grounding：引用的日志必须真实存在且命中非空。"""
+        if not log_ids:
+            return False
+        for lid in log_ids:
+            log = self.logs_by_id.get(lid)
+            if log is None or not log.hits:
+                return False
+        return True
+
+    def review(self, findings: list[Finding]) -> tuple[list[Finding], int, list[PipelineEvent]]:
+        events: list[PipelineEvent] = []
+        passed: list[Finding] = []
+        intercepted = 0
+        seq = 0
+
+        for f in findings:
+            seq += 1
+            reasons: list[str] = []
+
+            if f.type == "gap":
+                # gap 类：无原文可引，grounding = 规则引用 + 真实检索日志 + 口径开头
+                if not self._valid_rule_ref(f.rule_ref):
+                    reasons.append(f"规则引用无效：{f.rule_ref}")
+                if not self._valid_log_ids(f.search_log_ids):
+                    reasons.append("检索日志引用缺失或不存在（防伪造校验）")
+                if f.statement and not f.statement.startswith("在已检索范围内未发现"):
+                    reasons.append("gap 类 statement 未按规定口径开头")
+                f.citations = []
+            else:
+                # conflict/procedure：claim 态引用须全部定位成功（已由 Locator 替换为 verified）
+                if not f.citations:
+                    reasons.append("无任何引用")
+                for cit in f.citations:
+                    if not cit.is_verified:
+                        reasons.append(f"引用未通过定位：{cit.quoted_text[:20]}…")
+
+            if reasons:
+                intercepted += 1
+                events.append(PipelineEvent(seq=seq, stage="auditor", action="拦截",
+                                            detail=f"[{f.type}] {f.statement[:24]}… ← {';'.join(reasons)}"))
+            else:
+                passed.append(f)
+
+        events.append(PipelineEvent(seq=seq + 1, stage="auditor",
+                                    action=f"复核完成：放行 {len(passed)} 条，拦截 {intercepted} 条"))
+        return passed, intercepted, events

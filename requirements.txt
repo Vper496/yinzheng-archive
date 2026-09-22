@@ -1,0 +1,6 @@
+pydantic>=2.7
+PyYAML>=6.0
+rank_bm25>=0.2
+jieba>=0.42
+pytest>=8.0
+requests>=2.31
