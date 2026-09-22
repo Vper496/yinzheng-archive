@@ -4,24 +4,70 @@
 
 ## task_plan（当前）
 
-> **优先级纪律（D14）：P0 数据地基 → API+Mock → Jev 门 → web 视图。数据没出完不写页面。**
+> **优先级纪律（D13/D14）：P0 数据地基 → API+Mock → Jev 门 → web 视图。数据没出完不写页面。**
+> **框架定稿（2026-09-22 头脑风暴）：两条外部依赖链全部解耦——语料自备 3 部核心法先打通管线；
+> 罪名 YAML 先 crime224 走通送审全流程；Mock 与 P0 后半段并行（全队解耦器）；Jev 只做可插后端不进关键路径。**
 
-- [ ] **P0 数据地基**：Material 契约定稿；规则表 schema + 首批 3 罪名 YAML（crime224/crime266/crime176，送蒋南飞老师审定）；法规 RAG（chromadb+BGE、条文级切分、**检索日志落盘 SearchLog——D8 红线**）；卷宗解析 ingest（docx 先行）；案例 A 最小版+缺陷注入+ground truth
-- [ ] **P0.5 API 与 Mock（D14 归我）**：app/api + SSE + Mock 模式；api-contract 初稿
-- [ ] **P1 Jev 判断门**：`app/jev` 四插槽+降级（jev_degraded）；Jev vs LLM 一致率实测（D6 定档）
-- [ ] **P1 web 全栈**：web/core 骨架（SSE 事件流/溯源互跳组件+视觉规范）→ 三视图 → 文书编辑导出
-- [ ] P1 后期：案例 B/C（规格我出，构造执行下放 fjy/jyx）；评测脚本 v1（含消融三线）
-- [x] 审查：刘政 agents/evidence PR 已审通过并合入 main（f0aba85，2026-09-22；P1 必改 5 条+契约定向+小清理已转刘政名下 liuzheng.md）
-- [ ] 审查：符景源资料卡与语料 PR 我审（定稿）
-- [ ] **域名与备案（D15 归我）**：域名购买 + 腾讯云个人 ICP 备案提交——长周期件，尽早启动
-- [ ] **减压阀（别硬扛）**：web 视图与简单组件可随时下放符景源的 ZCode 照 core 规格生成、我审；卡住就往刘政那里扔
+### P0 数据地基（主线，9/22–9/30）
+
+- [ ] **P0-1 Material 契约定稿**：在刘政骨架 `app/schemas.py` 的 Material 上加固（Field 约束+跨字段校验+
+      九值口径测试），**不另起 contracts 模块、勿复制字段**；契约 §1 定稿稿交刘政仲裁。
+      实现计划：`docs/plans/2026-09-22-material-contract-finalize.md`
+- [ ] **P0-2 核心法小样本 RAG 链路**：刑法/刑诉法/公安程序规定 3 部自备语料 → 条文级切分 →
+      chromadb + bge-small-zh-v1.5 → 检索 → **SearchLog 落盘（D8 红线）**；管线正确性不依赖蒋宇翔全量语料
+- [ ] **P0-3 卷宗解析 ingest**：docx→Material 分段（含 meta 槽位），复用 `app/schemas.py` Material；
+      用例覆盖乱序/空段/怪字符
+- [ ] **P0-4 案例A 生成器+缺陷注入**：合成 docx + 三类缺陷 ground truth（JSON）进 `data/cases/A`；
+      与 ingest 同模型（schemas.py 单一事实源）
+- [ ] **P0-5 规则表首批**：crime224 YAML 走通「符景源资料卡→定稿→蒋南飞送审」全流程；crime266/crime176 并行补
+
+### P0.5 API 与 Mock（与 P0-3~5 并行，9/27–10/3）
+
+- [ ] **A-1 FastAPI 骨架+Mock 模式**：契约 11 端点全通 Mock 数据；响应结构与真实模式一致性进契约测试（对齐蒋宇翔 tests/）
+- [ ] **A-2 SSE 事件流**：PipelineEvent 推送 + Last-Event-ID 重连 + blocked 可视化钩子（演示高光）；
+      注意刘政审查项——PipelineEvent 实现字段与契约 §6 的方向先仲裁再定稿
+
+### P1（P0 验收后，10/1–10/7）
+
+- [ ] **J-1 Jev 门四插槽（LLM 先行）**：coverage_verdict/citation_support/severity_score/escalate 接口+降级
+      （jev_degraded）；Jev 是插槽的另一个后端，P1 用案例A实测定档（D6），不达标只留 escalate 低频位
+- [ ] **W-1 web/core 骨架**：SSE 事件流组件+溯源互跳组件+视觉规范（theme-factory 出 ECharts 主题）
+- [ ] **W-2 三视图**：结论列表/材料溯源高亮/时间线；Playwright 自测
+- [ ] **W-3 文书编辑导出**：起诉意见书编辑+锚点高亮+导出（依赖刘政文书链路）
+- [ ] **E-1 评测脚本 v1**：消融三线；数字只出自 tests/evals（纪律 6，未实跑不进任何交付物）
+
+### 支线（不占关键路径）
+
+- [ ] **S-1 域名+ICP 备案**：本周提交（1–3 周长周期）；备案期间裸IP:8443 兜底（D5），校园网实测两条路径
+- [x] **S-2a 审查：刘政 agents/evidence PR 已审通过并合入 main**（f0aba85，2026-09-22；P1 必改 5 条+契约
+      定向+小清理已转刘政名下 liuzheng.md）
+- [ ] **S-2b 审查：符景源资料卡与语料 PR 我审**（定稿）——随到随审，不积压
+- [ ] **S-3 设计文档（交件）**：doc-coauthoring 起草 → humanizer-academic-zh 去 AI 味 → document-quality-standards 终检
+- [ ] **S-4 减压阀**：web 视图忙不过来时下放符景源照 core 规格生成、我审（卡住就往刘政扔，别硬扛）
 
 ## progress（日志）
 
-- 2026-09-22 审查并合并刘政 feat/agents-evidence-skeleton（862 行：三角色流水线/双路溯源/幻觉护栏/审计留档）。本地实证：pytest 4/4、CLI 端到端（3候选→拦1→放行2→审计SHA-256）、span 错位 bug 复现（归一化坐标≠原文坐标）。红线全清。main=f0aba85 为 v0.1 基线，P0 数据地基可直接对 app/schemas.py 开工。
+- 2026-09-22 头脑风暴定任务框架：筛选 73 项技能库（6 项常驻 + 按需取用）；拍板 4 项（技能方案/落盘方式/
+  bge-small-zh+chromadb 选型/自备 3 部核心法）；task_plan 重排为 P0/P0.5/P1/支线 四线框架；
+  P0-1 实现计划入库 `docs/plans/2026-09-22-material-contract-finalize.md`（依 f0aba85 骨架调整为 schemas.py 加固路线）。
+- 2026-09-22 审查并合并刘政 feat/agents-evidence-skeleton（862 行：三角色流水线/双路溯源/幻觉护栏/审计留档）。
+  本地实证：pytest 4/4、CLI 端到端（3候选→拦1→放行2→审计SHA-256）、span 错位 bug 复现（归一化坐标≠原文坐标）。
+  红线全清。main=f0aba85 为 v0.1 基线，P0 数据地基可直接对 app/schemas.py 开工。
 - 2026-09-22 工作区骨架与契约草案建立（AgentA 代建，Material/rules-schema 初稿待毕鑫复核定稿）。
 
 ## findings（踩坑/口径）
 
-- 案例自产自销：合成案例的 docx 由我造、解析器吃我的格式——格式改动必须两端同步，Material 契约就是唯一口径。
+- **骨架基线（2026-09-22）**：契约 v0.1 已代码化于 `app/schemas.py`（Material/SearchLog/Citation/Finding/
+  CoverageJudgment/PipelineEvent/AuditRecord，刘政）——P0 全线对它开工，**勿另立模型、勿复制字段**。
+  requirements.txt 已有 pydantic/PyYAML/rank_bm25/jieba/pytest/requests，缺 ruff（P0-1 Task 1 补）。
+  刘政侧 P1 必改 5 条（span 坐标/假检索/审计如实标注/链式哈希/json 围栏）在本计划之外，勿越界代改。
+- **技能库用法（2026-09-22）**：73 项技能库在 `Desktop\印证\skills-library\`；6 项常驻装于 `~/.zcode/skills/`
+  （brainstorming/writing-plans/test-driven-development/systematic-debugging/verification-before-completion/theme-factory）。
+  其余用时读 SKILL.md 照做，不批量装——省上下文，且 docx/pptx/xlsx/pdf 等已有官方插件版，用户级同名会遮蔽插件版。
+- **RAG 选型（拍板 2026-09-22）**：embedding=bge-small-zh-v1.5（CPU 可跑、hf-mirror 国内源）而非 bge-m3；
+  向量库=chromadb（契约口径）。语料 412 部未就绪前用自备 3 部核心法（刑法/刑诉法/公安程序规定）先打通管线，
+  蒋宇翔全量语料到了再灌库，管线代码不动。rank_bm25/jieba 是刘政侧事前检索的依赖（liuzheng.md 必改②），
+  与本 RAG 线分层不冲突。
+- 案例自产自销：合成案例的 docx 由我造、解析器吃我的格式——两端共用 `app/schemas.py` 的 Material 单一模型，
+  格式漂移在 CI 拦截；Material 契约是唯一口径。
 - 评测纪律：数字只能出自可复现脚本，未实跑不进任何交付物。
