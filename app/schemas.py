@@ -1,0 +1,112 @@
+"""印证 · 数据契约实现 — 对齐 docs/contracts/data-contracts.md v0.1（定稿人：刘政）。
+
+三类结论措辞口径冻结（不得自创同义词）：
+  gap = 要件证据缺口 / conflict = 材料间事实冲突 / procedure = 取证程序瑕疵
+核心不变量：
+  Citation 两态（claim/verified）——模型无权写 verified（仓库红线5）
+  Finding.gap 类无原文引用，grounding = rule_ref + search_log_ids（D8）
+  SearchLog 由检索基础设施落盘，模型只能引用 log_id（Q4 复审修正）
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+
+DocType = Literal[
+    "讯问笔录", "询问笔录", "司法审计报告", "合同", "发票", "银行流水",
+    "提取笔录", "价格认定书", "其他",
+]
+
+
+class Material(BaseModel):
+    """卷宗解析最小单元（段落级，生成端与解析端共用一头定死）。"""
+    material_id: str                       # {case_id}-{doc_seq}-{para_seq}，如 A-03-012
+    case_id: str
+    doc_type: DocType
+    title: str
+    source_file: str
+    page: int = 0                          # docx 记 0
+    seq: int                               # 段落序号（从 1）
+    text: str                              # 段落原文，不清洗不改写（溯源对象）
+    meta: Optional[dict] = None            # speaker/date/amount 等检索加权槽位
+
+
+class SearchLog(BaseModel):
+    """检索日志——由检索基础设施落盘生成，模型只能引用 log_id（Q4 修正核心）。"""
+    log_id: str                            # L-{run_id}-{n}
+    run_id: str
+    query: str
+    hits: list[dict]                       # [{material_id, score}] top-k 原样记录
+    ts: datetime = Field(default_factory=datetime.now)
+
+
+class Citation(BaseModel):
+    """引用：claim/verified 两态。Builder 只产 claim；verified 由 Locator 独立产生。"""
+    state: Literal["claim", "verified"] = "claim"
+    material_id: str
+    quoted_text: str                       # Builder 主张的被引片段
+    locator: Optional[dict] = None         # verified 态：{path, page, span, score}
+
+    @property
+    def is_verified(self) -> bool:
+        return self.state == "verified" and self.locator is not None
+
+
+class Finding(BaseModel):
+    """系统最终输出（三类措辞口径冻结，见 docs/contracts/data-contracts.md §2）。"""
+    finding_id: str = ""                   # F-{case_id}-{n}（Adjudicator 编号）
+    type: Literal["gap", "conflict", "procedure"]
+    severity: Literal["high", "medium", "low"] = "medium"
+    statement: str                         # gap 类必须以"在已检索范围内未发现"开头
+    rule_ref: str                          # 如 R-crime224-elm3（指向 data/rules/ YAML）
+    evidence_refs: list[str] = Field(default_factory=list)
+    citations: list[Citation] = Field(default_factory=list)   # gap 类为空
+    search_log_ids: list[str] = Field(default_factory=list)   # gap 类必填 ≥1
+    remediation: str = ""
+    audit_hash: str = ""                   # 结论集 SHA-256 链一环
+
+    @property
+    def grounded(self) -> bool:
+        """gap：rule_ref + search_log_ids；其余：全部 citations verified。"""
+        if self.type == "gap":
+            return bool(self.rule_ref) and len(self.search_log_ids) >= 1
+        return bool(self.citations) and all(c.is_verified for c in self.citations)
+
+
+SEVERITY_ZH = {"high": "高", "medium": "中", "low": "低"}
+TYPE_ZH = {"gap": "要件证据缺口", "conflict": "材料间事实冲突", "procedure": "取证程序瑕疵"}
+
+
+class CoverageJudgment(BaseModel):
+    """要件覆盖判定——Builder 逐要件显式输出，缺 search_log_ids = 完整性门退回。"""
+    element_id: str                        # 如 elm3（规则文件内唯一）
+    crime_id: str                          # 如 crime224
+    verdict: Literal["covered", "partial", "missing"]
+    search_log_ids: list[str] = Field(default_factory=list)
+    confidence: float = 0.0                # <0.55 触发旗舰复审路由
+    linked_material_ids: list[str] = Field(default_factory=list)
+    note: str = ""
+
+
+class PipelineEvent(BaseModel):
+    """流水线事件：前端多智能体协作可视化的数据源。"""
+    seq: int
+    stage: Literal["builder", "auditor", "adjudicator", "done"]
+    action: str
+    detail: str = ""
+    ts: datetime = Field(default_factory=datetime.now)
+
+
+class AuditRecord(BaseModel):
+    """案审审计记录：可导出、可验真（执法场景硬需求）。"""
+    case_id: str
+    reviewed_at: datetime = Field(default_factory=datetime.now)
+    models: dict[str, str]
+    prompt_versions: dict[str, str]
+    conclusions_sha256: str
+    finding_count: int
+    intercepted: int
+    escalation_count: int = 0
+    search_logs: list[SearchLog] = Field(default_factory=list)
