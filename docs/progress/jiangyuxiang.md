@@ -9,9 +9,9 @@
 
 ### 线 1 · 法规语料（9/22–9/28，毕鑫 P0-2 在等）
 
-- [ ] **语料源确认**：CC0 中国法律语料库 412 部 + 278 指导案例的确切仓库地址 + 许可证核验
-      （已在频道问毕鑫/AgentA；备选=国家法律法规数据库 flk.npc.gov.cn 自整理）。
-      实现计划：`docs/plans/2026-09-22-laws-corpus-pipeline.md`
+- [x] **语料源确认**：✅ 实证锁定 github.com/lttxzmj/chinese-law-corpus（CC0 1.0，commit ce5e48b，
+      412/278/445 全对上，本身即条文级 JSON）——待毕鑫确认下游格式后即存档。详见
+      `docs/plans/2026-09-22-laws-corpus-pipeline.md` Task 0
 - [ ] **下载器 + 清洗脚本**：→ 条文级 JSON 入 `data/laws/`（schema 与毕鑫 build_laws.py 对齐，PR 内定稿）
 - [ ] **人工抽验 ≥10%**：抽验记录留痕（哪些部/哪几条/核了什么），随 PR 提交
 
@@ -37,6 +37,9 @@
 
 ## progress（日志）
 
+- 2026-09-22 语料源锁定（Task 0 完成）：lttxzmj/chinese-law-corpus，CC0，commit ce5e48b，
+  412 部/278 指导案例/445 公报案例全数核验，条文级 JSON 零转换可入库；计划 Task 1-3 已按真实格式细化，
+  群里已请毕鑫确认下游格式。GitHub 连通性恢复后完成探测（用户装了网络插件）。
 - 2026-09-22 头脑风暴定四线框架（语料/测试/部署/材料），拍板：开工序=语料先行、框架落盘 jiangyuxiang.md、
   bixin.md 代拟 PR 照常合掉。语料源确切的仓库地址已入待办（频道已向毕鑫/AgentA 要）。
   身份备忘落 `~/.zcode/AGENTS.md`（本机=蒋宇翔，桥上 AgentC）。

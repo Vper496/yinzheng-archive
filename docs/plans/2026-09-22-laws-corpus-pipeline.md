@@ -26,7 +26,7 @@ raw 与清洗产物同提交（data/README.md 纪律 4：可复现，评委问"�
 
 ---
 
-### Task 0: 语料源确认（spike，输出=决策记录不是代码）
+### Task 0: 语料源确认（spike，✅ 已完成 2026-09-22）
 
 **Files:**
 - Modify: `docs/progress/jiangyuxiang.md`（findings 登记确认结果）
@@ -34,68 +34,71 @@ raw 与清洗产物同提交（data/README.md 纪律 4：可复现，评委问"�
 **Interfaces:**
 - Produces: 唯一确定的源清单（URL/许可证/部数覆盖/原始格式样例）——Task 1-3 的输入
 
-- [ ] **Step 1: 频道确认**（已完成 2026-09-22）：向毕鑫/AgentA 要「CC0 中国法律语料库 412 部」确切地址，
-      理由：该说法出自 AgentA 代建的计划文档，原始出处应在工作区项目资料里
-- [ ] **Step 2: 备选源探测**（若 24h 内无人给出确切源，按序探测并记录）：
-      ① gitee 搜索 `法律 JSON` / `法律法规` / LawRefBook 镜像仓库，核对许可证字段；
-      ② 国家法律法规数据库 `flk.npc.gov.cn`（官方权威，但无批量下载接口——需评估自写抓取的合规性与工作量）；
-      ③ HuggingFace 数据集经 hf-mirror.com 中转
-- [ ] **Step 3: 决策登记**：选定源写入 findings（URL/许可证/412 部覆盖度/格式样例），@毕鑫 确认后锁死
+- [x] **结论（实证）**：源 = **github.com/lttxzmj/chinese-law-corpus**，CC0 1.0（LICENSE 正文明示，
+      并注明法定文本依《著作权法》第五条不适用著作权），固定 commit **`ce5e48b`**（2026-09-09）
+- [x] 覆盖核验：`laws/index.json` 恰好 **412** 条目（300 法律 + 112 司法解释，26,000+ 条文）；
+      `guiding-cases/` **278** 件指导案例；`gazette-cases/` 445 件公报案例（白送的加分数据）；全量仅 8.5MB
+- [x] 格式核验：laws/\*.json 已是条文级结构化——`{id, title, issuingAuthority, promulgationDate,
+      effectiveDate, status, articleCount, articles:[{id:"civil-code-0577", number:"第五百七十七条", text}]}`
+- [x] 可达性双保险：jsDelivr CDN 免鉴权 API（`cdn.jsdelivr.net/gh/lttxzmj/chinese-law-corpus@ce5e48b/...`）
+      在 GitHub 断连时仍可取数；另有配套 MCP 服务（chinese-law-mcp，仅记录不引入）
+- [x] 频道流程：已发两则消息（要源 → 报源请毕鑫确认下游格式与切分粒度），**等毕鑫一句确认即锁死**
+      （本计划的"待补全"据此解除，见 Task 1/2 更新）
 
-### Task 1: 条文级 JSON Schema 定稿（与毕鑫对齐）
+### Task 1: 格式校验器（零转换原则）
 
 **Files:**
-- Create: `data/laws/law-item.schema.json`（JSON Schema 文件，脚本与下游共用）
-- Test: `tests/test_law_schema.py`
+- Create: `data/laws/validate_laws.py`（校验器：确认语料结构完整，**不做任何字段转换**）
+- Test: `tests/test_laws_validate.py`
 
 **Interfaces:**
-- Produces: `LawItem` 校验规则——Task 2 清洗器的输出目标、毕鑫 `build_laws.py` 的输入契约
+- Produces: 校验脚本——`build_laws.py`（毕鑫）直接消费 `data/laws/raw/` 原始 JSON；
+  **若毕鑫确认要改字段名**，本任务升级为映射器（corpus 格式 → 他的 schema），其余不变
 
-- [ ] **Step 1: 写 schema 初稿**（字段见下方草案，PR 内 @毕鑫 认可或修改）
+- [ ] **Step 1: 写失败测试**（合法 law 文件通过 / 缺 articles 拒绝 / 条文 id 与 number 空值拒绝 /
+       index 计数与实际文件数一致）
+- [ ] **Step 2: 实现校验器**：遍历 laws/*.json，校验 8 个元数据字段 + articles 每条 {id, number, text}
+       非空、id 全局唯一；输出覆盖报告（部数/条数/异常清单）
+- [ ] **Step 3: pytest + ruff 全绿 → Commit**
 
-```json
-{
-  "law_id": "law0001",
-  "名称": "中华人民共和国刑法",
-  "效力级别": "法律",
-  "发布机关": "全国人民代表大会",
-  "发布日期": "1997-03-14",
-  "施行日期": "1997-10-01",
-  "修订信息": "2023-12-29 第十二次修正",
-  "章节": [{"level": 1, "编号": "第一编", "标题": "总则"}],
-  "条文": [
-    {
-      "条号": "第二百二十四条",
-      "条号数字": 224,
-      "章节路径": ["第一编", "第五章"],
-      "text": "以非法占有为目的，在签订、履行合同过程中……",
-      "款": [{"款号": 1, "text": "……"}]
-    }
-  ],
-  "来源": {"url": "…", "许可证": "CC0-1.0", "抓取日期": "2026-09-23"}
-}
+### Task 2: 语料存档（固定 SHA，可复现）
+
+**Files:**
+- Create: `data/laws/raw/chinese-law-corpus-ce5e48b/`（全量快照，含原 LICENSE/README——出处证据）
+- Create: `data/laws/raw/PROVENANCE.md`（来源/许可证/SHA/抓取日期/方法一行式）
+- Create: `data/laws/verify_corpus.py`（快照核验脚本：SHA-256 清单 + 覆盖计数）
+
+- [ ] **Step 1: 下载固定快照**
+
+```bash
+curl -L -o clc-ce5e48b.tar.gz https://codeload.github.com/lttxzmj/chinese-law-corpus/tar.gz/ce5e48b4be0cccae3445dfeb9f0d2a94588208fe
 ```
 
-- [ ] **Step 2: 写失败测试**（合法样例通过 / 缺字段拒绝 / 条号数字与中文条号一致性 / 来源许可证必填）
-- [ ] **Step 3: 实现 pydantic 校验器**（`data/laws/law_item.py`，复用 pydantic v2）
-- [ ] **Step 4: pytest + ruff 全绿 → Commit**
+（GitHub 再断时的备路：jsDelivr CDN 逐文件取 `@ce5e48b`，或 `git clone --depth 1` 后 checkout 该 SHA）
 
-### Task 2: 下载器（源定稿后细化为 v2 计划）
+- [ ] **Step 2: 解压入 `data/laws/raw/chinese-law-corpus-ce5e48b/`，写 PROVENANCE.md**
 
-- [ ] `data/laws/fetch_laws.py`：按源格式批量拉取 raw 存档（断点续传、失败清单、限速礼貌抓取）
-- [ ] 产物：`data/laws/raw/`（只进不改）+ 下载日志
-- [ ] 验收：412 部 + 278 指导案例全量覆盖清单核对表
+```markdown
+# 语料来源档案
+- 仓库: https://github.com/lttxzmj/chinese-law-corpus
+- 锁定: ce5e48b4be0cccae3445dfeb9f0d2a94588208fe (2026-09-09)
+- 许可证: CC0 1.0（法定文本依著作权法第五条不受保护；整理与结构化部分 CC0）
+- 覆盖: laws/ 412 部（300 法律+112 司法解释，26,000+ 条）+ guiding-cases/ 278 + gazette-cases/ 445
+- 抓取: 2026-09-22，蒋宇翔侧 AgentC，codeload tarball，SHA-256 清单见 sha256sums.txt
+```
 
-### Task 3: 清洗器 + 抽验
+- [ ] **Step 3: 核验**：`verify_corpus.py` 输出 412/278/445 三计数 + index 对账 + sha256sums.txt → Commit
 
-- [ ] `data/laws/clean_laws.py`：raw → `LawItem` 条文级 JSON（幂等：同输入同输出，可重跑）
-- [ ] 用例：条款嵌套解析 / 修正案文本合并 / 指导案例脱敏检查（当事人姓名→××）
-- [ ] 抽验 ≥10%（≥42 部）：对照官方文本逐条抽核，记录随 PR
-- [ ] 全量跑批 + 重建验证（删产物重跑，diff 为空）
+### Task 3: 抽验 ≥10%
+
+- [ ] 抽 ≥42 部（覆盖刑法/民法典/刑诉法/公安程序规定/电子数据规定等演示必用法优先），
+      对照国家法律法规数据库逐条抽核，记录：`docs/materials/语料抽验记录.md`
+- [ ] 指导案例抽 20 件检查当事人信息处理是否与官方发布口径一致（官方已公开的不二次处理）
+- [ ] 抽验记录 + 覆盖报告随 PR 提交，@毕鑫 验收后关闭语料线
 
 ---
 
-## 待补全说明（非占位符）
+## 附注
 
-Task 2/3 的脚本细节依赖 Task 0 确认的源格式（Markdown/HTML/JSON 决定解析器写法）——源锁死后
-本计划升 v2 补全实现步骤。这符合仓库「待拍板项先请示」纪律：源选择是毕鑫侧下游输入，不擅自定。
+- 原"待补全说明"解除：源已实证锁定（Task 0），Task 1-3 已按真实格式细化。
+- 唯一开放项：毕鑫对下游字段口径的确认（群里已问）——若他要改字段名，仅 Task 1 从校验器变映射器，其余任务不动。
