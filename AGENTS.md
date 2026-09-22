@@ -9,8 +9,8 @@
 |---|---|---|
 | `app/agents` `app/evidence` | 刘政 | **AI 内核**：三角色流水线、溯源定位引擎；契约仲裁、红队出题主责、答辩演示脚本 |
 | `app/api` `web/` `app/jev` `app/knowledge` `app/ingest` `app/rules` `data/` | 毕鑫 | **应用全栈**：前端（含视图）+ API/SSE 后端 + Jev 判断门 + 知识数据层（RAG/规则/案例/解析）+ 评测 |
-| `docs/research/` | 符景源 | **资料与内容线**：罪名资料卡、案例素材研究；AI 批量初稿执行（扩表/案例构造/web 视图减压阀） |
-| `tests/` `docker/` `docs/materials/` `data/laws/raw/` | 蒋宇翔 | **质量交付线**：测试、红队工程化、部署、五件套材料、视频；**法规语料整理、答辩数据核实**、uptime 配置 |
+| `docs/research/` `docs/materials/video/` | 符景源 | **资料与内容线 + 视频**：罪名资料卡、案例素材研究；AI 批量初稿执行（扩表/案例构造/web 视图减压阀）；**演示视频制作（D16）** |
+| `tests/` `docker/` `docs/materials/` `data/laws/raw/` | 蒋宇翔 | **质量交付线**：测试、红队工程化、部署、五件套材料跟踪与终检；**法规语料整理、答辩数据核实**、uptime 配置 |
 | `docs/contracts/` | 刘政仲裁 | 契约变更必须 PR + 刘政批准 |
 
 规则：**只改自己地盘**。跨界改动先开 issue 征得对方 owner 同意。`docs/contracts/` 任何改动走 PR + 刘政批准。
