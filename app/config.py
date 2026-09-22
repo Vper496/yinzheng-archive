@@ -8,7 +8,7 @@ export_disclosure() 供 P3 一键导出。
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass

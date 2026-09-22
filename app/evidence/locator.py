@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from difflib import SequenceMatcher
-from typing import Optional
 
 from ..schemas import Citation, SearchLog
 
@@ -44,15 +43,15 @@ class Locator:
         return log.log_id
 
     # ---- 主入口 --------------------------------------------------------
-    def locate(self, quoted_text: str, prefer_material: Optional[str] = None,
-               run_id: str = "") -> Optional[Citation]:
+    def locate(self, quoted_text: str, prefer_material: str | None = None,
+               run_id: str = "") -> Citation | None:
         """对 Builder 主张的片段做独立定位；成功 → verified Citation（含 span 偏移）。"""
         target = _norm(quoted_text)
         if not target:
             return None
 
         hits: list[dict] = []
-        best: Optional[Citation] = None
+        best: Citation | None = None
         best_score = 0.0
 
         for mid, seq, norm_para, raw_para in self._index:
@@ -82,7 +81,7 @@ class Locator:
                                              "span": span, "score": round(score, 4),
                                              "seq": seq})
 
-        log_id = self._log_search(quoted_text, sorted(hits, key=lambda h: -h["score"])[:5])
+        self._log_search(quoted_text, sorted(hits, key=lambda h: -h["score"])[:5])
 
         if best:
             return best
@@ -106,4 +105,4 @@ class Locator:
     @property
     def last_log_ids(self) -> list[str]:
         """本定位器产生的全部日志 id（供 CoverageJudgment.search_log_ids 引用）。"""
-        return [l.log_id for l in self.search_logs]
+        return [log.log_id for log in self.search_logs]

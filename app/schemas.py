@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -30,7 +30,7 @@ class Material(BaseModel):
     page: int = 0                          # docx 记 0
     seq: int                               # 段落序号（从 1）
     text: str                              # 段落原文，不清洗不改写（溯源对象）
-    meta: Optional[dict] = None            # speaker/date/amount 等检索加权槽位
+    meta: dict | None = None            # speaker/date/amount 等检索加权槽位
 
 
 class SearchLog(BaseModel):
@@ -47,7 +47,7 @@ class Citation(BaseModel):
     state: Literal["claim", "verified"] = "claim"
     material_id: str
     quoted_text: str                       # Builder 主张的被引片段
-    locator: Optional[dict] = None         # verified 态：{path, page, span, score}
+    locator: dict | None = None         # verified 态：{path, page, span, score}
 
     @property
     def is_verified(self) -> bool:

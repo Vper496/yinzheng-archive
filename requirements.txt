@@ -4,3 +4,4 @@ rank_bm25>=0.2
 jieba>=0.42
 pytest>=8.0
 requests>=2.31
+ruff>=0.6
