@@ -4,14 +4,14 @@
 
 ## task_plan（当前）
 
-- [ ] Material 契约定稿（我出初稿——案例生成端与解析端共用，`docs/contracts/data-contracts.md` §1）
-- [ ] 规则表 schema 定稿 + 首批 3 罪名 YAML（crime224/crime266/crime176，送蒋南飞老师审定后再扩 102）
-- [ ] 法规 RAG：chromadb + BGE，条文级切分，**检索日志落盘**（SearchLog，D8 红线：基础设施生成）
-- [ ] 卷宗解析 ingest（docx 先行）：python-docx → Material；生成端格式与解析端一口价
-- [ ] 案例 A 最小版 + 缺陷注入表 + ground truth（B/C 随后）
-- [ ] 评测脚本 v1 + Jev vs LLM 判断一致率实测（与刘政合，D6 定档依据）
-- [ ] **红队出题（D12，与刘政合）**：对抗用例设计 → 交蒋宇翔工程化
-- [ ] **结对带蒋宇翔（D12）**：tests/docker 的 PR 我审 + 日常答疑（测试与部署线）
+> **优先级纪律（D13）：P0 数据地基没出完，不碰 Jev 门和 web 骨架。**
+
+- [ ] **P0（最优先，全队地基）**：Material 契约定稿；规则表 schema + 首批 3 罪名 YAML（crime224/crime266/crime176，送蒋南飞老师审定后再扩 102）；法规 RAG（chromadb+BGE、条文级切分、**检索日志落盘 SearchLog——D8 红线：基础设施生成**）；卷宗解析 ingest（docx 先行，生成端与解析端一口价）；案例 A 最小版 + 缺陷注入表 + ground truth
+- [ ] **P1：Jev 判断门（D13 归我）**：`app/jev` 四插槽接入 + 降级路径（jev_degraded）；jev-interface 契约初稿；Jev vs LLM 判断一致率实测（D6 定档依据）
+- [ ] **P1：网页设计与 `web/core` 骨架（D13 归我）**：视觉规范 + SSE 事件流组件 + 溯源互跳核心组件——出接口给符景源填三视图
+- [ ] P1 后期：案例 B/C 构造（可按我的规格由符景源/蒋宇翔协助执行）；评测脚本 v1（含消融三线）
+- [ ] 红队出题（辅，主责=刘政）→ 交蒋宇翔工程化
+- [ ] 结对审查：web/、tests/、docker/ 的 PR 我审；带蒋宇翔（测试部署线）+ 符景源（前端线）日常答疑
 
 ## progress（日志）
 

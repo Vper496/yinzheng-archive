@@ -9,7 +9,7 @@
 | `data-contracts.md` | 毕鑫（Material）/ 刘政（其余四类） | 刘政 | 草案 |
 | `api-contract.md` | 刘政 | 刘政 | 草案 |
 | `rules-schema.md` | 毕鑫 | 刘政 | 草案 |
-| `jev-interface.md` | 刘政 | 刘政 | 草案 |
+| `jev-interface.md` | 毕鑫 | 刘政 | 草案 |
 
 ## 变更流程
 

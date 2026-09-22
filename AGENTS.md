@@ -8,8 +8,8 @@
 | 目录 | Owner | 内容 |
 |---|---|---|
 | `app/agents` `app/evidence` `app/api` | 刘政 | 三角色流水线、溯源定位引擎、FastAPI/SSE |
-| `app/knowledge` `app/ingest` `app/rules` `data/` | 毕鑫 | 法规RAG、卷宗解析、规则表、合成案例、评测 |
-| `web/` | 符景源 | 前端三视图、事件流渲染、文书编辑 |
+| `app/knowledge` `app/ingest` `app/rules` `app/jev` `data/` `web/core` | 毕鑫 | 法规RAG、卷宗解析、规则表、合成案例、评测、**Jev 判断门与降级**、**前端核心组件骨架（SSE 事件流/溯源互跳）与网页设计** |
+| `web/`（`web/core/` 除外） | 符景源 | 前端三视图填充、事件流渲染接入、文书编辑 |
 | `tests/` `docker/` | 蒋宇翔 | 集成回归、红队、部署、交付材料 |
 | `docs/contracts/` | 刘政仲裁 | 契约变更必须 PR + 刘政批准 |
 
@@ -24,7 +24,7 @@
 5. **第三方库**：PR 必须声明库名 / 许可证 / 引入理由；优先 MIT/Apache 系；同步登记到 `docs/decisions.md`。
 6. **评测纪律**：任何性能/质量数字只能出自 `tests/evals/` 下的可复现脚本，未实跑的数字不得出现在任何文件、文档、聊天里。
 7. **判断类功能**：新增"判断/分类/评分"环节前先查 `docs/contracts/jev-interface.md`——判断类调用默认走 Jev 门，LLM 是降级路径，不是反过来。
-8. **固定审查人（结对制）**：`web/` 的 PR 由刘政审查合入；`tests/`、`docker/` 的 PR 由毕鑫审查合入；其余模块交叉审。审查不只看代码——契约纪律、台账登记、测试运行证据三样都要查。
+8. **固定审查人（结对制）**：`web/` 的 PR 由毕鑫审查合入（D13：他是网页设计与 core 骨架 owner）；`tests/`、`docker/` 的 PR 由毕鑫审查合入；其余模块交叉审，刘政保留契约仲裁与 agents/evidence/api 的技术审。审查不只看代码——契约纪律、台账登记、测试运行证据三样都要查。
 
 ## 三、代码风格
 
