@@ -4,7 +4,7 @@
 
 ## task_plan（当前）
 
-- [ ] UI 骨架：对 Mock API 开发（`docs/contracts/api-contract.md`，不等后端）
+- [ ] UI 骨架与三视图填充：对 Mock API 开发（`docs/contracts/api-contract.md`，不等后端）。**SSE 事件流组件与溯源互跳的骨架由刘政出（D12），我在其接口上填充视图**
 - [ ] 视觉定稿：警务暗色 #101826 + 金 #D4A94E，字体 MiSans（CDN 引入，无构建链）
 - [ ] 三视图：要件覆盖看板（红/绿）/ 时间线（冲突标记）/ 案审问答流
 - [ ] 流水线事件流实时渲染（SSE；`blocked` 拦截事件显著可视化——演示高光）
@@ -17,6 +17,7 @@
 
 ## findings（踩坑/口径）
 
+- **结对（D12）**：指导人=刘政。卡壳超过 2 小时直接找他，别自己耗；任务按半天颗粒拆小，做完一个提一个 PR。
 - 不引 npm/webpack/vite：Vue3 用 CDN + ES Modules。
 - 不用任何地图组件（审图号红线），关系可视化用 ECharts graph。
 - 时间线可降级：动画可砍，静态渲染+冲突标记必保（D10）。

@@ -10,6 +10,8 @@
 - [ ] 卷宗解析 ingest（docx 先行）：python-docx → Material；生成端格式与解析端一口价
 - [ ] 案例 A 最小版 + 缺陷注入表 + ground truth（B/C 随后）
 - [ ] 评测脚本 v1 + Jev vs LLM 判断一致率实测（与刘政合，D6 定档依据）
+- [ ] **红队出题（D12，与刘政合）**：对抗用例设计 → 交蒋宇翔工程化
+- [ ] **结对带蒋宇翔（D12）**：tests/docker 的 PR 我审 + 日常答疑（测试与部署线）
 
 ## progress（日志）
 
