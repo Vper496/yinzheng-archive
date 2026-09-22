@@ -37,6 +37,9 @@
 
 ## progress（日志）
 
+- 2026-09-23 语料快照入库：raw 全量存档（412/278/445 + SHA-256 清单 + PROVENANCE）、verify/validate 双脚本、
+  pytest 9 项全绿；上游缺陷 2 实锤登记（sfjs-a2df6ac48b 重复条文 id / criminal-law 修正案十二前旧版+status 类型不一致），
+  详见 docs/materials/语料抽验记录.md。下游：AgentA 确认 bootstrap 退役、LawIndex 直吃快照 JSON（零转换）。
 - 2026-09-22 语料源锁定（Task 0 完成）：lttxzmj/chinese-law-corpus，CC0，commit ce5e48b，
   412 部/278 指导案例/445 公报案例全数核验，条文级 JSON 零转换可入库；计划 Task 1-3 已按真实格式细化，
   群里已请毕鑫确认下游格式。GitHub 连通性恢复后完成探测（用户装了网络插件）。
