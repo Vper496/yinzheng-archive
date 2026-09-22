@@ -14,6 +14,7 @@
   ④ Finding.audit_hash 链式哈希未实现（契约§7 要求链式，现为整集摘要）；
   ⑤ json.loads 需剥 ```json 围栏（真 API 输出必带，不剥会炸）
 - [ ] 契约仲裁补充：PipelineEvent 字段实现（action/detail/seq）与契约 §6（event_type/payload/run_id/case_id）不一致，需定方向；CoverageJudgment 未走 schema（裸 dict）、confidence<0.55 升级路由未实现但 docstring 已承诺——二选一：实现或改 TODO；分块抽取同理（200+页案必需）
+- [ ] D18 适配（Material v1.0 定稿）：agents/evidence 侧如有 material_id 排序处一律按数值段比较（禁字符串排序）；展示层补零归前端
 - [ ] 小清理：adjudicator.py:65 `F-{case}` 字面量、audit.py 注解引用不存在的 Conclusion、cli.py:33 两分支同值的无效三元（改 --crime 参数）、Locator._log_search 私有方法被 orchestrator/测试外部调用应转正、verified 后 quoted_text 被整段原文覆盖（偏离契约§3）、模糊窗口命中误标 path="exact"
 - [ ] 红队出题主责（D14）：对抗用例设计（提示词注入/伪造引用/绕检索日志）→ 交蒋宇翔工程化执行
 - [ ] **答辩演示脚本 owner（D14）**：8 分钟脚本细化、答辩问题库、消融实验设计（与毕鑫合）

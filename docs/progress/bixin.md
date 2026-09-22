@@ -14,8 +14,8 @@
       ✅ Task1 ruff 工程化+全仓 lint 清零（顺手清了刘政骨架 6 处机械问题，非 P1 项）；
       ✅ Task2 Material 加固（case_id 三值冻结/编号三段校验/source_file 目录/page/seq/text 拒收制，
       tests/test_material_contract.py 8 用例先红后绿，全量 12 passed，CLI 冒烟不变）；
-      ⏳ Task3 契约 §1 定稿稿 v0.2 已推分支 `contract/material-v0.2-arbitration` 待刘政仲裁
-      （唯一待裁项：编号段是否定长补零，我方建议不定长）。仲裁通过即闭环，ingest/agents 侧登记适配。
+      ✅ Task3 刘政仲裁通过（D18）：五条规则全批+不定长裁定；§1 已定稿 v1.0（b40811c）。
+      ingest 适配登记（P0-3 执行时遵守）：分段落号不补零、禁 material_id 字符串排序（按数值段比较）。
 - [ ] **P0-2 核心法小样本 RAG 链路**：刑法/刑诉法/公安程序规定 3 部自备语料 → 条文级切分 →
       chromadb + bge-small-zh-v1.5 → 检索 → **SearchLog 落盘（D8 红线）**；管线正确性不依赖蒋宇翔全量语料
 - [ ] **P0-3 卷宗解析 ingest**：docx→Material 分段（含 meta 槽位），复用 `app/schemas.py` Material；

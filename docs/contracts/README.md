@@ -6,7 +6,7 @@
 
 | 文件 | 初稿人 | 定稿人 | 状态 |
 |---|---|---|---|
-| `data-contracts.md` | 毕鑫（Material）/ 刘政（其余四类） | 刘政 | §1 定稿稿 v0.2 待仲裁（分支 contract/material-v0.2-arbitration）；§2–7 草案 |
+| `data-contracts.md` | 毕鑫（Material）/ 刘政（其余四类） | 刘政 | §1 已定稿 v1.0（D18，2026-09-22 仲裁人刘政：五条校验规则全批+不定长裁定）；§2–7 草案 |
 | `api-contract.md` | 毕鑫 | 刘政 | 草案 |
 | `rules-schema.md` | 毕鑫 | 刘政 | 草案 |
 | `jev-interface.md` | 毕鑫 | 刘政 | 草案 |
