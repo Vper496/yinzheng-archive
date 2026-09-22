@@ -1,12 +1,14 @@
 """法规库装载与法条检索（P0-2）。
 
-数据源：data/laws/{bootstrap,raw}/ 下的 CC0 语料 JSON（lttxzmj/chinese-law-corpus），
+数据源：data/laws/raw/ 下的 CC0 语料 JSON 快照（蒋宇翔线入库，commit ce5e48b，
+对账 412 法 + 278 指导案例 + 446 公报案例，SHA-256 清单见 raw/sha256sums.txt），
 字段 id/title/articles[{id, articleNumber, displayNumber, path, text}]。
 切分口径（已拍板）：article 整条不拆款——引用语义单位是"第X条"，
 款级定位归 app/evidence 定位引擎做 span 高亮。
 
-已知缺陷（见 data/laws/bootstrap/MANIFEST.md）：bootstrap 的刑法为修正案(十二)前版本，
-三罪名条文无影响，其他罪名引用前须官方源复核。
+已知上游缺陷（登记于语料线，校验器豁免且可检出）：
+①criminal-law 为修正案(十二)前版本（224/266/176 逐字核对无影响）；
+②sfjs-a2df6ac48b 存在重复条文 id。bootstrap 临时语料已退役（git 史可查）。
 """
 from __future__ import annotations
 
@@ -15,14 +17,19 @@ from pathlib import Path
 
 from .bm25 import BM25Index
 
-LAWS_DIRS = ("data/laws/bootstrap", "data/laws/raw")
+RAW_LAWS_GLOB = "data/laws/raw/*/laws/*.json"
 
 
 def load_law_articles(*paths: str | Path) -> list[dict]:
-    """装载法条记录（article 整条）。"""
+    """装载法条记录（article 整条）。laws/index.json（目录清单，list 结构）跳过。"""
     articles: list[dict] = []
     for p in paths:
-        doc = json.loads(Path(p).read_text(encoding="utf-8"))
+        p = Path(p)
+        if p.name == "index.json":
+            continue
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            continue
         for a in doc.get("articles", []):
             articles.append({
                 "law_id": doc["id"],
@@ -37,13 +44,8 @@ def load_law_articles(*paths: str | Path) -> list[dict]:
 
 
 def default_law_paths(base: str | Path = ".") -> list[Path]:
-    """默认装载目录（bootstrap 在前，raw 落地后并入；stable_id 重复时以先载为准）。"""
-    found: list[Path] = []
-    for d in LAWS_DIRS:
-        p = Path(base) / d
-        if p.is_dir():
-            found.extend(sorted(p.glob("*.json")))
-    return found
+    """全量语料 laws/*.json（412 部）。指导案例/公报案例不入 LawIndex（另有用途，见 raw/PROVENANCE.md）。"""
+    return sorted((Path(base) / "data/laws/raw").glob("*/laws/*.json"))
 
 
 class LawIndex:
