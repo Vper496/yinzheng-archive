@@ -10,9 +10,12 @@
 
 ### P0 数据地基（主线，9/22–9/30）
 
-- [ ] **P0-1 Material 契约定稿**：在刘政骨架 `app/schemas.py` 的 Material 上加固（Field 约束+跨字段校验+
-      九值口径测试），**不另起 contracts 模块、勿复制字段**；契约 §1 定稿稿交刘政仲裁。
-      实现计划：`docs/plans/2026-09-22-material-contract-finalize.md`
+- [~] **P0-1 Material 契约定稿**（Task1+2 完成于 2026-09-22 夜，ce7b3b2）：
+      ✅ Task1 ruff 工程化+全仓 lint 清零（顺手清了刘政骨架 6 处机械问题，非 P1 项）；
+      ✅ Task2 Material 加固（case_id 三值冻结/编号三段校验/source_file 目录/page/seq/text 拒收制，
+      tests/test_material_contract.py 8 用例先红后绿，全量 12 passed，CLI 冒烟不变）；
+      ⏳ Task3 契约 §1 定稿稿 v0.2 已推分支 `contract/material-v0.2-arbitration` 待刘政仲裁
+      （唯一待裁项：编号段是否定长补零，我方建议不定长）。仲裁通过即闭环，ingest/agents 侧登记适配。
 - [ ] **P0-2 核心法小样本 RAG 链路**：刑法/刑诉法/公安程序规定 3 部自备语料 → 条文级切分 →
       chromadb + bge-small-zh-v1.5 → 检索 → **SearchLog 落盘（D8 红线）**；管线正确性不依赖蒋宇翔全量语料
 - [ ] **P0-3 卷宗解析 ingest**：docx→Material 分段（含 meta 槽位），复用 `app/schemas.py` Material；
