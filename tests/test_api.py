@@ -109,6 +109,16 @@ def test_document_timeline_501():
             assert resp.status_code == 501 and resp.json()["code"] == "not_implemented"
 
 
+def test_static_web_mounted():
+    """web/ 存在时同源挂载（W-1 前端）——根路径出工作台页面，API 路由不受影响。"""
+    with _client() as c:
+        r = c.get("/")
+        assert r.status_code == 200
+        assert "印证" in r.text and "app.js" in r.text
+        assert c.get("/app.js").status_code == 200
+        assert c.get("/api/v1/health").status_code == 200   # 挂载在后，API 路由优先
+
+
 def test_upload_case_docx(tmp_path, monkeypatch):
     """docx 上传→解析→materials.json 落盘（临时数据目录，仓库数据零触碰）。"""
     monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))

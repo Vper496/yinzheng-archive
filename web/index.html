@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>印证 · 刑事证据链智能案审工作台</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app" v-cloak>
+    <!-- 顶栏：案例选择 / Mock 开关 / 起跑 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">印</span>
+        <div class="brand-text">
+          <h1>印证 · 智能案审工作台</h1>
+          <span class="brand-sub">刑事证据链审查 · 多智能体协作 · 全程留痕</span>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="case-select">
+          卷宗案例
+          <select v-model="caseId" :disabled="running">
+            <option v-for="c in cases" :key="c.case_id" :value="c.case_id">
+              案例{{ c.case_id }}（{{ c.material_count }} 段材料）
+            </option>
+          </select>
+        </label>
+        <label class="mock-toggle" :title="mockEnabled ? '复演真实首跑结果，不调用模型、零成本' : '调用真实大模型（约 1-2 分钟）'">
+          <input type="checkbox" v-model="mockEnabled" :disabled="running">
+          Mock 模式
+        </label>
+        <button class="run-btn" :class="{ running }" :disabled="running || !caseId" @click="startRun">
+          {{ running ? '运行中…' : '开始案审' }}
+        </button>
+      </div>
+    </header>
+
+    <!-- 三区主体 -->
+    <main class="workbench">
+      <!-- ① 流水线事件区（SSE 直播） -->
+      <section class="panel events-panel">
+        <div class="panel-head">
+          <h2>流水线事件</h2>
+          <span class="panel-hint">多智能体实时协作</span>
+        </div>
+        <div class="panel-body" ref="eventsBox">
+          <div v-if="!events.length" class="empty">点击「开始案审」——检索、构建、审计、裁决全程实时可见</div>
+          <div v-for="e in events" :key="e.seq" class="event-item" :class="'stage-' + e.stage">
+            <span class="event-seq">#{{ e.seq }}</span>
+            <span class="event-stage">{{ stageZh[e.stage] || e.stage }}</span>
+            <span class="event-action">{{ e.action }}<em v-if="e.detail">{{ e.detail }}</em></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ② 结论清单区 -->
+      <section class="panel findings-panel">
+        <div class="panel-head">
+          <h2>审查结论</h2>
+          <nav class="tabs">
+            <button v-for="t in tabs" :key="t.key" :class="{ active: tab === t.key }" @click="tab = t.key">
+              {{ t.label }}<sup v-if="t.count">{{ t.count }}</sup>
+            </button>
+          </nav>
+        </div>
+        <div class="panel-body">
+          <div v-if="!findings.length" class="empty">
+            {{ running ? 'Builder 抽取中，结论将在流水线完成后呈现…' : '暂无结论——起跑一次案审后，缺口 / 冲突 / 程序瑕疵在此分型列出' }}
+          </div>
+          <article v-for="f in filteredFindings" :key="f.finding_id" class="finding"
+                   :class="'sev-' + f.severity" @click="selectFinding(f)">
+            <div class="finding-head">
+              <span class="finding-id">{{ f.finding_id }}</span>
+              <span class="finding-type" :class="'type-' + f.type">{{ typeZh[f.type] }}</span>
+              <span class="finding-sev">{{ sevZh[f.severity] }}风险</span>
+            </div>
+            <p class="finding-statement">{{ f.statement }}</p>
+            <div v-for="(cit, i) in f.citations" :key="i" class="citation"
+                 @click.stop="jumpToMaterial(cit.material_id)">
+              <span class="citation-src">{{ cit.material_id }}</span>
+              <span class="citation-quote">{{ cit.quoted_text }}</span>
+              <span class="citation-state" :class="cit.state">{{ cit.state === 'verified' ? '✓ 已溯源' : '待核' }}</span>
+            </div>
+            <div class="finding-foot">
+              <span class="finding-rule">{{ f.rule_ref }}</span>
+              <span v-if="f.search_log_ids.length" class="finding-logs">日志 {{ f.search_log_ids.join('、') }}</span>
+            </div>
+            <p v-if="f.remediation" class="finding-remediation">补证方向：{{ f.remediation }}</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ③ 卷宗原文区（溯源互跳目标） -->
+      <section class="panel source-panel">
+        <div class="panel-head">
+          <h2>卷宗原文</h2>
+          <input class="mat-filter" v-model="matFilter" placeholder="检索原文…">
+        </div>
+        <div class="panel-body" ref="matBox">
+          <div v-if="!materials.length" class="empty">选择案例后自动载入材料</div>
+          <div v-for="m in filteredMaterials" :key="m.material_id" class="material"
+               :class="{ active: highlightId === m.material_id }" :ref="el => matEls[m.material_id] = el">
+            <div class="material-head">
+              <span class="material-id">{{ m.material_id }}</span>
+              <span class="material-type">{{ m.doc_type }}</span>
+            </div>
+            <p class="material-text">{{ m.text }}</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底栏：要件覆盖灯 + 审计留痕 -->
+    <footer class="bottombar">
+      <div class="coverage" v-if="coverage.length">
+        <span class="coverage-title">要件覆盖</span>
+        <div v-for="cv in coverage" :key="cv.element_id" class="coverage-chip"
+             :class="'verdict-' + cv.verdict" :title="cv.note">
+          <span class="dot"></span>{{ cv.element_id }} · {{ verdictZh[cv.verdict] }}
+        </div>
+      </div>
+      <div v-else class="coverage coverage-idle">要件覆盖判定将在案审完成后呈现（红=未覆盖 / 黄=部分 / 绿=已覆盖）</div>
+      <div class="audit" v-if="record">
+        <span class="audit-chip">模型 {{ record.models.builder }}</span>
+        <span class="audit-chip warn" v-if="record.intercepted">拦截 {{ record.intercepted }} 条</span>
+        <span class="audit-sha" :title="record.conclusions_sha256">结论集 SHA-256 {{ record.conclusions_sha256.slice(0, 16) }}…</span>
+      </div>
+    </footer>
+  </div>
+  <script src="/vendor/vue.global.prod.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
