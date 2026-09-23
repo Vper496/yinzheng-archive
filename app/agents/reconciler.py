@@ -144,18 +144,46 @@ def check_freeze_notice(materials: list[dict]) -> list[dict]:
     return cands
 
 
+def check_required_evidence_detect(materials: list[dict], rules: dict,
+                                   crime_id: str) -> list[dict]:
+    """应然证据存在性核对：required_evidence 配了 detect 词表的证据类型，
+    全卷无任何命中 → 产出 gap 候选（词表命中=可能存在，交给 LLM/审计深查；
+    零命中=确定性缺失，规则引擎直接报缺——这就是"清单交代码"的缺口版）。"""
+    cands: list[dict] = []
+    corpus = '\n'.join(m['text'] for m in materials)
+    for elm in rules.get(crime_id, {}).get('elements', []):
+        for req in elm.get('required_evidence', []):
+            kws = req.get('detect') or []
+            if kws and not any(k in corpus for k in kws):
+                type_name = req.get('type', '证据')
+                cands.append(_mk(
+                    f"RECON-GAP-{elm.get('element_id')}-{type_name}", 'gap',
+                    f"在已检索范围内未发现「{type_name}」类证据材料（要件"
+                    f"{elm.get('element_id')}：{elm.get('desc', '')[:30]}…），"
+                    f"标准要求应存在而全卷缺失", 'high',
+                    materials[0]['material_id'] if materials else '',
+                    materials[0]['text'][:60] if materials else '',
+                    f"R-{crime_id}-{elm.get('element_id')}",
+                    f"补充收集{type_name}：{req.get('desc', '')}"))
+    return cands
+
+
 ALL_CHECKS = [check_amount_reconciliation, check_evidence_integrity,
               check_extractor_count, check_freeze_notice]
 
 
-def run(materials: list[dict], existing: list[Finding] | None = None) -> list[dict]:
+def run(materials: list[dict], existing: list[Finding] | None = None,
+        rules: dict | None = None, crime_id: str | None = None) -> list[dict]:
     """跑全部确定性检查，返回候选结论（dict 形态，进 orchestrator 统一门禁）。
 
     existing：Builder 已放行/已产出的发现——同材料+同类型已有覆盖时不重复报。
+    rules/crime_id：提供时启用应然证据 detect 词表核对（规则表驱动）。
     """
     cands: list[dict] = []
     for check in ALL_CHECKS:
         cands.extend(check(materials))
+    if rules and crime_id:
+        cands.extend(check_required_evidence_detect(materials, rules, crime_id))
     if existing:
         def covered(c: dict) -> bool:
             c_mat = {x['material_id'] for x in c['citations']}
