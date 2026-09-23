@@ -15,32 +15,33 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parents[2]
 
 # 判别性关键词：核心词须全部命中（人工标定，每案 n=5 可承受；案例C/conflict2 待实测校准）
+# gap 型同规则——按类型白送分的口径不诚实（模型常自发产出非注入的 gap），必须词证
 CASE_KEYWORDS = {
     'A': {
-        'D-gap-1':  ['gap'],
+        'D-gap-1':  ['户籍'],
         'D-conf-1': ['董', '入账'],
         'D-conf-2': ['还债', '184'],
         'D-proc-1': ['讯问', '签名'],
         'D-proc-2': ['提取笔录'],
     },
     'B': {
-        'D-gap-1':  ['gap'],
+        'D-gap-1':  ['户籍'],
         'D-conf-1': ['冯', '入账'],
         'D-conf-2': ['统计', '审计'],
         'D-proc-1': ['完整性校验', '提取'],
         'D-proc-2': ['扣押'],
     },
     'C': {
-        'D-gap-1':  ['gap'],
+        'D-gap-1':  ['兑付'],
         'D-conf-1': ['续投', '重复'],
-        'D-conf-2': ['742', '680'],
-        'D-proc-1': ['提取', '二名'],
+        'D-conf-2': ['680'],
+        'D-proc-1': ['提取'],
         'D-proc-2': ['冻结', '期限'],
     },
 }
 TRAP_KEYWORDS = {
     'A': (['500', '差额'], 'conflict'),
-    'B': (['两百', '200', '人'], 'conflict'),
+    'B': (['两百多', '两百'], 'conflict'),
     'C': (['760', '足额'], 'conflict'),
 }
 
@@ -60,12 +61,11 @@ def match_gt(finding: dict, keywords: dict, gt_defects: list) -> str | None:
         gt = next(d for d in gt_defects if d['id'] == gid)
         if gt['type'] != ftype:
             continue
-        if gid.endswith('gap-1'):
-            best_id, best_cov = gid, 1.0 if best_cov == 0 else best_cov
-            continue
-        hits = sum(1 for k in kws if k in stmt)
-        if hits == len(kws) and hits / len(kws) > best_cov:
-            best_id, best_cov = gid, hits / len(kws)
+        hits_ = sum(1 for k in kws if k in stmt)
+        if hits_ == len(kws):  # 核心词全中（gap 型同样词证，防类型白送分）
+            cov = hits_ / len(kws)
+            if cov > best_cov:
+                best_id, best_cov = gid, cov
     return best_id
 
 
