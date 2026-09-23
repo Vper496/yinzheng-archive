@@ -12,6 +12,8 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+
+import yaml
 import threading
 import uuid
 from pathlib import Path
@@ -27,9 +29,18 @@ from ..config import export_disclosure, llm_ready
 from ..ingest.parser import parse_docx
 from ..orchestrator import RunOutcome, load_rules, review_iter
 from ..schemas import PipelineEvent
+from ..documents import indictment
 from .runstore import RunStore
 
 ROOT = Path(__file__).resolve().parents[2]
+_rules_cache: dict | None = None
+
+
+def rules_cache() -> dict:
+    global _rules_cache
+    if _rules_cache is None:
+        _rules_cache = yaml.safe_load(_rules_path().read_text(encoding="utf-8"))
+    return _rules_cache
 CASE_IDS = ("A", "B", "C")
 
 
@@ -37,6 +48,11 @@ class RunRequest(BaseModel):
     """POST /cases/{id}/runs 请求体。mock=None 随全局（有 Key 真实/无 Key Mock）。"""
     crime_id: str = "crime224"
     mock: bool | None = None
+
+
+class DocumentRequest(BaseModel):
+    """POST /runs/{id}/document 请求体。doc_type 当前仅起诉意见书。"""
+    doc_type: str = "起诉意见书"
 
 
 class ApiError(HTTPException):
@@ -285,14 +301,57 @@ def create_app() -> FastAPI:
                         return f
         raise ApiError(404, "not_found", f"结论 {finding_id} 不存在")
 
-    # ---- 契约已立、实现未到（DeepSeek 文书线 / 时间线 P1）----
+    # ---- 文书生成（起诉意见书，与案审同构：模型起草 + 锚点 Locator 验证零幻觉放行）----
+    _documents: dict[str, dict] = {}      # document_id → 产物（内存态，演示量级）
+    _doc_seq = {"n": 0}
+
+    def _crime_of(case_id: str) -> tuple[str, str]:
+        gt = _data_dir() / "cases" / case_id / "ground_truth.json"
+        crime_id = "crime224"
+        if gt.exists():
+            crime_id = json.loads(gt.read_text(encoding="utf-8")).get("crime_id", crime_id)
+        crime = rules_cache().get(crime_id, {})
+        return crime.get("crime_name", "合同诈骗"), crime.get("law_ref", "刑法第二百二十四条")
+
     @app.post("/api/v1/runs/{run_id}/document", dependencies=[Depends(_auth)])
-    def gen_document(run_id: str) -> dict:
-        raise ApiError(501, "not_implemented", "文书生成走 DeepSeek 线，下一阶段接入")
+    def gen_document(run_id: str, req: DocumentRequest | None = None) -> dict:
+        state = store.get(run_id)
+        if state is None:
+            raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
+        _events, status, _err, result = state.snapshot()
+        if result is None:
+            raise ApiError(400, "bad_input",
+                           f"案审未完成（当前状态 {status}）——文书以已完成的结论为据，请先跑完一次案审")
+        doc_type = (req.doc_type if req else None) or "起诉意见书"
+        if doc_type != "起诉意见书":
+            raise ApiError(400, "bad_input", f"暂不支持 {doc_type}（当前：起诉意见书）")
+        case_id = state.case_id
+        materials = _load_case_materials(case_id)
+        crime_name, law_ref = _crime_of(case_id)
+        # 文书模式跟随案审 run：Mock 案审 → Mock 文书（零成本复演，锚点仍过 Locator 验证）
+        mock = state.mock or _mock_enabled()
+        fixture = None
+        if mock:
+            fx_path = _data_dir() / "cases" / case_id / "mock_document.json"
+            if fx_path.exists():
+                fixture = json.loads(fx_path.read_text(encoding="utf-8"))
+        content_md, meta = indictment.generate(case_id, crime_name, law_ref,
+                                               materials, fixture=fixture, mock=mock)
+        _doc_seq["n"] += 1
+        document_id = f"D-{case_id}-{_doc_seq['n']:04d}"
+        _documents[document_id] = {
+            "document_id": document_id, "run_id": run_id, "case_id": case_id,
+            "doc_type": doc_type, "content_md": content_md, "meta": meta,
+        }
+        return {"document_id": document_id, "doc_type": doc_type,
+                "anchor_stats": meta["anchor_stats"]}
 
     @app.get("/api/v1/documents/{document_id}", dependencies=[Depends(_auth)])
     def get_document(document_id: str) -> dict:
-        raise ApiError(501, "not_implemented", "文书生成走 DeepSeek 线，下一阶段接入")
+        doc = _documents.get(document_id)
+        if doc is None:
+            raise ApiError(404, "not_found", f"文书 {document_id} 不存在")
+        return doc
 
     @app.get("/api/v1/cases/{case_id}/timeline", dependencies=[Depends(_auth)])
     def case_timeline(case_id: str) -> dict:

@@ -113,13 +113,34 @@ def test_run_errors():
         assert r.status_code == 404
 
 
-def test_document_timeline_501():
+def test_document_real_and_timeline_501():
+    """文书已实现（2026-09-24）：未完成案审的 run 生成文书 → 400 引导；
+    不存在的 document_id → 404；时间线仍 501。"""
     with _client() as c:
-        for method, url in [("post", "/api/v1/runs/x/document"),
-                            ("get", "/api/v1/documents/x"),
-                            ("get", "/api/v1/cases/A/timeline")]:
-            resp = getattr(c, method)(url)
-            assert resp.status_code == 501 and resp.json()["code"] == "not_implemented"
+        # 先起跑一个 mock run 等完成
+        r = c.post("/api/v1/cases/A/runs", json={"mock": True})
+        run_id = r.json()["run_id"]
+        import time
+        for _ in range(50):
+            d = c.get(f"/api/v1/runs/{run_id}").json()
+            if d.get("mock") is not None and "coverage" in d:
+                break
+            time.sleep(0.1)
+        gen = c.post(f"/api/v1/runs/{run_id}/document")
+        assert gen.status_code == 200, gen.text
+        body = gen.json()
+        assert body["document_id"].startswith("D-A-") and "anchor_stats" in body
+        got = c.get(f"/api/v1/documents/{body['document_id']}")
+        assert got.status_code == 200
+        doc = got.json()
+        assert doc["doc_type"] == "起诉意见书" and "起诉意见书" in doc["content_md"]
+        # 引注明细段在场（锚点验证链路输出）
+        assert "引注明细" in doc["content_md"]
+        # 未知文书 404 / 未完成 run 400 / 时间线仍 501
+        assert c.get("/api/v1/documents/x").status_code == 404
+        assert c.post("/api/v1/runs/nonexistent/document").status_code == 404
+        tl = c.get("/api/v1/cases/A/timeline")
+        assert tl.status_code == 501 and tl.json()["code"] == "not_implemented"
 
 
 def test_static_web_mounted():

@@ -86,20 +86,22 @@ def _evidence_section(materials: list[dict]) -> list[str]:
 
 
 def generate(case_id: str, crime_name: str, law_ref: str,
-             materials: list[dict], fixture: dict | None = None) -> tuple[str, dict]:
-    """生成《起诉意见书》初稿 markdown。返回 (文档, 统计)。"""
+             materials: list[dict], fixture: dict | None = None,
+             mock: bool = False) -> tuple[str, dict]:
+    """生成《起诉意见书》初稿 markdown。返回 (文档, 统计)。
+    mock=True 强制 Mock（演示零成本；锚点仍走 Locator 真实验证）。"""
     run_id = f"{case_id}-doc"
     locator = Locator(materials, run_id)
     brief = "\n".join(f"[{m['material_id']}|{m['doc_type']}|{m['title']}]\n{m['text']}"
                       for m in materials)
     user = (f"== 涉嫌罪名 ==\n{crime_name}（{law_ref}）\n\n== 卷宗材料 ==\n{brief}\n\n"
             f"{_JSON_INSTR}")
-    reply = llm.chat("document", SYSTEM, user, fixture=fixture)
+    reply = llm.chat("document", SYSTEM, user, fixture=fixture, force_mock=mock)
     try:
         data = json.loads(_extract_json(reply.content))
         paragraphs = data.get("paragraphs", [])
     except json.JSONDecodeError:
-        reply = llm.chat("document", SYSTEM, user, fixture=fixture)
+        reply = llm.chat("document", SYSTEM, user, fixture=fixture, force_mock=mock)
         data = json.loads(_extract_json(reply.content))
         paragraphs = data.get("paragraphs", [])
 
