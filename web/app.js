@@ -50,12 +50,17 @@ createApp({
       return kw ? materials.value.filter(m => m.text.includes(kw) || m.material_id.includes(kw))
                 : materials.value;
     });
+    const coveragePct = computed(() => {          // 环形进度：已覆盖要件占比
+      if (!coverage.value.length) return 0;
+      const c = coverage.value.filter(cv => cv.verdict === "covered").length;
+      return Math.round((c / coverage.value.length) * 100);
+    });
 
     // ---- 初始化 ----
     async function init() {
       try {
         const flag = await (await fetch(`${API}/mock/enabled`)).json();
-        mockEnabled.value = flag.mock;
+        mockEnabled.value = true;  // 公网安全默认：Mock 复演（真实模式手动勾选）
         await loadCases();
         await loadMaterials();
       } catch (e) {
@@ -152,7 +157,7 @@ createApp({
       cases, caseId, mockEnabled, running, events, findings, coverage, record,
       materials, matFilter, tab, highlightId, eventsBox, matEls,
       typeZh, sevZh, stageZh, verdictZh, evtZh: EVT_ZH,
-      tabs, filteredFindings, filteredMaterials,
+      tabs, filteredFindings, filteredMaterials, coveragePct,
       startRun, jumpToMaterial, selectFinding,
     };
   },

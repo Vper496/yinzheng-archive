@@ -117,14 +117,15 @@ class CoverageJudgment(BaseModel):
 
 
 EVENT_TYPES = ("stage_started", "finding_intercepted", "finding_released",
-               "stage_completed", "run_completed")
+               "stage_completed", "run_completed", "builder_progress")
 
 
 class PipelineEvent(BaseModel):
     """流水线事件：前端多智能体协作可视化的数据源（结构 D21 裁定，2026-09-23）。
 
-    - event_type 五枚举先封：stage_started / finding_intercepted / finding_released /
-      stage_completed / run_completed（不够再加，不加装）；
+    - event_type 枚举（D21「不够再加」预授权，D22 增补 builder_progress——仅真实模式
+      流式构建过程出现，Mock 复放路径不发射）：stage_started / finding_intercepted /
+      finding_released / stage_completed / run_completed / builder_progress；
     - message 承载人类可读文本（原 action/detail 合并）——CLI 打印与前端兜底显示用，
       **任何消费方禁止解析 message 内容**（语义只看 event_type + payload）；
     - seq 语义与取值不变：全局递增 0..n，SSE Last-Event-ID 断线续传依赖（红线）。
@@ -132,7 +133,7 @@ class PipelineEvent(BaseModel):
     seq: int
     stage: Literal["builder", "auditor", "adjudicator", "done"]
     event_type: Literal["stage_started", "finding_intercepted", "finding_released",
-                        "stage_completed", "run_completed"]
+                        "stage_completed", "run_completed", "builder_progress"]
     payload: dict = Field(default_factory=dict)
     message: str
     ts: datetime = Field(default_factory=datetime.now)

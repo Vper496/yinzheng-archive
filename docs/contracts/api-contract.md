@@ -39,6 +39,9 @@
 1. 前端不假设事件顺序之外的业务语义，渲染只按 `stage` + `event_type` 分发；
 2. `finding_intercepted` 事件（Auditor 拦截）是演示高光，前端必须显著可视化；
 3. 断线重连：`Last-Event-ID` 支持，服务端缓存最近 500 条事件。
+4. 事件枚举含 `builder_progress`（D22 增补，D21「不够再加」预授权）：仅真实模式流式构建过程出现——
+   模型每吐完一条候选结论即发射（payload={candidates, type, statement_head}），随后紧跟该候选的
+   finding_released/finding_intercepted（即到即审）。Mock 复放路径不发射此枚举，seq 红线不变。
 
 ### PipelineEvent 结构（D21 裁定，2026-09-23 定稿）
 

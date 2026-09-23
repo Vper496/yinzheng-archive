@@ -76,39 +76,109 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
         """fixture 占位符（L:elmN）→ 真实日志 id；真实模式直接透传。"""
         return [element_logs.get(i.replace("L:", ""), i) for i in ids]
 
-    # Stage 1 · Builder（引用日志 id）
-    findings, coverage, b_events, b_meta = builder.build(
-        materials, rules, crime_id, run_id, list(element_logs.values()),
-        fixture=fixture, mock=mock)
-    for e in b_events:
-        yield PipelineEvent(seq=seq, stage=e["stage"], event_type=e["event_type"],
-                            payload=e.get("payload", {}), message=e["message"])
-        seq += 1
-    # 覆盖判定的日志占位符重映射
-    for cv in coverage:
-        cv["search_log_ids"] = remap(cv.get("search_log_ids", []))
-    for f in findings:
-        f.search_log_ids = remap(f.search_log_ids)
-
-    # Stage 2 · Locator 定位：claim → verified（conflict/procedure 类）
-    for f in findings:
+    def locate_one(f):
+        """conflict/procedure 类：claim 态引用 → verified（定位失败保留 claim → Auditor 拦）。"""
         if f.type == "gap":
-            continue
-        verified_cits = []
+            return
+        verified = []
         for cit in f.citations:
             v = locator.locate(cit.quoted_text, prefer_material=cit.material_id)
-            verified_cits.append(v if v else cit)   # 定位失败保留 claim 态 → Auditor 拦
-        f.citations = verified_cits
+            verified.append(v if v else cit)
+        f.citations = verified
 
-    # Stage 3 · Auditor（拦截）
-    yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
-                        message="Auditor 幻觉护栏复核：引用定位与日志对账")
-    seq += 1
-    auditor = Auditor(rules, crime_id, locator.search_logs)
-    passed, intercepted, a_events = auditor.review(findings)
-    for e in a_events:
-        e.seq = seq          # 子模块内部 seq 重编为全局递增（SSE Last-Event-ID 语义要求）
-        yield e
+    if mock:
+        # ---- Mock 路径（原样：fixture 复放，整包批处理）----
+        findings, coverage, b_events, b_meta = builder.build(
+            materials, rules, crime_id, run_id, list(element_logs.values()),
+            fixture=fixture, mock=mock)
+        for e in b_events:
+            yield PipelineEvent(seq=seq, stage=e["stage"], event_type=e["event_type"],
+                                payload=e.get("payload", {}), message=e["message"])
+            seq += 1
+        for cv in coverage:
+            cv["search_log_ids"] = remap(cv.get("search_log_ids", []))
+        for f in findings:
+            f.search_log_ids = remap(f.search_log_ids)
+        for f in findings:
+            locate_one(f)
+        # Stage 2/3 · Locator + Auditor 批量（原逻辑）
+        yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
+                            message="Auditor 幻觉护栏复核：引用定位与日志对账")
+        seq += 1
+        auditor = Auditor(rules, crime_id, locator.search_logs)
+        passed, intercepted, a_events = auditor.review(findings)
+        for e in a_events:
+            e.seq = seq          # 子模块内部 seq 重编为全局递增（SSE Last-Event-ID 语义要求）
+            yield e
+            seq += 1
+    else:
+        # ---- 真实路径（D22 真流式）：候选即出即审 ----
+        # Builder 流式抽取 → 每吐完一条候选：builder_progress + 立即定位 + 立即审计放行/拦截，
+        # 事件随模型生成实时外发（30s+ 的生成期持续有产出，不再憋包爆发）。
+        yield PipelineEvent(seq=seq, stage="builder", event_type="stage_started",
+                            payload={"streaming": True},
+                            message="Builder 流式抽取开始（真实大模型，候选即出即审）")
+        seq += 1
+        yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
+                            message="Auditor 随行复核：候选即出即审（引用定位与日志对账）")
+        seq += 1
+        auditor = Auditor(rules, crime_id, locator.search_logs)
+        passed: list = []
+        intercepted = 0
+        audited_stmts: set[str] = set()
+        gen = builder.build_stream(
+            materials, rules, crime_id, run_id, list(element_logs.values()))
+        while True:
+            try:
+                kind, raw, n = next(gen)
+            except StopIteration as st:
+                findings, coverage, b_events, b_meta = st.value
+                break
+            if kind == "reset":
+                passed = [f for f in passed]  # 已审结论保留（Adjudicator 去重兜底）
+                continue
+            # candidate：转 Finding → 日志重映射 → 定位 → 审计
+            f = builder.to_finding(raw)
+            f.search_log_ids = remap(f.search_log_ids)
+            locate_one(f)
+            yield PipelineEvent(seq=seq, stage="builder", event_type="builder_progress",
+                                payload={"candidates": n, "type": f.type,
+                                         "statement_head": f.statement[:24]},
+                                message=f"流式抽取：第 {n} 条候选生成（[{f.type}] {f.statement[:24]}…）")
+            seq += 1
+            sub_passed, sub_inter, sub_events = auditor.review([f])
+            if sub_events:
+                e = sub_events[0]        # 单条调用只取 finding 事件（尾部 summary 不在此发）
+                e.seq = seq
+                yield e
+                seq += 1
+            passed.extend(sub_passed)
+            intercepted += sub_inter
+            audited_stmts.add(f.statement)
+        # builder 收尾（权威全量解析的事件）+ 覆盖重映射 + 流中漏审候选补审
+        for e in b_events:
+            yield PipelineEvent(seq=seq, stage=e["stage"], event_type=e["event_type"],
+                                payload=e.get("payload", {}), message=e["message"])
+            seq += 1
+        for cv in coverage:
+            cv["search_log_ids"] = remap(cv.get("search_log_ids", []))
+        for f in findings:
+            f.search_log_ids = remap(f.search_log_ids)
+        for f in findings:
+            if f.statement in audited_stmts:
+                continue
+            locate_one(f)
+            sub_passed, sub_inter, sub_events = auditor.review([f])
+            if sub_events:
+                e = sub_events[0]
+                e.seq = seq
+                yield e
+                seq += 1
+            passed.extend(sub_passed)
+            intercepted += sub_inter
+        yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_completed",
+                            payload={"released": len(passed), "intercepted": intercepted},
+                            message=f"复核完成：放行 {len(passed)} 条，拦截 {intercepted} 条")
         seq += 1
 
     # Stage 4 · Adjudicator（完整性门/去重/排序）

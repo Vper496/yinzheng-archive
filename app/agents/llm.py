@@ -31,15 +31,35 @@ def _mock_reply(role: str, prompt: str, fixture: dict[str, Any] | None) -> str:
 
 def chat(role: str, system: str, user: str, *, fixture: dict | None = None,
          json_mode: bool = True, force_mock: bool = False) -> LLMReply:
-    """按角色路由调用大模型。Key 缺失或 force_mock → Mock。"""
+    """按角色路由调用大模型（整包版）。Key 缺失或 force_mock → Mock。
+    委托 chat_iter 单实现；reply.content 恒为权威全文。"""
+    reply: LLMReply | None = None
+    for kind, val in chat_iter(role, system, user, fixture=fixture,
+                               json_mode=json_mode, force_mock=force_mock):
+        if kind == "reply":
+            reply = val
+    assert reply is not None, "chat_iter 必然产出 reply"
+    return reply
+
+
+def chat_iter(role: str, system: str, user: str, *, fixture: dict | None = None,
+              json_mode: bool = True, force_mock: bool = False):
+    """流式版 chat（D22 真流式）：逐步 yield ("delta", 文本增量)，最后 yield ("reply", LLMReply)。
+
+    真实调用在模型生成过程中持续吐增量——消费方（builder.build_stream）据此
+    逐条抽出候选结论、即到即审，事件随生成实时外发，而不是憋完整包再爆发。
+    网络重试时先 yield ("reset", None)：增量消费方应清空已累积状态防重复。
+    """
     route: ModelRoute = MODEL_ROUTES[role]
     key = os.environ.get(route.api_env)
 
     if not key or force_mock:
-        return LLMReply(content=_mock_reply(role, user, fixture),
-                        provider="mock", model="mock-1", mock=True)
+        content = _mock_reply(role, user, fixture)
+        yield ("delta", content)
+        yield ("reply", LLMReply(content=content, provider="mock", model="mock-1", mock=True))
+        return
 
-    # 真实调用：OpenAI 兼容 REST（智谱/DeepSeek 均兼容）。P1 接入时启用。
+    # 真实调用：OpenAI 兼容 REST（智谱/DeepSeek 均兼容）
     import requests  # 延迟导入，Mock 模式零依赖
     endpoints = {
         "zhipu": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
@@ -84,12 +104,17 @@ def chat(role: str, system: str, user: str, *, fixture: dict | None = None,
                     piece = delta.get("content") or ""
                     if piece:
                         collected.append(piece)
+                        yield ("delta", piece)
             content = "".join(collected).strip()
             if not content:
                 raise RuntimeError("流式返回空 content（思考链耗尽或截断，检查 max_tokens）")
-            return LLMReply(content=content, provider=route.provider, model=route.model, mock=False)
+            yield ("reply", LLMReply(content=content, provider=route.provider,
+                                     model=route.model, mock=False))
+            return
         except (requests.Timeout, requests.ConnectionError) as e:
             last_err = e
             print(f"[llm] {route.provider} 第{attempt}次超时/断连，{'重试' if attempt == 1 else '放弃'}",
                   flush=True)
+            if attempt == 1:
+                yield ("reset", None)  # 通知增量消费方清空状态，防重试导致重复候选
     raise RuntimeError(f"LLM 调用重试后仍失败（{route.provider}/{route.model}）") from last_err
