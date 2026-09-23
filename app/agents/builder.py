@@ -12,7 +12,7 @@ import json
 from ..schemas import Citation, Finding
 from . import llm
 
-PROMPT_VERSION = "builder-v0.4"
+PROMPT_VERSION = "builder-v0.5"
 
 SYSTEM = (
     "你是刑事案审辅助系统的链条构建者。依据给定的证据标准规则表，从卷宗材料中"
@@ -21,6 +21,12 @@ SYSTEM = (
     "2) gap 类结论 statement 必须以「在已检索范围内未发现」开头，并引用检索日志 id；"
     "3) 每个构成要件都必须给出覆盖判定，search_log_ids 引用系统提供的检索日志 id；"
     "4) 只输出 JSON。"
+    # v0.5 三指令（刘政线实测：案例A检出率 60%→100%，陷阱误报清零）
+    "5) 缺口主动报缺：对照规则表各要件的 required_evidence（应然证据清单）逐项核对卷宗，"
+    "应当存在而未出现的证据类型，产出 gap 类结论（不得因『没看到』而沉默）；"
+    "6) 金额四口径勾稽：对涉案金额，将合同约定、犯罪嫌疑人供述、审计认定、银行流水"
+    "四个口径逐项核对，同一笔款项口径不一致的产出 conflict 类结论；"
+    "7) 金额容差豁免：差额≤1% 且审计报告已说明来源口径的金额差异，不作为冲突产出。"
 )
 
 _JSON_INSTR = (
