@@ -26,7 +26,7 @@ out = {
     'findings': [f.model_dump() for f in findings],
     'coverage': coverage,   # 契约侧为 dict 列表（orchestrator 已 remap），非 Pydantic
     'events': [e.model_dump(mode='json') for e in events],
-    'search_logs': [l.model_dump(mode='json') for l in logs],
+    'search_logs': [log.model_dump(mode='json') for log in logs],
     'audit': record.model_dump(mode='json'),
     'elapsed_s': round(dt),
     'models': record.models,

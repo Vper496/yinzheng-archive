@@ -62,7 +62,7 @@
  {
   "material_id": "A-04-001",
   "case_id": "A",
-  "doc_type": "被害人陈述",
+  "doc_type": "询问笔录",
   "title": "被害人陈述-董某",
   "source_file": "data/cases/A/04_董某陈述.docx",
   "page": 0,
@@ -72,7 +72,7 @@
  {
   "material_id": "A-04-002",
   "case_id": "A",
-  "doc_type": "被害人陈述",
+  "doc_type": "询问笔录",
   "title": "被害人陈述-董某",
   "source_file": "data/cases/A/04_董某陈述.docx",
   "page": 0,

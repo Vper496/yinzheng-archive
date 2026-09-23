@@ -31,10 +31,12 @@ def load_law_articles(*paths: str | Path) -> list[dict]:
         if not isinstance(doc, dict):
             continue
         for a in doc.get("articles", []):
+            # laws/extra（159号令/电子数据规定）条文无 id 字段，按 {law_id}-{条号:04d} 合成
+            stable_id = a.get("id") or f"{doc['id']}-{int(a.get('articleNumber') or 0):04d}"
             articles.append({
                 "law_id": doc["id"],
                 "law_title": doc["title"],
-                "stable_id": a["id"],
+                "stable_id": stable_id,
                 "article_number": a.get("articleNumber"),
                 "display_number": a.get("displayNumber", ""),
                 "path": " › ".join(a.get("path", [])),
@@ -46,10 +48,12 @@ def load_law_articles(*paths: str | Path) -> list[dict]:
 def default_law_paths(base: str | Path = ".") -> list[Path]:
     """全量语料 laws/*.json（412 部，index.json 目录清单已滤除）。
     指导案例/公报案例不入 LawIndex（另有用途，见 raw/PROVENANCE.md）。"""
-    return [
+    raw = [
         p for p in sorted((Path(base) / "data/laws/raw").glob("*/laws/*.json"))
         if p.name != "index.json"
     ]
+    extra = sorted((Path(base) / "data/laws/extra").glob("*.json"))  # 159号令+电子数据规定
+    return raw + extra
 
 
 class LawIndex:
