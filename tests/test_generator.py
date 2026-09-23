@@ -53,13 +53,14 @@ def test_roundtrip_real_case_a():
 
 
 def test_seq_sorted_numerically_not_lexically(tmp_path: Path):
-    """D18 纪律实证：seq 10 必须排在 seq 9 之后（字符串排序会倒）。"""
+    """D18 纪律实证：seq 数值序（1..12 含两位数）。若退化成字符串排序（1,10,11,12,2…），
+    段落顺序错乱 → 回读文本对不上账。注：seq 须连续（契约：段落序号从 1 连续计）。"""
     mats = [
         {"material_id": f"A-1-{i}", "case_id": "A", "doc_type": "其他", "title": "x",
          "source_file": "data/cases/A/01_x.docx", "page": 0, "seq": i, "text": f"第{i}段"}
-        for i in [1, 2, 9, 10, 11]
+        for i in range(1, 13)
     ]
     mj = tmp_path / "materials.json"
     mj.write_text(json.dumps(mats, ensure_ascii=False), encoding="utf-8")
     generate_case(mj, tmp_path / "docx")
-    assert not roundtrip_verify(mj, tmp_path / "docx"), "seq 10/11 若被字符串排序必产生编号错位"
+    assert not roundtrip_verify(mj, tmp_path / "docx"), "字符串排序会让两位数段错位、文本对账失败"
