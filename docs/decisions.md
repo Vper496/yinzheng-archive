@@ -23,3 +23,5 @@
 | D17 | 09-22 | 案例口径定为混合：基于公开裁判文书真实案件改编 + 卷宗材料依据证据标准指引重建 + 统一脱敏（人名化名/证件银行卡手机号删除/地名虚化到市/单位化名），标注「真实案例改编·材料重建·已脱敏」并列明来源案号；未公开内部卷宗一律不用 | 符景源线提议（公开的是判决书非卷宗，纯"真实"措辞不实），刘政拍板修正为混合口径 | 刘政 |
 | D18 | 09-22 | **Material 契约 §1 定稿 v1.0**：五条校验规则全批（拒收制不修补）；编号段裁定**不定长**——大案段落可破两位、排序纪律按数值段比较、全库禁 material_id 字符串排序；展示层补零归 UI，存储传输层纯数字。实现=毕鑫（8 用例先红后绿），仲裁=刘政 | 毕鑫 | 刘政 |
 | D19 | 09-23 | **零命中检索日志语义**：gap 类 grounding 放宽为「日志存在于检索账本即可，hits 可空」（原「命中非空」条款废止）——零命中恰是「在已检索范围内未发现」的最强证据形式；反伪造保证由基础设施落账承载（Q4），与命中数无关。真实检索（P0-2）引入零命中日志后暴露 | 毕鑫 | 刘政（裁决 B） |
+| D20 | 09-23 | **API 新增 `GET /runs/{run_id}` 批准**：findings 端点装不下 coverage/审计记录/检索日志，覆盖看板需要全量；资源化 URI 与 /runs 族一致、只读幂等。响应=coverage[]+audit+search_logs（findings 不重复内嵌），不加缓存头。执行=毕鑫（同日落地） | 毕鑫 | 刘政（裁决 B） |
+| D21 | 09-23 | **PipelineEvent 字段方向：契约 §6 胜出**（event_type/payload 一次到位，弃实现态 action/detail）。结构 `{seq, stage, event_type, payload, message}`：①seq 语义与取值严格不变（Last-Event-ID 红线）；②event_type 先封五枚举 stage_started/finding_intercepted/finding_released/stage_completed/run_completed，不够再加不加装；③message 承载人类可读文本（action+detail 合并），任何消费方禁止解析其内容。执行=毕鑫（schemas/orchestrator/auditor/adjudicator/builder/CLI/API/前端/测试全链路同日切换，46 测试绿） | 毕鑫 | 刘政（裁决 B） |

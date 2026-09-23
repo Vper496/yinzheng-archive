@@ -89,6 +89,7 @@ def build(materials: list[dict], rules: dict, crime_id: str, run_id: str,
 
     coverage = data.get("coverage", [])
     meta = {"provider": reply.provider, "model": reply.model, "prompt_version": PROMPT_VERSION}
-    events = [{"stage": "builder",
-               "action": f"抽取完成：{len(findings)} 条候选结论，{len(coverage)} 项要件覆盖判定"}]
+    events = [{"stage": "builder", "event_type": "stage_completed",
+               "payload": {"candidates": len(findings), "coverage": len(coverage)},
+               "message": f"抽取完成：{len(findings)} 条候选结论，{len(coverage)} 项要件覆盖判定"}]
     return findings, coverage, events, meta

@@ -40,10 +40,6 @@ class Adjudicator:
         missing = [e for e in rule_elms if e not in seen_elms]
         if missing:
             problems.append(f"{'、'.join(missing)}(未判定)")
-        if problems:
-            events.append(PipelineEvent(seq=seq, stage="adjudicator", action="完整性门退回",
-                                        detail=f"覆盖判定不合规：{'；'.join(problems)}"))
-            seq += 1
 
         # 2) 去重：同类型+同表述前 12 字
         seen: dict[str, Finding] = {}
@@ -51,18 +47,22 @@ class Adjudicator:
             k = f"{f.type}|{f.statement[:12]}"
             seen.setdefault(k, f)
         deduped = list(seen.values())
-        if len(deduped) < len(findings):
-            events.append(PipelineEvent(seq=seq, stage="adjudicator",
-                                        action=f"去重 {len(findings)}→{len(deduped)} 条"))
-            seq += 1
 
-        # 3) 排序
+        # 3) 排序 + 编号
         deduped.sort(key=lambda f: (_SEV_ORDER[f.severity],))
-
-        # 4) 编号
         for i, f in enumerate(deduped, 1):
             f.finding_id = f"F-{{case}}-{i:02d}"
 
-        events.append(PipelineEvent(seq=seq, stage="done",
-                                    action=f"裁决完成：输出 {len(deduped)} 条结论（按严重度排序）"))
+        # 4) 收尾事件：完整性门/去重并入 run_completed 的 payload（D21：五枚举不加装）
+        parts = []
+        if problems:
+            parts.append(f"完整性门退回：{'；'.join(problems)}")
+        if len(deduped) < len(findings):
+            parts.append(f"去重 {len(findings)}→{len(deduped)} 条")
+        parts.append(f"裁决完成：输出 {len(deduped)} 条结论（按严重度排序）")
+        events.append(PipelineEvent(
+            seq=seq, stage="done", event_type="run_completed",
+            payload={"findings": len(deduped), "gate_problems": problems,
+                     "dedup_from": len(findings) if len(deduped) < len(findings) else None},
+            message="；".join(parts)))
         return deduped, events, 0

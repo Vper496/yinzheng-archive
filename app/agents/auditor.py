@@ -68,11 +68,20 @@ class Auditor:
 
             if reasons:
                 intercepted += 1
-                events.append(PipelineEvent(seq=seq, stage="auditor", action="拦截",
-                                            detail=f"[{f.type}] {f.statement[:24]}… ← {';'.join(reasons)}"))
+                events.append(PipelineEvent(
+                    seq=seq, stage="auditor", event_type="finding_intercepted",
+                    payload={"type": f.type, "statement_head": f.statement[:24], "reasons": reasons},
+                    message=f"拦截 [{f.type}] {f.statement[:24]}… ← {';'.join(reasons)}"))
             else:
                 passed.append(f)
+                events.append(PipelineEvent(
+                    seq=seq, stage="auditor", event_type="finding_released",
+                    payload={"type": f.type, "statement_head": f.statement[:24]},
+                    message=f"放行 [{f.type}] {f.statement[:24]}…"))
+            seq += 1
 
-        events.append(PipelineEvent(seq=seq + 1, stage="auditor",
-                                    action=f"复核完成：放行 {len(passed)} 条，拦截 {intercepted} 条"))
+        events.append(PipelineEvent(
+            seq=seq, stage="auditor", event_type="stage_completed",
+            payload={"released": len(passed), "intercepted": intercepted},
+            message=f"复核完成：放行 {len(passed)} 条，拦截 {intercepted} 条"))
         return passed, intercepted, events

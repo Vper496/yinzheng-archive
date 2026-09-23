@@ -66,8 +66,10 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
         element_logs[e["element_id"]] = locator.log_search(
             q, [{"material_id": mid, "score": score} for mid, score in hits])
         if not hits:
-            yield PipelineEvent(seq=seq, stage="builder",
-                                action=f"要件 {e.get('element_id')} 检索零命中（真实 BM25 结果）：{q[:24]}…")
+            yield PipelineEvent(seq=seq, stage="builder", event_type="stage_started",
+                                payload={"element_id": e["element_id"], "query": q,
+                                         "zero_hit": True},
+                                message=f"要件 {e.get('element_id')} 检索零命中（真实 BM25 结果）：{q[:24]}…")
             seq += 1
 
     def remap(ids: list[str]) -> list[str]:
@@ -79,7 +81,8 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
         materials, rules, crime_id, run_id, list(element_logs.values()),
         fixture=fixture, mock=mock)
     for e in b_events:
-        yield PipelineEvent(seq=seq, stage=e["stage"], action=e["action"])
+        yield PipelineEvent(seq=seq, stage=e["stage"], event_type=e["event_type"],
+                            payload=e.get("payload", {}), message=e["message"])
         seq += 1
     # 覆盖判定的日志占位符重映射
     for cv in coverage:
@@ -98,6 +101,9 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
         f.citations = verified_cits
 
     # Stage 3 · Auditor（拦截）
+    yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
+                        message="Auditor 幻觉护栏复核：引用定位与日志对账")
+    seq += 1
     auditor = Auditor(rules, crime_id, locator.search_logs)
     passed, intercepted, a_events = auditor.review(findings)
     for e in a_events:
@@ -106,6 +112,9 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
         seq += 1
 
     # Stage 4 · Adjudicator（完整性门/去重/排序）
+    yield PipelineEvent(seq=seq, stage="adjudicator", event_type="stage_started",
+                        message="Adjudicator 裁决：完整性门 / 去重 / 严重度排序")
+    seq += 1
     adj = Adjudicator(rules, crime_id, locator.search_logs)
     final, j_events, _esc = adj.adjudicate(passed, coverage)
     for e in j_events:

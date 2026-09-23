@@ -6,6 +6,7 @@ docx 上传入库（YINZHENG_DATA 指向临时目录，不触碰仓库数据）�
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -66,14 +67,26 @@ def test_mock_run_sse_findings():
         # 事件 id 全局递增不重复（Last-Event-ID 断线重连语义的前提）
         seqs = [int(line[4:]) for line in text.splitlines() if line.startswith("id: ")]
         assert seqs == sorted(seqs) and len(set(seqs)) == len(seqs)
+        # D21 事件结构：event_type 五枚举 + message 必有（消费方禁止解析 message，只作显示）
+        evt_types = {"stage_started", "finding_intercepted", "finding_released",
+                     "stage_completed", "run_completed"}
+        payloads = [json.loads(line[6:]) for line in text.splitlines()
+                    if line.startswith("data: ") and "run_id" not in line[:40]]
+        for ev in payloads:
+            assert ev["event_type"] in evt_types
+            assert isinstance(ev["message"], str) and ev["message"]
+            assert isinstance(ev.get("payload"), dict)
+        assert "run_completed" in {ev["event_type"] for ev in payloads}
+        assert sum(1 for ev in payloads if ev["event_type"] == "finding_released") == 8
 
         findings = c.get(f"/api/v1/runs/{run_id}/findings").json()
         assert findings["counts"] == {"gap": 5, "conflict": 0, "procedure": 3}
-        record = findings["record"]
+        assert "record" not in findings                # D20：findings 端点不装审计
+        detail = c.get(f"/api/v1/runs/{run_id}").json()
+        assert "findings" not in detail                 # D20：全量端点不内嵌 findings
+        record = detail["audit"]
         assert record["models"]["builder"] == "mock/mock-1"   # Mock 身份如实入审计账
         assert len(record["conclusions_sha256"]) == 64
-
-        detail = c.get(f"/api/v1/runs/{run_id}").json()
         assert len(detail["coverage"]) == 4 and len(detail["search_logs"]) >= 4
 
         fid = findings["items"][0]["finding_id"]

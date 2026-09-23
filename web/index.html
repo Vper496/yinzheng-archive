@@ -49,7 +49,8 @@
           <div v-for="e in events" :key="e.seq" class="event-item" :class="'stage-' + e.stage">
             <span class="event-seq">#{{ e.seq }}</span>
             <span class="event-stage">{{ stageZh[e.stage] || e.stage }}</span>
-            <span class="event-action">{{ e.action }}<em v-if="e.detail">{{ e.detail }}</em></span>
+            <span class="event-etype" :class="'et-' + e.event_type">{{ evtZh[e.event_type] || e.event_type }}</span>
+            <span class="event-action">{{ e.message }}</span>
           </div>
         </div>
       </section>

@@ -22,6 +22,7 @@
 | POST | `/cases/{case_id}/runs` | 启动案审流水线 | → `{run_id}` |
 | GET | `/runs/{run_id}/events` | **SSE 事件流**（PipelineEvent 原样推送） | `text/event-stream`，`data:` 一行一 JSON |
 | GET | `/runs/{run_id}/findings` | 结论列表 | → `{items: [Finding], counts: {gap, conflict, procedure}}` |
+| GET | `/runs/{run_id}` | 运行全量结果（D20 批准） | → `{run_id, case_id, mock, coverage: [CoverageJudgment], audit: AuditRecord, search_logs: [SearchLog]}`（findings 不内嵌，专用端点拿） |
 | GET | `/findings/{finding_id}` | 结论详情（含 citations/search_log_ids） | → `Finding` |
 | GET | `/materials/{material_id}` | 材料原文（前端溯源高亮用） | → `Material`（含 span 定位信息） |
 | POST | `/runs/{run_id}/document` | 生成文书初稿 | `{doc_type: "起诉意见书"}` → `{document_id}` |
@@ -36,5 +37,18 @@
 ## SSE 事件流的消费约定（前端）
 
 1. 前端不假设事件顺序之外的业务语义，渲染只按 `stage` + `event_type` 分发；
-2. `blocked` 事件（Auditor 拦截）是演示高光，前端必须显著可视化；
+2. `finding_intercepted` 事件（Auditor 拦截）是演示高光，前端必须显著可视化；
 3. 断线重连：`Last-Event-ID` 支持，服务端缓存最近 500 条事件。
+
+### PipelineEvent 结构（D21 裁定，2026-09-23 定稿）
+
+```json
+{ "seq": 3, "stage": "auditor", "event_type": "finding_intercepted",
+  "payload": {"type": "gap", "statement_head": "…", "reasons": ["…"]},
+  "message": "拦截 [gap] … ← 引用未通过定位…" }
+```
+
+- `seq`：全局递增 0..n，语义与取值**严格不变**——Last-Event-ID 断线续传依赖（红线）；
+- `event_type` 五枚举先封：`stage_started` / `finding_intercepted` / `finding_released` / `stage_completed` / `run_completed`（不够再加，不加装）；
+- `payload`：机器可读语义，唯一语义来源；
+- `message`：人类可读文本（原 action/detail 合并），CLI 打印与前端兜底显示用，**任何消费方禁止解析 message 内容**。

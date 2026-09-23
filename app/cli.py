@@ -36,7 +36,7 @@ def main():
     print(f"印证 · 案审报告 ｜ 案例 {case_id}（crime224 合同诈骗）")
     print("=" * 56)
     for e in events:
-        print(f"[{e.stage:>11}] {e.action}" + (f" ｜ {e.detail}" if e.detail else ""))
+        print(f"[{e.stage:>11}] {e.message}")
     print("-" * 56)
     from .schemas import SEVERITY_ZH, TYPE_ZH
     for i, c in enumerate(findings, 1):

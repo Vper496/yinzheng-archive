@@ -95,8 +95,14 @@ body {
 .stage-adjudicator { border-left-color: var(--purple); }
 .stage-done .event-stage { background: var(--green); }
 .stage-done { border-left-color: var(--green); }
+.event-etype {
+  flex: none; font-size: 10.5px; padding: 0 5px; border-radius: 4px;
+  background: #eef2f7; color: var(--ink-2); min-width: 2.6em; text-align: center;
+}
+.et-finding_intercepted { background: #fdecec; color: var(--red); font-weight: 700; }
+.et-finding_released { background: #e9f4ea; color: var(--green); font-weight: 600; }
+.et-run_completed { background: #efe9f7; color: var(--purple); font-weight: 700; }
 .event-action { flex: 1; color: var(--ink); word-break: break-all; }
-.event-action em { display: block; font-style: normal; color: var(--ink-2); font-size: 11.5px; }
 
 /* ② 结论区 */
 .tabs { display: flex; gap: 4px; margin-left: auto; }

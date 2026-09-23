@@ -11,6 +11,8 @@ const TYPE_ZH = { gap: "要件证据缺口", conflict: "材料间事实冲突", 
 const SEV_ZH = { high: "高", medium: "中", low: "低" };
 const STAGE_ZH = { builder: "构建", auditor: "审计", adjudicator: "裁决", done: "完成" };
 const VERDICT_ZH = { covered: "已覆盖", partial: "部分覆盖", missing: "未覆盖" };
+const EVT_ZH = { stage_started: "开始", finding_intercepted: "拦截", finding_released: "放行",
+                 stage_completed: "完成", run_completed: "终局" };
 
 createApp({
   setup() {
@@ -123,10 +125,14 @@ createApp({
     }
 
     async function loadResult(runId) {
-      const data = await (await fetch(`${API}/runs/${runId}`)).json();
-      findings.value = data.findings;
-      coverage.value = data.coverage;
-      record.value = data.record;
+      // D20：findings 专用端点 + 全量端点（coverage/audit/search_logs）分头取
+      const [f, d] = await Promise.all([
+        fetch(`${API}/runs/${runId}/findings`).then(r => r.json()),
+        fetch(`${API}/runs/${runId}`).then(r => r.json()),
+      ]);
+      findings.value = f.items;
+      coverage.value = d.coverage;
+      record.value = d.audit;
     }
 
     // ---- 溯源互跳 ----
@@ -145,7 +151,7 @@ createApp({
     return {
       cases, caseId, mockEnabled, running, events, findings, coverage, record,
       materials, matFilter, tab, highlightId, eventsBox, matEls,
-      typeZh, sevZh, stageZh, verdictZh,
+      typeZh, sevZh, stageZh, verdictZh, evtZh: EVT_ZH,
       tabs, filteredFindings, filteredMaterials,
       startRun, jumpToMaterial, selectFinding,
     };

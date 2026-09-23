@@ -261,8 +261,12 @@ def create_app() -> FastAPI:
 
     @app.get("/api/v1/runs/{run_id}", dependencies=[Depends(_auth)])
     def run_detail(run_id: str) -> dict:
+        """D20 裁定：全量结果=coverage+audit+search_logs，findings 不内嵌（专用端点拿）。"""
         result = _finished_result(run_id)
-        return {"run_id": run_id, **result}
+        state = store.get(run_id)
+        return {"run_id": run_id, "case_id": state.case_id, "mock": state.mock,
+                "coverage": result["coverage"], "audit": result["record"],
+                "search_logs": result["search_logs"]}
 
     @app.get("/api/v1/runs/{run_id}/findings", dependencies=[Depends(_auth)])
     def run_findings(run_id: str) -> dict:
@@ -270,8 +274,7 @@ def create_app() -> FastAPI:
         counts = {"gap": 0, "conflict": 0, "procedure": 0}
         for f in result["findings"]:
             counts[f["type"]] += 1
-        return {"items": result["findings"], "counts": counts,
-                "record": result["record"]}
+        return {"items": result["findings"], "counts": counts}
 
     @app.get("/api/v1/findings/{finding_id}", dependencies=[Depends(_auth)])
     def one_finding(finding_id: str) -> dict:
