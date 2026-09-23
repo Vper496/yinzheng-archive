@@ -18,7 +18,7 @@ import re
 from ..schemas import Citation, Finding
 from . import llm
 
-PROMPT_VERSION = "builder-v0.6"   # v0.5.1 + 勾稽减法化 + procedure_checks 逐条过
+PROMPT_VERSION = "builder-v0.6.1"   # v0.5.1 + 勾稽减法化 + procedure_checks 逐条过
 
 SYSTEM = (
     "你是刑事案审辅助系统的链条构建者。依据给定的证据标准规则表，从卷宗材料中"
@@ -39,7 +39,11 @@ SYSTEM = (
     "6) 程序核对（逐条过）：把规则表 procedure_checks 清单逐条对照卷宗材料核验，"
     "发现违反即产出 procedure 类结论并引用对应材料原文——一条都不许跳过，"
     "也不得只挑熟悉的两三条；"
-    "7) 只输出 JSON。"
+    "7) rule_ref 格式铁律：必须严格形如 R-crime224-elm1（规则表 crime_id 的英文字面值"
+    "+ elm 编号），绝对不得写中文罪名（如 R-合同诈骗-elm1）或英文翻译"
+    "（如 R-contractfraud-elm1）——rule_ref 与规则表 crime_id 字面不匹配的结论"
+    "将被系统直接拦截，等于白写；"
+    "8) 只输出 JSON。"
 )
 
 _JSON_INSTR = (
