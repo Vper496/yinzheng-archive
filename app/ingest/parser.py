@@ -1,0 +1,111 @@
+"""卷宗解析 ingest（P0-3）：docx → 契约 §1 段落级 Material。
+
+红线与口径：
+- text **不清洗不改写**（溯源对象）——怪字符/首尾空白/换行原样保留；只跳过纯空白段（空白不是材料）
+- seq 只对非空白段从 1 计数（空白段不占号）
+- material_id = {case_id}-{doc_seq}-{para_seq}，**不定长不补零**（D18 裁决）
+- source_file 记规范路径 data/cases/{case_id}/{文件名}（与被解析文件的实际位置解耦）
+- meta 为检索加权槽位（金额/日期/问答角色），**不作为结论依据**（契约 §1）
+- 局限（v1，段落式文书够用）：只读正文段落，不读表格/页眉页脚——表格型审计报告
+  转换留待 P1 按需扩展（五册模板均为段落式）
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from docx import Document
+
+from ..schemas import DocType, Material
+
+DOC_TYPE_KEYWORDS: list[tuple[str, DocType]] = [
+    ("讯问笔录", "讯问笔录"),
+    ("询问笔录", "询问笔录"),
+    ("被害人陈述", "询问笔录"),  # A-04 口径：被害人陈述以询问笔录固定（title 保留原词）
+    ("审计", "司法审计报告"),
+    ("提取笔录", "提取笔录"),
+    ("价格认定", "价格认定书"),
+    ("合同", "合同"),
+    ("协议", "合同"),
+    ("发票", "发票"),
+    ("流水", "银行流水"),
+]
+
+_DATE_RE = re.compile(r"\d{4}年\d{1,2}月\d{1,2}日")
+_AMOUNT_RE = re.compile(r"\d+(?:\.\d+)?\s*[万亿]?元")
+
+
+def guess_doc_type(filename: str) -> DocType:
+    """按文件名猜文书类型（九值兜底"其他"）。调用方显式传参优先。"""
+    for keyword, doc_type in DOC_TYPE_KEYWORDS:
+        if keyword in filename:
+            return doc_type
+    return "其他"
+
+
+def _extract_meta(text: str, doc_type: str) -> dict | None:
+    """检索加权槽位：日期/金额/问答角色。仅加权用，不作为结论依据。"""
+    meta: dict = {}
+    dates = _DATE_RE.findall(text)
+    if dates:
+        meta["dates"] = dates[:5]
+    amounts = [a.replace(" ", "") for a in _AMOUNT_RE.findall(text)]
+    if amounts:
+        meta["amounts"] = amounts[:5]
+    if doc_type in ("讯问笔录", "询问笔录"):
+        stripped = text.lstrip()
+        if stripped.startswith("问：") or stripped.startswith("问:"):
+            meta["speaker"] = "问"
+        elif stripped.startswith("答：") or stripped.startswith("答:"):
+            meta["speaker"] = "答"
+    return meta or None
+
+
+def parse_docx(path: str | Path, case_id: str, doc_seq: int,
+               doc_type: str | None = None) -> list[Material]:
+    """单个 docx → 段落级 Material 列表（已过契约校验，非法即拒收）。"""
+    path = Path(path)
+    if doc_type is None:
+        doc_type = guess_doc_type(path.name)
+    title = path.stem
+    source_file = f"data/cases/{case_id}/{path.name}"
+
+    document = Document(str(path))
+    materials: list[Material] = []
+    para_seq = 0
+    for para in document.paragraphs:
+        text = para.text  # 不清洗不改写（含首尾空白与怪字符）
+        if not text.strip():
+            continue  # 纯空白段跳过（不占 seq）
+        para_seq += 1
+        materials.append(Material(
+            material_id=f"{case_id}-{doc_seq}-{para_seq}",
+            case_id=case_id,
+            doc_type=doc_type,  # type: ignore[arg-type]
+            title=title,
+            source_file=source_file,
+            page=0,  # docx 记 0（契约 §1）
+            seq=para_seq,
+            text=text,
+            meta=_extract_meta(text, doc_type),
+        ))
+    return materials
+
+
+def ingest_dir(dir_path: str | Path, case_id: str) -> list[Material]:
+    """目录内全部 docx 按文件名序解析（文件名序即 doc_seq 序，如 01_讯问笔录.docx）。"""
+    dir_path = Path(dir_path)
+    files = sorted(dir_path.glob("*.docx"))
+    materials: list[Material] = []
+    for doc_seq, f in enumerate(files, start=1):
+        materials.extend(parse_docx(f, case_id, doc_seq))
+    return materials
+
+
+def materials_to_json(materials: list[Material]) -> str:
+    """落盘格式（与 data/cases/*/materials.json 同构）。"""
+    import json
+    return json.dumps(
+        [m.model_dump(mode="json") for m in materials],
+        ensure_ascii=False, indent=1,
+    )
