@@ -26,16 +26,16 @@ def _mock_reply(role: str, prompt: str, fixture: dict[str, Any] | None) -> str:
     """Mock 模式：返回与角色匹配的固定样例（联调与测试专用，不产生业务判断）。"""
     if fixture and role in fixture:
         return json.dumps(fixture[role], ensure_ascii=False)
-    return json.dumps({"conclusions": [], "coverage": []}, ensure_ascii=False)
+    return json.dumps({"findings": [], "coverage": []}, ensure_ascii=False)
 
 
 def chat(role: str, system: str, user: str, *, fixture: dict | None = None,
-         json_mode: bool = True) -> LLMReply:
-    """按角色路由调用大模型。Key 缺失 → Mock。"""
+         json_mode: bool = True, force_mock: bool = False) -> LLMReply:
+    """按角色路由调用大模型。Key 缺失或 force_mock → Mock。"""
     route: ModelRoute = MODEL_ROUTES[role]
     key = os.environ.get(route.api_env)
 
-    if not key:
+    if not key or force_mock:
         return LLMReply(content=_mock_reply(role, user, fixture),
                         provider="mock", model="mock-1", mock=True)
 

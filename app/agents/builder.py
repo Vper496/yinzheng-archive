@@ -55,10 +55,11 @@ def _loads_model_json(reply: str) -> dict:
 
 
 def build(materials: list[dict], rules: dict, crime_id: str, run_id: str,
-          search_log_ids: list[str], fixture: dict | None = None):
+          search_log_ids: list[str], fixture: dict | None = None, mock: bool = False):
     """返回 (findings, coverage, events, meta)。
 
     search_log_ids：检索基础设施为本次运行落盘的日志 id（模型只能引用，不能自造）。
+    mock=True 强制 Mock（API 演示模式——Key 就绪也不花钱不联网）。
     """
     crime_rules = rules.get(crime_id, {})
     rule_brief = json.dumps(crime_rules, ensure_ascii=False)
@@ -69,7 +70,7 @@ def build(materials: list[dict], rules: dict, crime_id: str, run_id: str,
     user = (f"== 规则表 ==\n{rule_brief}\n\n== 卷宗材料 ==\n{materials_brief}\n\n"
             f"== {logs_brief} ==\n\n{_JSON_INSTR}")
 
-    reply = llm.chat("builder", SYSTEM, user, fixture=fixture)
+    reply = llm.chat("builder", SYSTEM, user, fixture=fixture, force_mock=mock)
     data = _loads_model_json(reply.content)
 
     findings = []

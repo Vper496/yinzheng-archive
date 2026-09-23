@@ -1,0 +1,306 @@
+"""印证 · Web API — FastAPI + SSE（P0.5，契约 docs/contracts/api-contract.md v0.1）。
+
+前端"阅卷工作台"唯一数据源。Mock 三通：无 Key 自动 Mock、POST runs 传 mock=true
+单次强制、YINZHENG_FORCE_MOCK=1 全局强制——Mock 与真实共用同一端点结构（契约核心）。
+
+启动：python -m app.api（默认 127.0.0.1:8000，环境变量 YINZHENG_HOST/PORT 可改）。
+鉴权：YINZHENG_API_TOKEN 设置后须带 Authorization: Bearer <token>；不设则开放（联调）。
+事件流为单进程内存态（RunStore）——决赛演示单机部署，多 worker 不在本阶段范围。
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import threading
+import uuid
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from ..config import export_disclosure, llm_ready
+from ..ingest.parser import parse_docx
+from ..orchestrator import RunOutcome, load_rules, review_iter
+from ..schemas import PipelineEvent
+from .runstore import RunStore
+
+ROOT = Path(__file__).resolve().parents[2]
+CASE_IDS = ("A", "B", "C")
+
+
+class RunRequest(BaseModel):
+    """POST /cases/{id}/runs 请求体。mock=None 随全局（有 Key 真实/无 Key Mock）。"""
+    crime_id: str = "crime224"
+    mock: bool | None = None
+
+
+class ApiError(HTTPException):
+    """契约错误体 {detail, code}：400 bad_input / 401 unauthorized / 404 not_found /
+    415 unsupported_file / 422 parse_failed / 501 not_implemented / 500 internal。"""
+
+    def __init__(self, status_code: int, code: str, detail: str):
+        super().__init__(status_code=status_code, detail=detail)
+        self.code = code
+
+
+def _data_dir() -> Path:
+    env = os.environ.get("YINZHENG_DATA", "data")
+    return Path(env) if Path(env).is_absolute() else ROOT / env
+
+
+def _rules_path() -> Path:
+    env = os.environ.get("YINZHENG_RULES")
+    return Path(env) if env else _data_dir() / "standards" / "element_rules.yaml"
+
+
+def _mock_enabled() -> bool:
+    """Mock 生效判定：全局强制 > Key 缺失自动降级。"""
+    if os.environ.get("YINZHENG_FORCE_MOCK") == "1":
+        return True
+    return not llm_ready()["builder"]
+
+
+def _load_case_materials(case_id: str) -> list[dict] | None:
+    path = _data_dir() / "cases" / case_id / "materials.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _auth(request: Request) -> None:
+    token = os.environ.get("YINZHENG_API_TOKEN")
+    if token and request.headers.get("authorization") != f"Bearer {token}":
+        raise ApiError(401, "unauthorized", "无效令牌（演示测试账号见交件文档）")
+
+
+def _run_worker(store: RunStore, run_id: str, case_id: str, materials: list[dict],
+                rules: dict, crime_id: str, fixture: dict | None, mock: bool) -> None:
+    """后台线程：消费 review_iter，事件逐条入仓，产物/异常收尾。"""
+    try:
+        item: PipelineEvent | RunOutcome
+        for item in review_iter(materials, rules, crime_id, case_id,
+                                fixture=fixture, mock=mock, run_id=run_id):
+            if isinstance(item, PipelineEvent):
+                store.push_event(run_id, item.model_dump(mode="json"))
+            else:
+                store.finish(run_id, {
+                    "findings": [f.model_dump(mode="json") for f in item.findings],
+                    "coverage": item.coverage,
+                    "record": item.record.model_dump(mode="json"),
+                    "search_logs": [log.model_dump(mode="json") for log in item.search_logs],
+                })
+    except Exception as e:  # 流水线任何异常以 SSE error 事件送达，不静默
+        store.fail(run_id, f"{type(e).__name__}: {e}")
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="印证 · 刑事证据链智能案审", version="0.5.0",
+                  description="Mock 与真实模式共用同一契约（docs/contracts/api-contract.md）")
+    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
+                       allow_headers=["*"])
+    store = RunStore()
+
+    @app.exception_handler(ApiError)
+    async def _api_error_handler(_req: Request, exc: ApiError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code,
+                            content={"detail": exc.detail, "code": exc.code})
+
+    # ---- 探针（不鉴权，运维/前端启动自检用）----
+    @app.get("/api/v1/health")
+    def health() -> dict:
+        return {"status": "ok", "mock": _mock_enabled(), "models": llm_ready(),
+                "disclosure": export_disclosure()}
+
+    @app.get("/api/v1/mock/enabled")
+    def mock_enabled() -> dict:
+        return {"mock": _mock_enabled()}
+
+    # ---- 业务端点（鉴权可选）----
+    @app.get("/api/v1/cases", dependencies=[Depends(_auth)])
+    def list_cases() -> dict:
+        cases = []
+        for cid in CASE_IDS:
+            mats = _load_case_materials(cid)
+            if mats is None:
+                continue
+            doc_types: dict[str, int] = {}
+            for m in mats:
+                doc_types[m["doc_type"]] = doc_types.get(m["doc_type"], 0) + 1
+            cases.append({"case_id": cid, "material_count": len(mats),
+                          "doc_types": doc_types,
+                          "has_mock_fixture": (_data_dir() / "cases" / cid / "mock_reply.json").exists()})
+        return {"items": cases, "total": len(cases)}
+
+    @app.post("/api/v1/cases", dependencies=[Depends(_auth)])
+    async def upload_case(case_id: Annotated[str, Form()],
+                          files: Annotated[list[UploadFile], File()]) -> dict:
+        if case_id not in CASE_IDS:
+            raise ApiError(400, "bad_input", f"case_id 须为 A/B/C，收到：{case_id}")
+        case_dir = _data_dir() / "cases" / case_id
+        case_dir.mkdir(parents=True, exist_ok=True)
+        all_materials = []
+        previews = []
+        try:
+            for doc_seq, f in enumerate(files, 1):
+                if not f.filename or not f.filename.lower().endswith(".docx"):
+                    raise ApiError(415, "unsupported_file",
+                                   f"暂仅支持 docx（P0-3 解析器范围），收到：{f.filename}")
+                target = case_dir / Path(f.filename).name   # 去路径分隔符，落 data/cases/{id}/ 下
+                target.write_bytes(await f.read())
+                mats = parse_docx(str(target), case_id, doc_seq)
+                all_materials.extend(mats)
+                previews.extend({"material_id": m.material_id, "doc_type": m.doc_type,
+                                 "seq": m.seq, "preview": m.text[:50]} for m in mats)
+            (case_dir / "materials.json").write_text(
+                json.dumps([m.model_dump(mode="json") for m in all_materials],
+                           ensure_ascii=False, indent=2), encoding="utf-8")
+        except ApiError:
+            raise
+        except Exception as e:
+            raise ApiError(422, "parse_failed", f"卷宗解析失败：{e}") from e
+        return {"case_id": case_id, "materials": previews,
+                "total": len(all_materials)}
+
+    @app.get("/api/v1/cases/{case_id}/materials", dependencies=[Depends(_auth)])
+    def case_materials(case_id: str, offset: int = 0, limit: int = 100) -> dict:
+        mats = _load_case_materials(case_id)
+        if mats is None:
+            raise ApiError(404, "not_found", f"案例 {case_id} 不存在（先上传或内置）")
+        return {"items": mats[offset:offset + limit], "total": len(mats)}
+
+    @app.get("/api/v1/materials/{material_id}", dependencies=[Depends(_auth)])
+    def one_material(material_id: str) -> dict:
+        prefix = material_id.split("-")[0]
+        mats = _load_case_materials(prefix)
+        if mats is None:
+            raise ApiError(404, "not_found", f"案例 {prefix} 不存在")
+        for m in mats:
+            if m["material_id"] == material_id:
+                return m
+        raise ApiError(404, "not_found", f"材料 {material_id} 不存在")
+
+    @app.get("/api/v1/rules/{crime_id}", dependencies=[Depends(_auth)])
+    def rules(crime_id: str) -> dict:
+        all_rules = load_rules(_rules_path())
+        if crime_id not in all_rules:
+            raise ApiError(404, "not_found", f"规则表 {crime_id} 不存在")
+        return all_rules[crime_id]
+
+    @app.post("/api/v1/cases/{case_id}/runs", dependencies=[Depends(_auth)])
+    def start_run(case_id: str, req: RunRequest) -> dict:
+        materials = _load_case_materials(case_id)
+        if materials is None:
+            raise ApiError(404, "not_found", f"案例 {case_id} 不存在")
+        rules_all = load_rules(_rules_path())
+        if req.crime_id not in rules_all:
+            raise ApiError(400, "bad_input", f"规则表 {req.crime_id} 不存在")
+        mock = req.mock if req.mock is not None else _mock_enabled()
+
+        fixture = None
+        if mock:
+            fixture_path = _data_dir() / "cases" / case_id / "mock_reply.json"
+            if fixture_path.exists():   # 真实首跑输出固化复放（L:elmN 占位自动重映射）
+                fixture = {"builder": json.loads(fixture_path.read_text(encoding="utf-8"))}
+
+        run_id = f"{case_id}-{uuid.uuid4().hex[:8]}"
+        store.create(run_id, case_id, mock)
+        threading.Thread(
+            target=_run_worker,
+            args=(store, run_id, case_id, materials, rules_all, req.crime_id, fixture, mock),
+            daemon=True, name=f"run-{run_id}").start()
+        return {"run_id": run_id, "mock": mock, "case_id": case_id, "crime_id": req.crime_id}
+
+    @app.get("/api/v1/runs/{run_id}/events", dependencies=[Depends(_auth)])
+    async def run_events(run_id: str, request: Request) -> StreamingResponse:
+        state = store.get(run_id)
+        if state is None:
+            raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
+
+        async def stream():
+            last = request.headers.get("last-event-id", "")   # EventSource 断线自动重发
+            sent = int(last) + 1 if last.isdigit() else 0
+            while True:
+                events, status, error, _result = state.snapshot()
+                while sent < len(events):
+                    ev = events[sent]
+                    yield (f"id: {ev['seq']}\nevent: pipeline\n"
+                           f"data: {json.dumps(ev, ensure_ascii=False)}\n\n")
+                    sent += 1
+                if status == "done":
+                    rec = (state.result or {}).get("record", {})
+                    summary = {"run_id": run_id, "status": "done",
+                               "finding_count": rec.get("finding_count", 0),
+                               "intercepted": rec.get("intercepted", 0),
+                               "conclusions_sha256": rec.get("conclusions_sha256", "")}
+                    yield f"event: done\ndata: {json.dumps(summary, ensure_ascii=False)}\n\n"
+                    return
+                if status == "error":
+                    payload = {"run_id": run_id, "status": "error", "detail": error}
+                    yield f"event: error\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+                    return
+                await asyncio.sleep(0.15)   # 事件稀疏，轮询间隔够用且实现极简
+
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache",
+                                          "X-Accel-Buffering": "no"})
+
+    def _finished_result(run_id: str) -> dict:
+        state = store.get(run_id)
+        if state is None:
+            raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
+        if state.status == "running":
+            raise ApiError(409, "run_in_progress", "运行未结束（先消费 SSE 事件流）")
+        if state.status == "error":
+            raise ApiError(500, "internal", f"运行失败：{state.error}")
+        return state.result or {}
+
+    @app.get("/api/v1/runs/{run_id}", dependencies=[Depends(_auth)])
+    def run_detail(run_id: str) -> dict:
+        result = _finished_result(run_id)
+        return {"run_id": run_id, **result}
+
+    @app.get("/api/v1/runs/{run_id}/findings", dependencies=[Depends(_auth)])
+    def run_findings(run_id: str) -> dict:
+        result = _finished_result(run_id)
+        counts = {"gap": 0, "conflict": 0, "procedure": 0}
+        for f in result["findings"]:
+            counts[f["type"]] += 1
+        return {"items": result["findings"], "counts": counts,
+                "record": result["record"]}
+
+    @app.get("/api/v1/findings/{finding_id}", dependencies=[Depends(_auth)])
+    def one_finding(finding_id: str) -> dict:
+        for state in store.latest_first():
+            if state.result:
+                for f in state.result["findings"]:
+                    if f["finding_id"] == finding_id:
+                        return f
+        raise ApiError(404, "not_found", f"结论 {finding_id} 不存在")
+
+    # ---- 契约已立、实现未到（DeepSeek 文书线 / 时间线 P1）----
+    @app.post("/api/v1/runs/{run_id}/document", dependencies=[Depends(_auth)])
+    def gen_document(run_id: str) -> dict:
+        raise ApiError(501, "not_implemented", "文书生成走 DeepSeek 线，下一阶段接入")
+
+    @app.get("/api/v1/documents/{document_id}", dependencies=[Depends(_auth)])
+    def get_document(document_id: str) -> dict:
+        raise ApiError(501, "not_implemented", "文书生成走 DeepSeek 线，下一阶段接入")
+
+    @app.get("/api/v1/cases/{case_id}/timeline", dependencies=[Depends(_auth)])
+    def case_timeline(case_id: str) -> dict:
+        raise ApiError(501, "not_implemented", "时间线组件在 P1 排期")
+
+    # ---- 前端静态托管（web/ 存在则同源挂载，免 CORS；路由在前，挂载在后）----
+    web_dir = ROOT / "web"
+    if web_dir.exists():
+        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
+
+    return app
+
+
+app = create_app()   # uvicorn app.api.app:app

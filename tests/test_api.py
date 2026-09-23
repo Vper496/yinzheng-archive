@@ -1,0 +1,131 @@
+"""印证 · API 层测试（P0.5）——全程 mock=true 强制，绝不触发真实 LLM 调用。
+
+覆盖契约核心：只读资源（案例/材料/规则）、案审运行三段式（POST 起跑 →
+SSE 事件流 → 结论落取）、Mock 复放与如实空、错误码 {detail, code}、
+docx 上传入库（YINZHENG_DATA 指向临时目录，不触碰仓库数据）。
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.api.app import create_app  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _client() -> TestClient:
+    return TestClient(create_app())
+
+
+def test_health_and_mock_flag():
+    with _client() as c:
+        body = c.get("/api/v1/health").json()
+        assert body["status"] == "ok"
+        assert isinstance(body["mock"], bool) and "models" in body
+        flag = c.get("/api/v1/mock/enabled").json()
+        assert isinstance(flag["mock"], bool)
+
+
+def test_cases_and_materials_and_rules():
+    with _client() as c:
+        cases = c.get("/api/v1/cases").json()
+        assert {x["case_id"] for x in cases["items"]} == {"A", "B", "C"}
+        counts = {x["case_id"]: x["material_count"] for x in cases["items"]}
+        assert counts == {"A": 14, "B": 14, "C": 13}
+
+        mats = c.get("/api/v1/cases/A/materials?limit=5").json()
+        assert mats["total"] == 14 and len(mats["items"]) == 5
+        one = c.get("/api/v1/materials/A-01-001").json()
+        assert one["material_id"] == "A-01-001" and one["text"]
+        assert c.get("/api/v1/materials/A-99-001").status_code == 404
+        assert c.get("/api/v1/cases/X/materials").status_code == 404
+
+        rules = c.get("/api/v1/rules/crime224").json()
+        assert rules["crime_name"] == "合同诈骗罪" and rules["elements"]
+        assert c.get("/api/v1/rules/crime999").status_code == 404
+
+
+def test_mock_run_sse_findings():
+    """Mock 案审全流程：首跑复放 8 结论（5 gap + 3 procedure）全链路通过。"""
+    with _client() as c:
+        r = c.post("/api/v1/cases/A/runs", json={"mock": True})
+        assert r.status_code == 200
+        run_id = r.json()["run_id"]
+        assert r.json()["mock"] is True
+
+        sse = c.get(f"/api/v1/runs/{run_id}/events")
+        assert sse.status_code == 200
+        assert sse.headers["content-type"].startswith("text/event-stream")
+        text = sse.text
+        assert "event: pipeline" in text and "event: done" in text
+        # 事件 id 全局递增不重复（Last-Event-ID 断线重连语义的前提）
+        seqs = [int(line[4:]) for line in text.splitlines() if line.startswith("id: ")]
+        assert seqs == sorted(seqs) and len(set(seqs)) == len(seqs)
+
+        findings = c.get(f"/api/v1/runs/{run_id}/findings").json()
+        assert findings["counts"] == {"gap": 5, "conflict": 0, "procedure": 3}
+        record = findings["record"]
+        assert record["models"]["builder"] == "mock/mock-1"   # Mock 身份如实入审计账
+        assert len(record["conclusions_sha256"]) == 64
+
+        detail = c.get(f"/api/v1/runs/{run_id}").json()
+        assert len(detail["coverage"]) == 4 and len(detail["search_logs"]) >= 4
+
+        fid = findings["items"][0]["finding_id"]
+        assert c.get(f"/api/v1/findings/{fid}").json()["finding_id"] == fid
+
+
+def test_mock_run_without_fixture_honest_empty():
+    """B 无复放数据：Mock 返回空 → 完整性门退回、0 结论、SSE 仍正常收尾（如实空）。"""
+    with _client() as c:
+        r = c.post("/api/v1/cases/B/runs", json={"mock": True})
+        sse = c.get(f"/api/v1/runs/{r.json()['run_id']}/events").text
+        assert "event: done" in sse and "完整性门退回" in sse
+        findings = c.get(f"/api/v1/runs/{r.json()['run_id']}/findings").json()
+        assert findings["counts"] == {"gap": 0, "conflict": 0, "procedure": 0}
+
+
+def test_run_errors():
+    with _client() as c:
+        resp = c.get("/api/v1/runs/none-x/events")
+        assert resp.status_code == 404 and resp.json()["code"] == "not_found"
+        r = c.post("/api/v1/cases/A/runs", json={"mock": True, "crime_id": "crime999"})
+        assert r.status_code == 400 and r.json()["code"] == "bad_input"
+        r = c.post("/api/v1/cases/X/runs", json={"mock": True})
+        assert r.status_code == 404
+
+
+def test_document_timeline_501():
+    with _client() as c:
+        for method, url in [("post", "/api/v1/runs/x/document"),
+                            ("get", "/api/v1/documents/x"),
+                            ("get", "/api/v1/cases/A/timeline")]:
+            resp = getattr(c, method)(url)
+            assert resp.status_code == 501 and resp.json()["code"] == "not_implemented"
+
+
+def test_upload_case_docx(tmp_path, monkeypatch):
+    """docx 上传→解析→materials.json 落盘（临时数据目录，仓库数据零触碰）。"""
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    src = ROOT / "data" / "cases" / "A" / "docx" / "01_受案登记表.docx"
+    with _client() as c, open(src, "rb") as fh:
+        r = c.post("/api/v1/cases", data={"case_id": "A"},
+                   files={"files": ("01_受案登记表.docx", fh,
+                                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document")})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["case_id"] == "A" and body["total"] >= 1
+    # 解析器产未补零 id（A-1-1，契约数字等价；库内 A-01-001 同合法）
+    assert body["materials"][0]["material_id"] == "A-1-1"
+    assert (tmp_path / "cases" / "A" / "materials.json").exists()
+    assert (tmp_path / "cases" / "A" / "01_受案登记表.docx").exists()   # 原文件留档
+
+    with _client() as c:
+        mats = c.get("/api/v1/cases/A/materials").json()
+        assert mats["total"] == body["total"]
+        assert mats["items"][0]["source_file"] == "data/cases/A/01_受案登记表.docx"

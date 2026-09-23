@@ -1,0 +1,166 @@
+{
+  "findings": [
+    {
+      "type": "gap",
+      "statement": "在已检索范围内未发现犯罪嫌疑人魏某的户籍信息/身份证明及刑事责任能力认定材料（对照规则表elm1应然证据清单，身份证明、责任能力均缺失），无法完整判定其刑事责任年龄与责任能力。",
+      "severity": "high",
+      "citations": [],
+      "rule_ref": "R-crime224-elm1",
+      "search_log_ids": [
+        "L:elm1"
+      ],
+      "remediation": "调取魏某户籍证明及无精神疾病等责任能力相关材料归入卷宗。"
+    },
+    {
+      "type": "gap",
+      "statement": "在已检索范围内未发现关于魏某签约时履约能力的证据，即合同标的（某小区一期土建及水电安装工程）与其真实资产/集团立项情况匹配性的证据材料，无法支撑签约时明知无履约能力的推断。",
+      "severity": "medium",
+      "citations": [],
+      "rule_ref": "R-crime224-elm2",
+      "search_log_ids": [
+        "L:elm2"
+      ],
+      "remediation": "调取魏某失信名单记录、财产状况证明及某建设集团未立项的书面证明。"
+    },
+    {
+      "type": "gap",
+      "statement": "在已检索范围内未发现刻制伪造项目部印章、打印授权委托书环节的对应证据（如刻章记录、电子文档鉴定），虚构事实/隐瞒真相的具体手法仅有供述支撑，缺乏客观行为证据印证。",
+      "severity": "medium",
+      "citations": [],
+      "rule_ref": "R-crime224-elm3",
+      "search_log_ids": [
+        "L:elm3"
+      ],
+      "remediation": "对提取的印章、授权书进行印章真伪鉴定及文书检验，查清伪造环节。"
+    },
+    {
+      "type": "gap",
+      "statement": "在已检索范围内未发现价格认定结论书或明确认定五名被害人损失数额的司法审计结论（现有审计报告仅对资金流向发表意见，未直接认定损失数额），涉及elm4损失认定要件的证据缺失。",
+      "severity": "high",
+      "citations": [],
+      "rule_ref": "R-crime224-elm4",
+      "search_log_ids": [
+        "L:elm4"
+      ],
+      "remediation": "委托有资质机构出具损失数额认定的司法审计/价格认定结论书。"
+    },
+    {
+      "type": "gap",
+      "statement": "在已检索范围内未发现被害人遭受实际损失数额及追诉标准核对的专门认定材料，损失数额是否达到合同诈骗罪立案追诉标准缺乏卷内依据。",
+      "severity": "medium",
+      "citations": [],
+      "rule_ref": "R-crime224-elm4",
+      "search_log_ids": [
+        "L:elm4"
+      ],
+      "remediation": "补充认定损失数额并核对立案追诉标准。"
+    },
+    {
+      "type": "procedure",
+      "statement": "在案讯问笔录（A-02-001至A-02-003、A-03-001至A-03-002）内容中未见侦查人员二人签名的记载，卷宗中亦无签名页材料，无法确认讯问符合侦查人员二人签名要求。",
+      "severity": "medium",
+      "citations": [
+        {
+          "material_id": "A-02-001",
+          "quoted_text": "我们是某某市公安局某某分局侦查人员（出示工作证件），现依法就你涉嫌合同诈骗一案对你进行讯问。"
+        }
+      ],
+      "rule_ref": "R-proc-signature",
+      "search_log_ids": [
+        "L:elm3"
+      ],
+      "remediation": "补充核对笔录签名页或由侦查人员补充说明签章情况。"
+    },
+    {
+      "type": "procedure",
+      "statement": "书证以复印件提取（五份协议、一份授权委托书），提取笔录仅载明提取人签名，未记载原件持有人签章及完整提取说明，复制件证据形式存在瑕疵。",
+      "severity": "medium",
+      "citations": [
+        {
+          "material_id": "A-08-001",
+          "quoted_text": "侦查人员从现场办公桌内提取《劳务承包协议》复印件五份（董某、周某、吴某、郑某、王某）、授权委托书复印件一份、某项目部印章一枚。提取人已在提取清单上签名。"
+        }
+      ],
+      "rule_ref": "R-proc-doc-extract",
+      "search_log_ids": [
+        "L:elm3"
+      ],
+      "remediation": "调取协议原件或由原件持有人（被害人）在复印件上签章确认并补附提取说明。"
+    },
+    {
+      "type": "procedure",
+      "statement": "司法审计报告基准日为2024年3月10日，报告本身未附审计机构及人员资质证明与有效期信息，需核查机构资质及出具时效。",
+      "severity": "low",
+      "citations": [
+        {
+          "material_id": "A-07-002",
+          "quoted_text": "审计基准日为2024年3月10日。本报告仅对送审账户区间流水发表意见。"
+        }
+      ],
+      "rule_ref": "R-proc-audit-qualification",
+      "search_log_ids": [
+        "L:elm3"
+      ],
+      "remediation": "补充审计机构资质证明文件，确认报告在有效期内。"
+    }
+  ],
+  "coverage": [
+    {
+      "element_id": "elm1",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L:elm1"
+      ],
+      "linked_material_ids": [
+        "A-02-002",
+        "A-02-003"
+      ],
+      "note": "讯问笔录载明魏某自然身份（1978年生、某某省某某县人）可初步判断已达刑事责任年龄，但缺少户籍信息、责任能力认定材料及实际控制人与签约主体一致性核查材料。"
+    },
+    {
+      "element_id": "elm2",
+      "verdict": "covered",
+      "search_log_ids": [
+        "L:elm2"
+      ],
+      "linked_material_ids": [
+        "A-03-001",
+        "A-03-002",
+        "A-06-002",
+        "A-07-001"
+      ],
+      "note": "供述承认款项用于还债与个人开销，银行流水显示收款后短期内转出184000元至债权人亲属账户，审计确认无工程履约支出，并有失联换号行为，资金流向足以支撑非法占有目的推断。"
+    },
+    {
+      "element_id": "elm3",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L:elm3"
+      ],
+      "linked_material_ids": [
+        "A-01-001",
+        "A-02-003",
+        "A-04-001",
+        "A-04-002",
+        "A-05-001",
+        "A-06-001",
+        "A-07-001",
+        "A-08-001"
+      ],
+      "note": "合同文本、被害人陈述、供述、银行流水、审计报告齐备，虚构项目部事实有供述与被害人陈述印证；但伪造印章/授权书的客观证据（鉴定意见）缺失。金额四口径勾稽：合同约定每人5万共25万（A-05-001/A-01-001），供述25万（A-02-003），被害人陈述25万（A-01-001），银行流水与审计认定合计250500元（A-06-001/A-07-001），差额500元约0.2%且审计报告已说明系'部分被害人按约定上下浮动缴纳'，符合金额容差豁免，不作为冲突产出。"
+    },
+    {
+      "element_id": "elm4",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L:elm4"
+      ],
+      "linked_material_ids": [
+        "A-07-001",
+        "A-01-001"
+      ],
+      "note": "审计可确认资金去向及未用于履约，但缺少直接针对被害人损失数额的价格认定/损失认定结论，立案追诉标准核对依据不足。"
+    }
+  ],
+  "_note": "案例A Mock 复放：2026-09-23 真实首跑（glm-5.3-flash，8结论0拦截）输出固化；search_log_ids 已换 L:elmN 占位符，运行时由 orchestrator 重映射到当次真实检索日志。"
+}
