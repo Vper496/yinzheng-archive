@@ -67,6 +67,10 @@
 
 ## progress（日志）
 
+- 2026-09-23 D20/D21 两裁决执行完毕（5416904）：事件结构切 event_type/payload/message 五枚举
+      （Auditor 逐条 finding_released、完整性门/去重并入 run_completed payload）、run detail 定形
+      coverage+audit+search_logs；契约 §6 回填+decisions 记账+前端/CLI/测试全链路同步，
+      浏览器复测过（14 事件含放行×8）。同轮收 B 席 B/C 诚实基线（A=5/5、B=3/5、C=3/5）。
 - 2026-09-23 P0.5 提前完工（0f1c3f9）：FastAPI+SSE+Mock 三通，45 测试全绿+真服务冒烟。
       关键拆法：review_iter 生成器让 CLI 与 SSE 共用单一流水线；Mock 复放用真实首跑输出固化
       （检索日志 id 换 L:elmN 占位、运行时重映射到当次日志），Mock 模式确定性可演示且零成本。
