@@ -22,10 +22,13 @@
       notes：①程序规定不在语料库（部门规章），待补录；②chromadb+BGE 以 vector_backend 可插预留
       （YINZHENG_VECTOR=1，P2 演示站阶段启用）——BM25 已是真检索，向量是增强不是前提；
       ③**发现上游缺陷**：语料刑法为修正案十二前版本（165条旧表述，224/266/176 无影响），已通报蒋宇翔线。
-- [ ] **P0-3 卷宗解析 ingest**：docx→Material 分段（含 meta 槽位），复用 `app/schemas.py` Material；
-      用例覆盖乱序/空段/怪字符
-- [ ] **P0-4 案例A 生成器+缺陷注入**：合成 docx + 三类缺陷 ground truth（JSON）进 `data/cases/A`；
-      与 ingest 同模型（schemas.py 单一事实源）
+- [x] **P0-3 卷宗解析 ingest**（4b7eed1，2026-09-23）：parse_docx/ingest_dir——段落级切分（空白段
+      跳过不占号）、不定长编号（D18）、文件名→九值类型映射（被害人陈述→询问笔录）、meta 加权槽位
+      （金额/日期/问答角色）；红线：text 不清洗不改写（怪字符保真已测）。5 用例，33 passed 全绿。
+      局限：v1 只读正文段落（五册模板均段落式），表格型 P1 按需扩展
+- [~] **P0-4 案例生成器+缺陷注入**：三案例 JSON+ground truth 已由刘政线交付（feat/cases-abc-eval 已合）；
+      剩余尾巴=docx 合成生成器（materials.json→docx，演示"上传真文件"路径，与 ingest 互为逆变换，
+      可选做完闭环）
 - [ ] **P0-5 规则表首批**：crime224 YAML 走通「符景源资料卡→定稿→蒋南飞送审」全流程；crime266/crime176 并行补
 
 ### P0.5 API 与 Mock（与 P0-3~5 并行，9/27–10/3）
