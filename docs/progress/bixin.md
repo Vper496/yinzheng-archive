@@ -48,7 +48,10 @@
 
 - [ ] **J-1 Jev 门四插槽（LLM 先行）**：coverage_verdict/citation_support/severity_score/escalate 接口+降级
       （jev_degraded）；Jev 是插槽的另一个后端，P1 用案例A实测定档（D6），不达标只留 escalate 低频位
-- [ ] **W-1 web/core 骨架**：SSE 事件流组件+溯源互跳组件+视觉规范（theme-factory 出 ECharts 主题）
+- [~] **W-1 web/core 骨架**（2862cef，2026-09-23 核心完成）：「阅卷工作台」三区联动单页
+      （SSE 直播/结论清单三型 tab/原文溯源互跳前半+覆盖灯+审计条），Vue3 本地 vendor 内置
+      断网可跑、无构建链；浏览器实测全流程通过（起跑→事件流→结论→引用高亮）。
+      余量：ECharts 时间线/资金图、原文→结论回跳、问答小窗、页脚合成数据标注——转 W-2
 - [ ] **W-2 三视图**：结论列表/材料溯源高亮/时间线；Playwright 自测
 - [ ] **W-3 文书编辑导出**：起诉意见书编辑+锚点高亮+导出（依赖刘政文书链路）
 - [ ] **E-1 评测脚本 v1**：消融三线；数字只出自 tests/evals（纪律 6，未实跑不进任何交付物）
