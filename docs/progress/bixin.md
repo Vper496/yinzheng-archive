@@ -33,9 +33,16 @@
 
 ### P0.5 API 与 Mock（与 P0-3~5 并行，9/27–10/3）
 
-- [ ] **A-1 FastAPI 骨架+Mock 模式**：契约 11 端点全通 Mock 数据；响应结构与真实模式一致性进契约测试（对齐蒋宇翔 tests/）
-- [ ] **A-2 SSE 事件流**：PipelineEvent 推送 + Last-Event-ID 重连 + blocked 可视化钩子（演示高光）；
-      注意刘政审查项——PipelineEvent 实现字段与契约 §6 的方向先仲裁再定稿
+- [x] **A-1 FastAPI 骨架+Mock 模式**（0f1c3f9，2026-09-23 提前完成）：契约端点落地 `/api/v1`
+      （health/mock开关/cases 列表+docx上传/materials 分页+单条/rules/POST 起跑/findings/全量结果）；
+      文书+时间线 501 not_implemented 明示未到；Mock 三通（无Key自动/单次 mock=true/全局 FORCE_MOCK）；
+      复放数据=案例A真实首跑固化（mock_reply.json，L:elmN 占位重映射）→ Mock 案审 8 结论全链路通过、
+      Mock 身份如实入审计账；B/C 无复放→如实空+完整性门退回（诚实空态也是演示素材）。
+      契约新增 GET /runs/{id}（coverage/审计记录/检索日志全量，前端覆盖看板需要）——待刘政仲裁入册
+- [x] **A-2 SSE 事件流**（同 0f1c3f9）：orchestrator 拆 review_iter 生成器（CLI/API 共用单实现，
+      事件边产生边吐=真流非回放）；子模块事件 seq 重编全局递增；Last-Event-ID 断线重连
+      （实测发 1 回 2、3）+ RunStore 500 条缓存；blocked（Auditor 拦截）事件走同一 pipeline 通道，
+      前端按 stage 分发即可——契约 §6 方向仲裁项未动，PipelineEvent 字段原样
 
 ### P1（P0 验收后，10/1–10/7）
 
@@ -57,6 +64,11 @@
 
 ## progress（日志）
 
+- 2026-09-23 P0.5 提前完工（0f1c3f9）：FastAPI+SSE+Mock 三通，45 测试全绿+真服务冒烟。
+      关键拆法：review_iter 生成器让 CLI 与 SSE 共用单一流水线；Mock 复放用真实首跑输出固化
+      （检索日志 id 换 L:elmN 占位、运行时重映射到当次日志），Mock 模式确定性可演示且零成本。
+      坑：app.py 有 `from __future__ import annotations` 时 Pydantic 请求模型必须模块级定义
+      （函数体内定义 → 注解解析不到 → body 参数退化成 query → 422）。
 - 2026-09-22 头脑风暴定任务框架：筛选 73 项技能库（6 项常驻 + 按需取用）；拍板 4 项（技能方案/落盘方式/
   bge-small-zh+chromadb 选型/自备 3 部核心法）；task_plan 重排为 P0/P0.5/P1/支线 四线框架；
   P0-1 实现计划入库 `docs/plans/2026-09-22-material-contract-finalize.md`（依 f0aba85 骨架调整为 schemas.py 加固路线）。
