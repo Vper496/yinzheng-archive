@@ -21,3 +21,30 @@ Stage 1.5（builder 之后、Locator 之前）：
     候选转 Finding（claim 态 citation）追加进 findings
 后续 Locator/Auditor/Adjudicator 不变——核对器结论与 LLM 结论同门禁。
 dedup 逻辑在 reconciler.run 内：同材料+同类型已有 LLM 候选覆盖则跳过。
+
+---
+
+## 2026-09-24 凌晨追加：分块抽取 + 核对器 detect + 接线增量清单
+
+### 1. 分块抽取（builder.build_chunked，已在本分支 builder.py）
+- CHUNK_SIZE=5；每块提示词=全卷清单索引+本块全文（只许引用本块原文）
+- key_facts 事实句采集（日期/金额/姓名/账号句，无论相关与否）→ reduce 跨块矛盾核对
+- 合并：同(type,elm)且材料重叠 → 跨材料版优先；coverage 取最差判定
+- orchestrator：review(chunked=None) → AUTO_CHUNK_THRESHOLD（config，默认15，.env 可覆盖）
+- 实测：B 卷 685s vs 整包 2220s（3.2x），14 材料属分块下界（跨块损失拦截 2→7），阈值依据见评测报告
+
+### 2. reconciler 新增 detect 词表缺口核对
+- reconciler.run(materials, existing, rules=, crime_id=) 签名扩展
+- rules 的 required_evidence 项可配 `detect: [凭证专名…]`，全卷零命中 → 确定性 gap 候选
+- 实测：C 案兑付凭证缺口命中（run5 C 5/5=100%），A/B 零误报；词表用文书专名不用泛词（口供会误命中）
+
+### 3. orchestrator 接线要点（AgentA 接线时对照）
+- Stage 1.5 调 reconciler.run(materials, findings, rules=rules, crime_id=crime_id)
+- gap 型候选需要真实日志：按 rule_ref 里的 elmN 从 element_logs 取（D19 账本存在性）
+- PipelineEvent.stage 枚举增补 "reconciler"（schemas）
+- 素材修复：C-09 流水入账 740余万→680余万（续投不产生新流入，第5个模型纠错人案例）
+
+### 4. 双评委一致率 harness（tests/evals/judge_agreement.py）
+- 可插拔评委 + Cohen's κ；首跑 B run4：verdict 6/7、κ=0.588（异构 LLM 基线）
+- Jev 就绪后注册 jev_judge 即对标；κ<0.6 降级低频插槽（decisions 依据）
+- config 需增 judge_deepseek/judge_zhipu 两路由（本分支 config 未动，路由声明见本文件）

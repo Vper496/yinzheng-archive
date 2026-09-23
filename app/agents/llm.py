@@ -88,7 +88,7 @@ def chat_iter(role: str, system: str, user: str, *, fixture: dict | None = None,
                 headers={"Authorization": f"Bearer {key}"},
                 json=payload,
                 stream=True,
-                timeout=(15, 120),
+                timeout=(15, 300),  # 读超时=相邻字节间隔上限（大卷宗生成 >1000s 实测）
             ) as resp:
                 resp.raise_for_status()
                 for line in resp.iter_lines(decode_unicode=True):

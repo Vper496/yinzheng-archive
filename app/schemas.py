@@ -131,7 +131,7 @@ class PipelineEvent(BaseModel):
     - seq 语义与取值不变：全局递增 0..n，SSE Last-Event-ID 断线续传依赖（红线）。
     """
     seq: int
-    stage: Literal["builder", "auditor", "adjudicator", "done"]
+    stage: Literal["builder", "reconciler", "auditor", "adjudicator", "done"]
     event_type: Literal["stage_started", "finding_intercepted", "finding_released",
                         "stage_completed", "run_completed", "builder_progress"]
     payload: dict = Field(default_factory=dict)

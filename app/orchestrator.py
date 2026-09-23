@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-from .agents import builder
+from .agents import builder, reconciler
 from .agents.adjudicator import Adjudicator
 from .agents.auditor import Auditor
 from .audit import make_record
@@ -112,63 +112,123 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
             yield e
             seq += 1
     else:
-        # ---- 真实路径（D22 真流式）：候选即出即审 ----
-        # Builder 流式抽取 → 每吐完一条候选：builder_progress + 立即定位 + 立即审计放行/拦截，
-        # 事件随模型生成实时外发（30s+ 的生成期持续有产出，不再憋包爆发）。
-        yield PipelineEvent(seq=seq, stage="builder", event_type="stage_started",
-                            payload={"streaming": True},
-                            message="Builder 流式抽取开始（真实大模型，候选即出即审）")
-        seq += 1
-        yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
-                            message="Auditor 随行复核：候选即出即审（引用定位与日志对账）")
-        seq += 1
+        # ---- 真实路径 ----
         auditor = Auditor(rules, crime_id, locator.search_logs)
         passed: list = []
         intercepted = 0
         audited_stmts: set[str] = set()
-        gen = builder.build_stream(
-            materials, rules, crime_id, run_id, list(element_logs.values()))
-        while True:
-            try:
-                kind, raw, n = next(gen)
-            except StopIteration as st:
-                findings, coverage, b_events, b_meta = st.value
-                break
-            if kind == "reset":
-                passed = [f for f in passed]  # 已审结论保留（Adjudicator 去重兜底）
-                continue
-            # candidate：转 Finding → 日志重映射 → 定位 → 审计
-            f = builder.to_finding(raw)
-            f.search_log_ids = remap(f.search_log_ids)
+
+        def audit_one(f):
+            """单条候选即到即审（返回事件计数由调用方累计）。"""
+            nonlocal intercepted, seq
             locate_one(f)
-            yield PipelineEvent(seq=seq, stage="builder", event_type="builder_progress",
-                                payload={"candidates": n, "type": f.type,
-                                         "statement_head": f.statement[:24]},
-                                message=f"流式抽取：第 {n} 条候选生成（[{f.type}] {f.statement[:24]}…）")
-            seq += 1
             sub_passed, sub_inter, sub_events = auditor.review([f])
             if sub_events:
                 e = sub_events[0]        # 单条调用只取 finding 事件（尾部 summary 不在此发）
                 e.seq = seq
-                yield e
-                seq += 1
+                yield_out = e
+            else:
+                yield_out = None
             passed.extend(sub_passed)
             intercepted += sub_inter
             audited_stmts.add(f.statement)
-        # builder 收尾（权威全量解析的事件）+ 覆盖重映射 + 流中漏审候选补审
-        for e in b_events:
-            yield PipelineEvent(seq=seq, stage=e["stage"], event_type=e["event_type"],
-                                payload=e.get("payload", {}), message=e["message"])
+            return sub_passed, yield_out
+
+        if len(materials) > builder.AUTO_CHUNK_THRESHOLD:
+            # ---- 大卷宗：分块 map-reduce（B 席夜间队列，批处理路径）----
+            yield PipelineEvent(seq=seq, stage="builder", event_type="stage_started",
+                                payload={"chunked": True, "chunks":
+                                         (len(materials) + builder.CHUNK_SIZE - 1) // builder.CHUNK_SIZE},
+                                message=f"大卷宗分块抽取（{len(materials)} 段材料 > {builder.AUTO_CHUNK_THRESHOLD} 阈值，map-reduce）")
             seq += 1
-        for cv in coverage:
-            cv["search_log_ids"] = remap(cv.get("search_log_ids", []))
-        for f in findings:
-            f.search_log_ids = remap(f.search_log_ids)
-        for f in findings:
-            if f.statement in audited_stmts:
-                continue
-            locate_one(f)
-            sub_passed, sub_inter, sub_events = auditor.review([f])
+            yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
+                                message="Auditor 幻觉护栏复核：引用定位与日志对账")
+            seq += 1
+            findings, coverage, b_events, b_meta = builder.build_chunked(
+                materials, rules, crime_id, run_id, list(element_logs.values()))
+            for e in b_events:
+                yield PipelineEvent(seq=seq, stage=e["stage"], event_type=e["event_type"],
+                                    payload=e.get("payload", {}), message=e["message"])
+                seq += 1
+            for cv in coverage:
+                cv["search_log_ids"] = remap(cv.get("search_log_ids", []))
+            for f in findings:
+                f.search_log_ids = remap(f.search_log_ids)
+            for f in findings:
+                _, ev = audit_one(f)
+                if ev is not None:
+                    yield ev
+                    seq += 1
+        else:
+            # ---- 中小卷宗：D22 真流式，候选即出即审 ----
+            # Builder 流式抽取 → 每吐完一条候选：builder_progress + 立即定位 + 立即审计放行/拦截，
+            # 事件随模型生成实时外发（30s+ 的生成期持续有产出，不再憋包爆发）。
+            yield PipelineEvent(seq=seq, stage="builder", event_type="stage_started",
+                                payload={"streaming": True},
+                                message="Builder 流式抽取开始（真实大模型，候选即出即审）")
+            seq += 1
+            yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
+                                message="Auditor 随行复核：候选即出即审（引用定位与日志对账）")
+            seq += 1
+            gen = builder.build_stream(
+                materials, rules, crime_id, run_id, list(element_logs.values()))
+            while True:
+                try:
+                    kind, raw, n = next(gen)
+                except StopIteration as st:
+                    findings, coverage, b_events, b_meta = st.value
+                    break
+                if kind == "reset":
+                    continue          # 已审结论保留（Adjudicator 去重兜底）
+                # candidate：转 Finding → 日志重映射 → builder_progress → 即到即审
+                f = builder.to_finding(raw)
+                f.search_log_ids = remap(f.search_log_ids)
+                yield PipelineEvent(seq=seq, stage="builder", event_type="builder_progress",
+                                    payload={"candidates": n, "type": f.type,
+                                             "statement_head": f.statement[:24]},
+                                    message=f"流式抽取：第 {n} 条候选生成（[{f.type}] {f.statement[:24]}…）")
+                seq += 1
+                _, ev = audit_one(f)
+                if ev is not None:
+                    yield ev
+                    seq += 1
+            # builder 收尾（权威全量解析的事件）+ 覆盖重映射 + 流中漏审候选补审
+            for e in b_events:
+                yield PipelineEvent(seq=seq, stage=e["stage"], event_type=e["event_type"],
+                                    payload=e.get("payload", {}), message=e["message"])
+                seq += 1
+            for cv in coverage:
+                cv["search_log_ids"] = remap(cv.get("search_log_ids", []))
+            for f in findings:
+                f.search_log_ids = remap(f.search_log_ids)
+            for f in findings:
+                if f.statement in audited_stmts:
+                    continue
+                _, ev = audit_one(f)
+                if ev is not None:
+                    yield ev
+                    seq += 1
+        yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_completed",
+                            payload={"released": len(passed), "intercepted": intercepted},
+                            message=f"复核完成：放行 {len(passed)} 条，拦截 {intercepted} 条")
+        seq += 1
+
+        # Stage 1.5 · 确定性核对器（B 席架构升级：清单交代码，候选同门禁）
+        yield PipelineEvent(seq=seq, stage="reconciler", event_type="stage_started",
+                            payload={"checks": len(reconciler.ALL_CHECKS)},
+                            message="确定性核对器：金额勾稽/校验值/提取人数/冻结期限/词表缺口")
+        seq += 1
+        recon_candidates = reconciler.run(materials, existing=passed, rules=rules, crime_id=crime_id)
+        recon_passed = 0
+        for rc in recon_candidates:
+            rf = builder.to_finding(rc)
+            # gap 候选 grounding：核对器无检索动作，挂该要件的真实检索日志（D19 账本存在性）
+            if not rf.search_log_ids and rf.type == "gap" and rf.rule_ref.startswith("R-"):
+                elm = rf.rule_ref.rsplit("-", 1)[-1]
+                if elm in element_logs:
+                    rf.search_log_ids = [element_logs[elm]]
+            locate_one(rf)
+            sub_passed, sub_inter, sub_events = auditor.review([rf])
             if sub_events:
                 e = sub_events[0]
                 e.seq = seq
@@ -176,9 +236,10 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
                 seq += 1
             passed.extend(sub_passed)
             intercepted += sub_inter
-        yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_completed",
-                            payload={"released": len(passed), "intercepted": intercepted},
-                            message=f"复核完成：放行 {len(passed)} 条，拦截 {intercepted} 条")
+            recon_passed += len(sub_passed)
+        yield PipelineEvent(seq=seq, stage="reconciler", event_type="stage_completed",
+                            payload={"candidates": len(recon_candidates), "passed": recon_passed},
+                            message=f"核对完成：产出 {len(recon_candidates)} 条确定性候选，{recon_passed} 条通过门禁")
         seq += 1
 
     # Stage 4 · Adjudicator（完整性门/去重/排序）
