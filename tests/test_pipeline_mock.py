@@ -104,3 +104,17 @@ def test_gap_finding_requires_rule_ref_and_real_log_ids():
     passed, intercepted, _ = auditor.review([good, fake_log, bad_ref])
     assert [p.statement for p in passed] == [good.statement]
     assert intercepted == 2, "伪造日志ID与无效规则引用必须被拦截"
+
+
+def test_builder_strips_json_fences():
+    """P1-⑤：真实模型输出常裹 ```json 围栏，剥壳后再解析。"""
+    from app.agents.builder import _loads_model_json
+    assert _loads_model_json('```json\n{"findings": [], "coverage": []}\n```') == {"findings": [], "coverage": []}
+    assert _loads_model_json('```\n{"a": 1}\n```') == {"a": 1}
+    assert _loads_model_json('{"a": 1}') == {"a": 1}
+
+
+def test_builder_tolerates_trailing_chatter():
+    """真实模型会在合法 JSON 后附言（实测 3969 字符 JSON 后跟说明文字）。"""
+    from app.agents.builder import _loads_model_json
+    assert _loads_model_json('{"a": 1}\n以上是本次案审的分析结果，请查收。') == {"a": 1}

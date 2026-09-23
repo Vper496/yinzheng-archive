@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass
@@ -18,14 +19,32 @@ class ModelRoute:
     model: str           # 厂商模型名+版本（申报用）
     api_env: str         # 环境变量名（key 不入库）
     temperature: float = 0.2
+    reasoning_effort: str | None = None  # 智谱思考档：low/high/max（glm-5.3 系始终思考，low≈快速）
+
+
+def _load_env_file() -> None:
+    """项目根 .env 读进 os.environ（已设置的不再覆盖）。零依赖版 dotenv——
+    key 只落 .env（gitignore 保护），代码里永远只读环境变量（红线4）。"""
+    env_path = Path(__file__).resolve().parents[1] / ".env"
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip())
+
+
+_load_env_file()
 
 
 # 模型路由表（设计书 §4.4 定稿，改动须同步设计文档）
 MODEL_ROUTES: dict[str, ModelRoute] = {
     # 异构交叉审计：Builder 与 Auditor 必须不同厂商基座
-    "builder":     ModelRoute("builder",     "zhipu",    "glm-5.3-flash",   "ZHIPU_API_KEY",    0.2),
-    "auditor":     ModelRoute("auditor",     "deepseek", "deepseek-4.1-flash", "DEEPSEEK_API_KEY", 0.0),
-    "adjudicator": ModelRoute("adjudicator", "zhipu",    "glm-5.3",         "ZHIPU_API_KEY",    0.3),
+    "builder":     ModelRoute("builder",     "zhipu",    "glm-5.3-flash",   "ZHIPU_API_KEY",    0.2, "low"),
+    "auditor":     ModelRoute("auditor",     "deepseek", "deepseek-flash",    "DEEPSEEK_API_KEY", 0.0),
+    "adjudicator": ModelRoute("adjudicator", "zhipu",    "glm-5.3",         "ZHIPU_API_KEY",    0.3, "low"),
     "document":    ModelRoute("document",    "deepseek", "deepseek-4.1",    "DEEPSEEK_API_KEY", 0.4),
 }
 

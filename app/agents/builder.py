@@ -8,6 +8,7 @@ Mock 模式：返回样例数据（联调用，样例含一条"无据结论"供 
 from __future__ import annotations
 
 import json
+import re
 
 from ..schemas import Citation, Finding
 from . import llm
@@ -24,7 +25,7 @@ SYSTEM = (
     # v0.5 三指令（刘政线实测：案例A检出率 60%→100%，陷阱误报清零）
     "5) 缺口主动报缺：对照规则表各要件的 required_evidence（应然证据清单）逐项核对卷宗，"
     "应当存在而未出现的证据类型，产出 gap 类结论（不得因『没看到』而沉默）；"
-    "6) 金额四口径勾稽：对涉案金额，将合同约定、犯罪嫌疑人供述、审计认定、银行流水"
+    "6) 金额四口径勾稽：对涉案金额，将合同约定、供述与被害人陈述、审计认定、银行流水"
     "四个口径逐项核对，同一笔款项口径不一致的产出 conflict 类结论；"
     "7) 金额容差豁免：差额≤1% 且审计报告已说明来源口径的金额差异，不作为冲突产出。"
 )
@@ -32,10 +33,25 @@ SYSTEM = (
 _JSON_INSTR = (
     '输出JSON：{"findings":[{"type":"gap|conflict|procedure","statement":"…",'
     '"severity":"high|medium|low","citations":[{"material_id":"…","quoted_text":"原文片段"}],'
-    '"rule_ref":"R-<crime_id>-<elm>","search_log_ids":["L-…"],"remediation":"…"}],'
+    '"rule_ref":"R-crime224-elm3（规则编号字面用 crime_id 英文标识，不得写中文罪名）",'
+    '"search_log_ids":["L-…"],"remediation":"…"}],'
     '"coverage":[{"element_id":"elm…","verdict":"covered|partial|missing",'
     '"search_log_ids":["L-…"],"linked_material_ids":[],"note":"…"}]}'
 )
+
+
+_FENCE_RE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
+
+
+def _loads_model_json(reply: str) -> dict:
+    """真实模型输出的两种脏法都兜住（P1-⑤）：
+    ①裹 ```json 围栏——剥壳；②合法 JSON 后附言（"以上是分析结果…"）——取第一个完整对象。"""
+    text = _FENCE_RE.sub("", reply.strip()).strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        obj, _end = json.JSONDecoder().raw_decode(text.lstrip())
+        return obj
 
 
 def build(materials: list[dict], rules: dict, crime_id: str, run_id: str,
@@ -54,7 +70,7 @@ def build(materials: list[dict], rules: dict, crime_id: str, run_id: str,
             f"== {logs_brief} ==\n\n{_JSON_INSTR}")
 
     reply = llm.chat("builder", SYSTEM, user, fixture=fixture)
-    data = json.loads(reply.content)
+    data = _loads_model_json(reply.content)
 
     findings = []
     for c in data.get("findings", []):

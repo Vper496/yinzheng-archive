@@ -45,18 +45,51 @@ def chat(role: str, system: str, user: str, *, fixture: dict | None = None,
         "zhipu": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
         "deepseek": "https://api.deepseek.com/chat/completions",
     }
-    resp = requests.post(
-        endpoints[route.provider],
-        headers={"Authorization": f"Bearer {key}"},
-        json={
-            "model": route.model,
-            "messages": [{"role": "system", "content": system},
-                         {"role": "user", "content": user}],
-            "temperature": route.temperature,
-            **({"response_format": {"type": "json_object"}} if json_mode else {}),
-        },
-        timeout=120,
-    )
-    resp.raise_for_status()
-    content = resp.json()["choices"][0]["message"]["content"]
-    return LLMReply(content=content, provider=route.provider, model=route.model, mock=False)
+    payload = {
+        "model": route.model,
+        "messages": [{"role": "system", "content": system},
+                     {"role": "user", "content": user}],
+        "temperature": route.temperature,
+        # 思考型 flash（glm-5.3-flash 默认带思考链）+大 JSON：默认 max_tokens(1024)必截断
+        "max_tokens": 16384,
+        "stream": True,  # 流式：字节持续到达，超时语义可靠且进度可见
+        # glm-5.3 系始终思考：low 档防思考链吃光 max_tokens（实测 trivial 任务 102→4 tokens）
+        **({"reasoning_effort": route.reasoning_effort}
+           if route.provider == "zhipu" and route.reasoning_effort else {}),
+        **({"response_format": {"type": "json_object"}} if json_mode else {}),
+    }
+    # 生成大 JSON 全程可达数分钟（案例实测端到端 8~17 分钟）；读超时=字节间隔上限
+    last_err: Exception | None = None
+    for attempt in (1, 2):
+        try:
+            collected: list[str] = []
+            with requests.post(
+                endpoints[route.provider],
+                headers={"Authorization": f"Bearer {key}"},
+                json=payload,
+                stream=True,
+                timeout=(15, 120),
+            ) as resp:
+                resp.raise_for_status()
+                for line in resp.iter_lines(decode_unicode=True):
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data = line.removeprefix("data:").strip()
+                    if data == "[DONE]":
+                        break
+                    try:
+                        delta = json.loads(data)["choices"][0]["delta"]
+                    except (json.JSONDecodeError, KeyError, IndexError):
+                        continue
+                    piece = delta.get("content") or ""
+                    if piece:
+                        collected.append(piece)
+            content = "".join(collected).strip()
+            if not content:
+                raise RuntimeError("流式返回空 content（思考链耗尽或截断，检查 max_tokens）")
+            return LLMReply(content=content, provider=route.provider, model=route.model, mock=False)
+        except (requests.Timeout, requests.ConnectionError) as e:
+            last_err = e
+            print(f"[llm] {route.provider} 第{attempt}次超时/断连，{'重试' if attempt == 1 else '放弃'}",
+                  flush=True)
+    raise RuntimeError(f"LLM 调用重试后仍失败（{route.provider}/{route.model}）") from last_err
