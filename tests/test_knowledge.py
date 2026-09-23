@@ -64,6 +64,9 @@ def test_bm25_zero_hit_is_honest_empty():
 
 def test_default_paths_find_raw_not_index():
     paths = default_law_paths(PROJECT_ROOT)
-    assert len(paths) >= 400, f"应装载全量 412 部，实际 {len(paths)}"
-    assert all(p.parent.name == "laws" for p in paths)
+    assert len(paths) >= 412, f"应装载全量 412 部+补录，实际 {len(paths)}"
+    assert all(p.parent.name in ("laws", "extra") for p in paths)
     assert all(p.name != "index.json" for p in paths)
+    # 补录两部必在（程序瑕疵检测的法律依据）
+    names = {p.stem for p in paths}
+    assert "police-procedure-reg" in names and "e-evidence-reg" in names

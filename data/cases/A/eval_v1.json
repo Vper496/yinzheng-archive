@@ -1,0 +1,37 @@
+{
+ "case_id": "A",
+ "models": {
+  "builder": "zhipu/glm-5.3-flash",
+  "auditor": "deepseek/deepseek-flash"
+ },
+ "elapsed_s": 1045,
+ "recall": 1.0,
+ "recall_by_type": {
+  "gap": "1/1",
+  "conflict": "2/2",
+  "procedure": "2/2"
+ },
+ "hits": {
+  "D-gap-1": 8,
+  "D-conf-2": 2,
+  "D-conf-1": 3,
+  "D-proc-1": 4,
+  "D-proc-2": 5
+ },
+ "false_positives": {
+  "count": 1,
+  "trap_triggered": false,
+  "trap_finding_idx": [],
+  "extra_finding_idx": [
+   6
+  ]
+ },
+ "traceability": {
+  "citations_total": 8,
+  "citations_verified": 8,
+  "findings_with_search_logs": 8,
+  "findings_total": 8
+ },
+ "intercepted": 0,
+ "conclusions_sha256": "13e1c78d5b2c55d7f7eadfac1679f396911b3640a4d99d47346016a8aa2f746a"
+}

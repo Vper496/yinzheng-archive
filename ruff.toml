@@ -10,3 +10,7 @@ ignore = [
 
 [lint.isort]
 known-first-party = ["app"]
+
+[lint.per-file-ignores]
+# 一次性解析脚本：sys.path 注入后才能 import 同目录模块（刻意的加载顺序）
+"data/laws/extra/parse_*.py" = ["E402"]
