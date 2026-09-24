@@ -14,15 +14,39 @@ _SEV_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
 class Adjudicator:
-    def __init__(self, rules: dict, crime_id: str, search_logs: list[SearchLog]):
+    def __init__(self, rules: dict, crime_id: str, search_logs: list[SearchLog],
+                 amount_exemptions: list[dict] | None = None):
         self.rules = rules
         self.crime_id = crime_id
         self.logs_by_id = {log.log_id: log for log in search_logs}
+        # 金额豁免对（reconciler.amount_exemptions 产出）：LLM 金额冲突若全部
+        # 引用材料落在同一豁免对内 → 确定性否决（陷阱误报归零，2026-09-25）
+        self.amount_exemptions = amount_exemptions or []
+
+    def _exempted(self, f: Finding) -> bool:
+        if f.type != "conflict" or not self.amount_exemptions or not f.citations:
+            return False
+        f_mats = {c.material_id for c in f.citations}
+        for ex in self.amount_exemptions:
+            ex_mats = set(ex.get("materials", []))
+            if ex_mats and f_mats and f_mats <= ex_mats:
+                return True
+        return False
 
     def adjudicate(self, findings: list[Finding], coverage: list[dict]):
         """coverage：Builder 的覆盖判定（dict 形式，含 search_log_ids）。"""
         events: list[PipelineEvent] = []
         seq = 0
+
+        # 0) 金额豁免否决（确定性，先于其余门）
+        if self.amount_exemptions:
+            before = len(findings)
+            findings = [f for f in findings if not self._exempted(f)]
+            if len(findings) < before:
+                events.append(PipelineEvent(
+                    seq=seq, stage="adjudicator",
+                    action=f"金额豁免否决 {before - len(findings)} 条（容差内/已说明口径）"))
+                seq += 1
 
         # 1) 完整性门：逐条覆盖判定 + 逐要件缺失检查
         # D23（2026-09-25 采纳五态）：not_applicable/disputed 属于"已判定"，

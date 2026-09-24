@@ -246,7 +246,10 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
     yield PipelineEvent(seq=seq, stage="adjudicator", event_type="stage_started",
                         message="Adjudicator 裁决：完整性门 / 去重 / 严重度排序")
     seq += 1
-    adj = Adjudicator(rules, crime_id, locator.search_logs)
+    # Stage 4 · Adjudicator（完整性门/金额豁免否决/去重/排序）
+    from .agents.reconciler import amount_exemptions
+    adj = Adjudicator(rules, crime_id, locator.search_logs,
+                      amount_exemptions=amount_exemptions(materials))
     final, j_events, _esc = adj.adjudicate(passed, coverage)
     for e in j_events:
         e.seq = seq
