@@ -25,12 +25,16 @@ class Adjudicator:
         seq = 0
 
         # 1) 完整性门：逐条覆盖判定 + 逐要件缺失检查
+        # D23（2026-09-25 采纳五态）：not_applicable/disputed 属于"已判定"，
+        # 不计入未判定缺失；其覆盖判定仍需检索日志（查过才能定不适用/存争议）
         rule_elms = {e.get("element_id") for e in self.rules.get(self.crime_id, {}).get("elements", [])}
         problems: list[str] = []
         seen_elms: set[str] = set()
         for cv in coverage:
             if cv.get("element_id") in rule_elms:
                 seen_elms.add(cv["element_id"])
+            if cv.get("verdict") == "not_applicable":
+                continue   # 不适用：已判定，不追检索日志
             if not cv.get("search_log_ids"):
                 problems.append(f"{cv.get('element_id')}(缺检索日志)")
                 continue

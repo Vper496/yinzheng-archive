@@ -109,7 +109,8 @@ class CoverageJudgment(BaseModel):
     """要件覆盖判定——Builder 逐要件显式输出，缺 search_log_ids = 完整性门退回。"""
     element_id: str                        # 如 elm3（规则文件内唯一）
     crime_id: str                          # 如 crime224
-    verdict: Literal["covered", "partial", "missing"]
+    # 五态（D23，2026-09-25 采纳）：覆盖判定之外，支持"本案无需考察"与"学理存在争议"
+    verdict: Literal["covered", "partial", "missing", "not_applicable", "disputed"]
     search_log_ids: list[str] = Field(default_factory=list)
     confidence: float = 0.0                # <0.55 触发旗舰复审路由
     linked_material_ids: list[str] = Field(default_factory=list)
