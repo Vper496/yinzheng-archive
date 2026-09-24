@@ -80,6 +80,35 @@ def check_amount_reconciliation(materials: list[dict]) -> list[dict]:
     return cands
 
 
+def amount_exemptions(materials: list[dict]) -> list[dict]:
+    """金额豁免对清单：统计×审计材料对已做减法、差额在容差内或已有口径说明
+    ——裁决器据此对只引用这些材料的 LLM 金额冲突做确定性否决（陷阱误报归零）。"""
+    exemptions: list[dict] = []
+    stat_total = audit_total = None
+    stat_mat = audit_mat = None
+    for m in materials:
+        if '统计' in m.get('title', '') and stat_total is None:
+            nums = _amounts(m['text'])
+            if nums:
+                stat_total, stat_mat = max(nums), m
+        if m.get('doc_type') == '司法审计报告' and audit_total is None:
+            nums = _amounts(m['text'])
+            if nums:
+                audit_total, audit_mat = max(nums), m
+    if not (stat_total and audit_total and stat_mat and audit_mat):
+        return exemptions
+    diff = abs(stat_total - audit_total)
+    has_disclaimer = any(w in audit_mat['text'] or w in stat_mat['text']
+                         for w in DISCLAIMER_WORDS)
+    if diff <= ABSOLUTE_TOLERANCE or has_disclaimer:
+        exemptions.append({
+            'materials': sorted({stat_mat['material_id'], audit_mat['material_id']}),
+            'diff': round(diff, 2),
+            'reason': '容差内' if diff <= ABSOLUTE_TOLERANCE else '审计已说明口径',
+        })
+    return exemptions
+
+
 def check_evidence_integrity(materials: list[dict]) -> list[dict]:
     """电子数据提取笔录必须记载完整性校验值或封存说明（两高一部电子数据规定第5条）。"""
     cands: list[dict] = []
