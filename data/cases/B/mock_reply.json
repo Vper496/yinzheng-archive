@@ -1,0 +1,236 @@
+{
+  "findings": [
+    {
+      "type": "conflict",
+      "severity": "medium",
+      "statement": "数额勾稽不一致：涉案数额统计表（B-11-001）合计460000元，司法审计报告（B-12-001）认定合计464000元，差额4000元（2024年5月20日陈某账户收到他行转入4000元，附言'费'被审计计入涉案金额），卷内无任何差异说明；且该笔附言'费'的款项性质存疑，与被害人陈述无法对应，审计将其计入涉案金额缺乏被害人陈述支撑。",
+      "rule_ref": "R-crime266-elm4",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "B-12-001",
+          "quoted_text": "与二名报案被害人对应的入账金额合计464000元，其中冯某286000元、何某174000元、另有2024年5月20日陈某账户收到的4000元（附言\"费\"）计入本案涉案金额",
+          "locator": null
+        },
+        {
+          "state": "claim",
+          "material_id": "B-11-001",
+          "quoted_text": "冯某转账合计286000元（五笔，2024年5月12日至5月29日）；何某转账合计174000元（五笔）；合计460000元",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm1"
+      ],
+      "remediation": "要求审计机构对4000元差额及'费'字附言款项出具书面说明，补充该笔资金的被害人对应关系或从涉案数额中剔除并说明理由。"
+    },
+    {
+      "type": "conflict",
+      "severity": "high",
+      "statement": "时间线冲突：被害人冯某陈述2024年5月12日转账86000元充值，但黄某尾号3321账户流水显示'2024年5月12日无入账'，该86000元于2024年5月15日才到账，被害人陈述转账时间与流水到账时间不一致，卷内无差异说明。",
+      "rule_ref": "R-crime266-elm3",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "B-04-001",
+          "quoted_text": "2024年5月12日，我在助理指导下下载了\"鑫汇宝\"App，当天就转账86000元充值",
+          "locator": null
+        },
+        {
+          "state": "claim",
+          "material_id": "B-08-001",
+          "quoted_text": "2024年5月12日无入账；2024年5月15日收到网银转账86000元，附言\"投资\"",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm2"
+      ],
+      "remediation": "核实冯某转账的第三方支付/转账凭证具体转出时间与到账路径，排除转账在途时间或记错日期可能，必要时补充冯某转账凭证。"
+    },
+    {
+      "type": "conflict",
+      "severity": "medium",
+      "statement": "供述与审计覆盖不一致：黄某供述其分赃五成、李某三成、陈某两成，陈某账户流水显示入账约47万元、向境外转出45万元，但分赃资金流向在流水中无对应记录，审计报告亦未对分赃去向作出认定，大额资金去向与供述缺乏勾稽。",
+      "rule_ref": "R-crime266-elm3",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "B-02-001",
+          "quoted_text": "赚的钱我拿五成，李某三成，陈某两成",
+          "locator": null
+        },
+        {
+          "state": "claim",
+          "material_id": "B-09-001",
+          "quoted_text": "2024年5月20日、5月28日、6月1日分三笔向境外账户转出合计45万元",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm2"
+      ],
+      "remediation": "调取李某、黄某收款账户流水及境外账户信息，对分赃资金链路补充审计，形成完整资金闭环。"
+    },
+    {
+      "type": "procedure",
+      "severity": "high",
+      "statement": "电子数据提取程序违规：B-06-001提取笔录对李某手机微信聊天数据提取，未附完整性校验值，笔录中亦无见证人签名记载，不符合两高一部关于电子数据提取应附完整性校验值、有见证人在场的规定。",
+      "rule_ref": "R-crime266-elm3",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "B-06-001",
+          "quoted_text": "提取\"Lisa姐\"账号与\"冯某\"的聊天记录，含转账指引、盈利截图共417条，导出为电子文档随卷附送。提取过程已拍照固定。",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm3"
+      ],
+      "remediation": "对原始载体重新计算并补记完整性校验值，补充见证人签名或对提取过程进行录像补正说明。"
+    },
+    {
+      "type": "procedure",
+      "severity": "high",
+      "statement": "扣押程序违规：B-10-001扣押清单仅由扣押人王某一人签名，不符合扣押清单须由二名侦查人员签名的要求。",
+      "rule_ref": "R-crime266-elm3",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "B-10-001",
+          "quoted_text": "清单由扣押人王某签名、被扣押人黄某签名，见证人在场。",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm3"
+      ],
+      "remediation": "由另一名在场执行扣押的侦查人员补签扣押清单，并附执行扣押人员名单说明。"
+    },
+    {
+      "type": "gap",
+      "severity": "medium",
+      "statement": "在已检索范围内未发现讯问笔录所附侦查人员二人签名及传唤/拘传法律手续的记载（检索日志：L-freeze-B-4），程序核对清单第三项无法核验通过。",
+      "rule_ref": "R-crime266-elm1",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "B-02-001",
+          "quoted_text": "问：你的基本情况？答：我叫黄某，男，1991年生，无固定职业。",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm4"
+      ],
+      "remediation": "补充到案经过、传唤证或拘传证等法律手续文书，讯问笔录补齐侦查人员二人签名。"
+    },
+    {
+      "type": "gap",
+      "severity": "medium",
+      "statement": "在已检索范围内未发现犯罪嫌疑人黄某的户籍信息材料（检索日志：L-freeze-B-4），仅讯问笔录中有自报姓名出生年月，主体身份证明证据不足。",
+      "rule_ref": "R-crime266-elm1",
+      "citations": [],
+      "search_log_ids": [
+        "L:elm4"
+      ],
+      "remediation": "调取黄某户籍证明或人口信息查询记录附卷，确认其已达刑事责任年龄。"
+    },
+    {
+      "type": "gap",
+      "severity": "low",
+      "statement": "在已检索范围内未发现黄某、李某、陈某的到案经过材料（检索日志：L-freeze-B-4），主体要件项下规则表要求的'到案经过'证据缺失。",
+      "rule_ref": "R-crime266-elm1",
+      "citations": [],
+      "search_log_ids": [
+        "L:elm4"
+      ],
+      "remediation": "补充侦查机关出具的到案经过说明，载明抓获或投案的时间地点方式。"
+    },
+    {
+      "type": "gap",
+      "severity": "medium",
+      "statement": "在已检索范围内未发现除冯某、何某之外的被害人报案材料与被骗经过陈述（检索日志：L-freeze-B-1）。黄某供述群内'稳定的时候群里有两百多人'，陈某流水显示'多个他人账户转入'约47万元，卷内被害人陈述仅覆盖二名报案人，其余被害人陈述缺失，涉案数额的被害人覆盖面存疑。",
+      "rule_ref": "R-crime266-elm3",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "B-03-001",
+          "quoted_text": "稳定的时候群里有两百多人，大部分是拉进来的客户",
+          "locator": null
+        },
+        {
+          "state": "claim",
+          "material_id": "B-09-001",
+          "quoted_text": "多笔零散入账合计约47万元，来源含黄某尾号3321转账及多个他人账户转入",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm1"
+      ],
+      "remediation": "依据后台充值流水表继续排查被害人并收集报案材料与陈述，或对未报案部分另行认定。"
+    }
+  ],
+  "coverage": [
+    {
+      "element_id": "elm1",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L:elm4"
+      ],
+      "linked_material_ids": [
+        "B-02-001",
+        "B-03-001"
+      ],
+      "note": "讯问笔录有自报姓名、出生年份，可推定已达刑事责任年龄且系自然人犯罪（B-14-001显示乙方公司经查无工商登记，主体为自然人团伙）；但户籍信息、到案经过缺失。"
+    },
+    {
+      "element_id": "elm2",
+      "verdict": "covered",
+      "search_log_ids": [
+        "L:elm1",
+        "L:elm2"
+      ],
+      "linked_material_ids": [
+        "B-02-001",
+        "B-03-001",
+        "B-13-001"
+      ],
+      "note": "黄某供述后台可随意修改K线、按比例分赃，李某供述明知平台是假的仍按剧本拉人，话术剧本（B-13-001）与供述相互印证，直接故意及非法占有目的证据充分。"
+    },
+    {
+      "element_id": "elm3",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L:elm1",
+        "L:elm2",
+        "L:elm3"
+      ],
+      "linked_material_ids": [
+        "B-01-001",
+        "B-04-001",
+        "B-05-001",
+        "B-06-001",
+        "B-07-001",
+        "B-08-001",
+        "B-09-001"
+      ],
+      "note": "被害人陈述、银行流水、后台数据封存（附MD5校验值及见证人）均有；但B-06-001微信聊天数据提取笔录缺完整性校验值和见证人，且缺第三方支付记录、被害人转账时间与流水到账存在冲突。"
+    },
+    {
+      "element_id": "elm4",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L:elm1"
+      ],
+      "linked_material_ids": [
+        "B-11-001",
+        "B-12-001"
+      ],
+      "note": "有逐被害人统计表，数额远超3000元起点；但统计表460000元与审计认定464000元存在4000元差额且无差异说明，数额认定需进一步固定。"
+    }
+  ],
+  "_note": "案例B Mock 复放：2026-09-24 真实首跑（glm-5.3-flash，9结论）输出固化；search_log_ids 已换 L:elmN 占位符，运行时由 orchestrator 重映射到当次真实检索日志。"
+}

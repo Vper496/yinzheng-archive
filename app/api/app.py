@@ -147,7 +147,12 @@ def create_app() -> FastAPI:
             doc_types: dict[str, int] = {}
             for m in mats:
                 doc_types[m["doc_type"]] = doc_types.get(m["doc_type"], 0) + 1
-            cases.append({"case_id": cid, "material_count": len(mats),
+            crime_id = "crime224"
+            gt = _data_dir() / "cases" / cid / "ground_truth.json"
+            if gt.exists():
+                crime_id = json.loads(gt.read_text(encoding="utf-8")).get("crime_id", crime_id)
+            cases.append({"case_id": cid, "crime_id": crime_id,
+                          "material_count": len(mats),
                           "doc_types": doc_types,
                           "has_mock_fixture": (_data_dir() / "cases" / cid / "mock_reply.json").exists()})
         return {"items": cases, "total": len(cases)}

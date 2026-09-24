@@ -1,0 +1,266 @@
+{
+  "findings": [
+    {
+      "type": "gap",
+      "severity": "high",
+      "statement": "在已检索范围内未发现犯罪嫌疑人钱某的户籍信息、身份证明及到案经过材料（卷宗材料C-01至C-13中无身份证明类书证），主体身份要件证据缺失。",
+      "rule_ref": "R-crime176-elm1",
+      "citations": [],
+      "search_log_ids": [
+        "L:elm1",
+        "L:elm2"
+      ],
+      "remediation": "调取钱某户籍证明、到案经过、前科证明；如认定单位犯罪，补充单位主体资格及直接责任人员身份证据。"
+    },
+    {
+      "type": "gap",
+      "severity": "medium",
+      "statement": "在已检索范围内未发现区分自然人犯罪与单位犯罪追诉口径所需的责任主体材料（实际控制人/直接负责的主管人员身份证据、单位决策及收益归属证据），检索日志L-freeze-C-1至L-freeze-C-5均未命中该类证据。",
+      "rule_ref": "R-crime176-elm1",
+      "citations": [],
+      "search_log_ids": [
+        "L:elm1",
+        "L:elm3"
+      ],
+      "remediation": "补充钱某任职及实际控制人身份证据、公司决策与资金归属证据，明确追诉口径。"
+    },
+    {
+      "type": "gap",
+      "severity": "medium",
+      "statement": "在已检索范围内未发现公司章程、合作协议或平台运营模式说明等经营形式证据（卷内仅有C-06合同、C-07营业执照、C-08宣传材料），检索日志L-freeze-C-1至L-freeze-C-5未命中该类材料。",
+      "rule_ref": "R-crime176-elm2",
+      "citations": [],
+      "search_log_ids": [
+        "L:elm2",
+        "L:elm4"
+      ],
+      "remediation": "扣押公司章程、内部合作协议及运营模式文件，完善借用合法经营形式吸收资金的证据链。"
+    },
+    {
+      "type": "gap",
+      "severity": "medium",
+      "statement": "在已检索范围内未发现独立的兑付凭证、兑付台账、付息明细、分红记录等兑付证据，检索日志L-freeze-C-1至L-freeze-C-5未命中；利诱性的实际兑付履行目前仅能依托C-09流水间接印证。",
+      "rule_ref": "R-crime176-elm4",
+      "citations": [],
+      "search_log_ids": [
+        "L:elm3",
+        "L:elm4"
+      ],
+      "remediation": "提取财务系统付息记录、兑付台账，与银行付息流水逐笔对应固定。"
+    },
+    {
+      "type": "conflict",
+      "severity": "high",
+      "statement": "审计认定累计吸收资金742万元中包含同一集资参与人到期本息续投形成的续投合同金额62万元且按新签合同并入累计总额，违反『重复续投只计一次』的数额认定要求，导致吸收金额虚增，与实际到账流水680余万元不一致。",
+      "rule_ref": "R-crime176-elm5",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "C-10-001",
+          "quoted_text": "其中包含同一集资参与人到期本息续投形成的续投合同金额62万元（该部分按新签合同金额并入累计吸收总额计算）",
+          "locator": null
+        },
+        {
+          "state": "claim",
+          "material_id": "C-09-001",
+          "quoted_text": "贷方累计入账680余万元",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm2",
+        "L:elm3"
+      ],
+      "remediation": "要求审计机构按剔除续投重复计算口径重新出具审计认定数额，并以实际到账为准。"
+    },
+    {
+      "type": "conflict",
+      "severity": "high",
+      "statement": "钱某供述吸收资金用于买车、还个人债务，流水显示向钱某个人账户转出合计190余万元，其中购车仅对应48万元，其余大额资金去向无卷内记录印证，供述与审计覆盖不一致。",
+      "rule_ref": "R-crime176-elm5",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "C-02-001",
+          "quoted_text": "一部分付利息和业务员提成，一部分我自己买了车、还了个人债务",
+          "locator": null
+        },
+        {
+          "state": "claim",
+          "material_id": "C-09-001",
+          "quoted_text": "向钱某个人账户转出合计190余万元、向某汽车销售公司转出48万元",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm3",
+        "L:elm5"
+      ],
+      "remediation": "追查钱某个人账户190余万元流向，调取对应流水并逐笔核实去向，必要时补充讯问。"
+    },
+    {
+      "type": "procedure",
+      "severity": "high",
+      "statement": "讯问笔录未见侦查人员二人签名及传唤/拘传法律手续材料附卷：C-11提取笔录仅载明一名办案人员，讯问笔录C-02、C-03本身未附传唤手续，卷内亦无传唤证或拘传证，程序手续存疑。",
+      "rule_ref": "R-crime176-elm1",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "C-11-001",
+          "quoted_text": "提取人：高某。",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm1",
+        "L:elm2"
+      ],
+      "remediation": "补充传唤/拘传手续及讯问人员二人签名记录，核实讯问合法性。"
+    },
+    {
+      "type": "procedure",
+      "severity": "high",
+      "statement": "电子数据提取未附完整性校验值，亦无见证人签名，违反两高一部电子数据规定：提取笔录仅载拍照固定，未记载MD5等校验值及见证人。",
+      "rule_ref": "R-crime176-elm3",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "C-11-001",
+          "quoted_text": "提取\"预定金台账.xlsx\"（含43名集资参与人姓名、合同金额、起止日期、续投标记），导出至随案光盘。提取过程已拍照固定。",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm2",
+        "L:elm4"
+      ],
+      "remediation": "对台账数据补算完整性校验值并附见证人签名或重新规范提取。"
+    },
+    {
+      "type": "procedure",
+      "severity": "medium",
+      "statement": "司法审计报告未附审计机构资质证明及有效期内执业证明，仅载明机构名称，无法核验资质。",
+      "rule_ref": "R-crime176-elm5",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "C-10-001",
+          "quoted_text": "审计机构：某某会计师事务所（普通合伙）。",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm3",
+        "L:elm5"
+      ],
+      "remediation": "补充审计机构资质证书、审计人员执业证明，确认审计在有效期内。"
+    },
+    {
+      "type": "procedure",
+      "severity": "medium",
+      "statement": "协助冻结财产通知书仅载明冻结账户及余额，未载明冻结期限和范围，不符合程序规定第239条要求。",
+      "rule_ref": "R-crime176-elm5",
+      "citations": [
+        {
+          "state": "claim",
+          "material_id": "C-12-001",
+          "quoted_text": "请协助冻结某养老服务有限公司名下基本户账户（账号略）。银行回执：已冻结，冻结时账户余额41236.50元。",
+          "locator": null
+        }
+      ],
+      "search_log_ids": [
+        "L:elm5"
+      ],
+      "remediation": "补充载明冻结数额、期限、范围的冻结手续并送达银行。"
+    },
+    {
+      "type": "gap",
+      "severity": "medium",
+      "statement": "在已检索范围内未发现查封扣押清单及二名侦查人员签名的扣押手续材料（C-06宣传材料等均称扣押但卷内无扣押清单），检索日志L-freeze-C-1至L-freeze-C-5未命中。",
+      "rule_ref": "R-crime176-elm2",
+      "citations": [],
+      "search_log_ids": [
+        "L:elm1",
+        "L:elm4"
+      ],
+      "remediation": "补充二名侦查人员签名的扣押清单及持有人签收记录。"
+    }
+  ],
+  "coverage": [
+    {
+      "element_id": "elm1",
+      "verdict": "missing",
+      "search_log_ids": [
+        "L:elm1",
+        "L:elm2"
+      ],
+      "linked_material_ids": [
+        "C-01-001",
+        "C-02-001"
+      ],
+      "note": "有供述及立案材料指认钱某，但户籍身份证明、到案经过、责任主体材料均缺失。"
+    },
+    {
+      "element_id": "elm2",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L:elm2",
+        "L:elm4"
+      ],
+      "linked_material_ids": [
+        "C-06-001",
+        "C-07-001",
+        "C-08-001",
+        "C-02-001"
+      ],
+      "note": "资质书证齐备（执照+监管复函证明无金融许可），经营形式证据缺公司章程/运营模式说明。"
+    },
+    {
+      "element_id": "elm3",
+      "verdict": "covered",
+      "search_log_ids": [
+        "L:elm4",
+        "L:elm2"
+      ],
+      "linked_material_ids": [
+        "C-08-001",
+        "C-13-001",
+        "C-04-001",
+        "C-05-001",
+        "C-11-001"
+      ],
+      "note": "传单、推介会照片证明公开宣传；43人名单及询问笔录证明不特定社会公众。"
+    },
+    {
+      "element_id": "elm4",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L:elm3",
+        "L:elm4"
+      ],
+      "linked_material_ids": [
+        "C-06-001",
+        "C-04-001",
+        "C-05-001",
+        "C-09-001",
+        "C-10-001"
+      ],
+      "note": "合同载明年化12%按月付息到期还本，构成利诱性；兑付凭证/台账类证据缺失，仅流水与审计间接印证。"
+    },
+    {
+      "element_id": "elm5",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L:elm3",
+        "L:elm5"
+      ],
+      "linked_material_ids": [
+        "C-09-001",
+        "C-10-001",
+        "C-13-001"
+      ],
+      "note": "流水、审计、统计表齐备且数额远超追诉标准；但审计未剔除续投重复计算62万元，数额认定需重新核算。"
+    }
+  ],
+  "_note": "案例C Mock 复放：2026-09-24 真实首跑（glm-5.3-flash，11结论）输出固化；search_log_ids 已换 L:elmN 占位符，运行时由 orchestrator 重映射到当次真实检索日志。"
+}

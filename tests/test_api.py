@@ -93,8 +93,15 @@ def test_mock_run_sse_findings():
         assert c.get(f"/api/v1/findings/{fid}").json()["finding_id"] == fid
 
 
-def test_mock_run_without_fixture_honest_empty():
-    """B 无复放数据：Mock 返回空 → 完整性门退回、0 结论、SSE 仍正常收尾（如实空）。"""
+def test_mock_run_without_fixture_honest_empty(tmp_path, monkeypatch):
+    """无复放数据的案例：Mock 返回空 → 完整性门退回、0 结论、SSE 仍正常收尾（如实空）。
+    B/C 已配固化件——临时数据目录隔离出「有材料无固化件」形态再验。"""
+    case_dir = tmp_path / "cases" / "B"
+    case_dir.mkdir(parents=True)
+    mats = json.loads((ROOT / "data/cases/B/materials.json").read_text(encoding="utf-8"))
+    (case_dir / "materials.json").write_text(json.dumps(mats, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    monkeypatch.setenv("YINZHENG_RULES", str(ROOT / "data/standards/element_rules.yaml"))
     with _client() as c:
         r = c.post("/api/v1/cases/B/runs", json={"mock": True})
         sse = c.get(f"/api/v1/runs/{r.json()['run_id']}/events").text
