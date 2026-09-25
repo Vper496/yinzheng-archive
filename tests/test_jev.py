@@ -14,7 +14,7 @@ from app.jev.gates import _via_llm
 
 
 def _ok_transport(choice: str, confidence: float = 0.9):
-    def transport(model, prompt, choices, timeout):
+    def transport(model, prompt, choices, timeout, criteria=None):
         return {"model": "typesafe/jev-1.13-20260917",
                 "answers": {"decision": {"type": "choice", "choice": choice,
                                          "probabilities": {choice: confidence},
@@ -22,7 +22,7 @@ def _ok_transport(choice: str, confidence: float = 0.9):
     return transport
 
 
-def _dead_transport(model, prompt, choices, timeout):
+def _dead_transport(model, prompt, choices, timeout, criteria=None):
     raise TimeoutError("jev 超时")
 
 
@@ -69,3 +69,28 @@ def test_four_gates_shape_with_healthy_jev():
     assert g3.severity_score("冒名签约", "合同诈骗").choice == "high"
     g4 = JevGates(client=JevClient(transport=_ok_transport("escalate", 0.9)))
     assert g4.escalate("置信0.4的覆盖判定", "案例A").choice == "escalate"
+
+
+def test_criteria_carries_substantive_standard():
+    """D26 契约 §五：criteria 必须是实质判断标准，禁止占位描述。
+    事故根因：占位 criteria 让 Jev 凭先验从严 → 可形式补正的缺口被误判 high。"""
+    captured = {}
+
+    def spy_transport(model, prompt, choices, timeout, criteria=None):
+        captured["criteria"] = criteria
+        captured["prompt"] = prompt
+        return {"model": "typesafe/jev-1.13",
+                "answers": {"decision": {"choice": "low", "confidence": 0.9}}}
+
+    g = JevGates(client=JevClient(transport=spy_transport))
+    g.severity_score("责任能力材料缺失", "刑法第18条")
+
+    crit = captured["criteria"]
+    assert crit is not None, "criteria 未传递到传输层"
+    # 三档描述都须含实质标准（长度远超占位式"选项「low」"）
+    for k in ("high", "medium", "low"):
+        assert k in crit and len(crit[k]) > 15, f"{k} 的 criteria 疑似占位描述"
+    # low 档必须写明"可形式补正"这一实务尺度（冲突3 的直接修复）
+    assert "形式补正" in crit["low"] or "补充即可" in crit["low"]
+    # prompt 须含禁止一律判高的纪律
+    assert "一律判 high" in captured["prompt"] or "禁止" in captured["prompt"]

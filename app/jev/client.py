@@ -33,13 +33,15 @@ class JevResult:
         return self.engine.startswith("jev")
 
 
-Transport = Callable[[str, str, list, float], dict]
-"""transport(model, prompt, choices, timeout_s) -> decisions API 原始响应 dict。
-可注入假传输做测试；默认 _openrouter_transport 走 OpenRouter HTTP。"""
+Transport = Callable[..., dict]
+"""transport(model, prompt, choices, timeout_s, criteria=None) -> decisions API 原始响应 dict。
+可注入假传输做测试；默认 _openrouter_transport 走 OpenRouter HTTP。
+criteria：选项→实质判断标准（D26 契约 §五：禁止占位描述，标准文案见 gates）。"""
 
 
 def _openrouter_transport(model: str, prompt: str, choices: list[str],
-                          timeout_s: float) -> dict:
+                          timeout_s: float,
+                          criteria: dict[str, str] | None = None) -> dict:
     """Jev 是 decisions 模型——不走 chat/completions，走 alpha/decisions（不带 /v1）。
 
     实测请求体（2026-09-25 逐字段探明）：
@@ -48,9 +50,13 @@ def _openrouter_transport(model: str, prompt: str, choices: list[str],
                                   "criteria": {选项: 描述}}}}
     返回 answers.decision = {choice, probabilities, confidence}（校准置信度，
     低置信时概率分布诚实摊开——正是升级门要的原生行为）。单次 ≈$1.5e-5。
+
+    criteria：调用方传入的实质判断标准（D26）；缺省时回退占位描述——
+    ⚠️ 占位等于让 Jev 凭先验从严判断（2026-09-25 事故根因），生产路径必须传。
     """
     import requests
     key = os.environ.get("OPENROUTER_API_KEY", "")
+    effective_criteria = criteria or {c: f"选项「{c}」" for c in choices}
     resp = requests.post(
         OPENROUTER_URL,
         headers={"Authorization": f"Bearer {key}",
@@ -60,8 +66,8 @@ def _openrouter_transport(model: str, prompt: str, choices: list[str],
               "state": prompt,
               "questions": {"decision": {
                   "type": "choice",
-                  "instructions": "从选项中选最匹配的一个",
-                  "criteria": {c: f"选项「{c}」" for c in choices}}}},
+                  "instructions": "从选项中选最匹配的一个，依据 criteria 给出的判定标准",
+                  "criteria": effective_criteria}}},
         timeout=timeout_s,
     )
     resp.raise_for_status()
@@ -77,11 +83,16 @@ class JevClient:
         self.transport = transport or _openrouter_transport
         self.timeout_s = timeout_s
 
-    def judge(self, prompt: str, choices: list[str]) -> JevResult:
-        """发类型化判断问题，要求 Jev 只从 choices 里选并给校准置信度。"""
+    def judge(self, prompt: str, choices: list[str],
+              criteria: dict[str, str] | None = None) -> JevResult:
+        """发类型化判断问题，要求 Jev 只从 choices 里选并给校准置信度。
+
+        criteria：选项→实质判断标准（D26 契约 §五）；强烈建议传入——
+        缺省占位描述会让 Jev 凭先验从严（事故根因，见契约 §五 复盘）。
+        """
         import time
         t0 = time.time()
-        resp = self.transport(self.model, prompt, choices, self.timeout_s)
+        resp = self.transport(self.model, prompt, choices, self.timeout_s, criteria)
         ans = (resp.get("answers") or {}).get("decision") or {}
         choice = str(ans.get("choice", "")).strip()
         if choice not in choices:
