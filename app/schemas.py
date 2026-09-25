@@ -80,10 +80,24 @@ class Citation(BaseModel):
         return self.state == "verified" and self.locator is not None
 
 
+FINDING_DIMENSION = {"procedure": "legality", "conflict": "authenticity",
+                     "gap": "relevance"}
+"""三类发现 → 证据三性归属（D27）：程序瑕疵=合法性；材料矛盾=客观性（真实性）；
+要件缺口=关联性（待证事实的证明链断裂）。学理四层框架第一层的机器化落地。"""
+
+
+def dimension_of(finding_type: str) -> str:
+    return FINDING_DIMENSION.get(finding_type, "legality")
+
+
 class Finding(BaseModel):
     """系统最终输出（三类措辞口径冻结，见 docs/contracts/data-contracts.md §2）。"""
     finding_id: str = ""                   # F-{case_id}-{n}（Adjudicator 编号）
     type: Literal["gap", "conflict", "procedure"]
+    # 证据三性归属（D27，2026-09-25）：把结论挂到学理四层框架的第一层。
+    # legality=合法性（取证程序合规）／authenticity=客观性（真实性、材料间矛盾）
+    # ／relevance=关联性（要件证据缺口、与待证事实关联缺失）
+    dimension: Literal["legality", "authenticity", "relevance"] = "legality"
     severity: Literal["high", "medium", "low"] = "medium"
     statement: str                         # gap 类必须以"在已检索范围内未发现"开头
     rule_ref: str                          # 如 R-crime224-elm3（指向 data/rules/ YAML）

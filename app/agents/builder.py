@@ -16,10 +16,10 @@ import json
 import re
 from pathlib import Path
 
-from ..schemas import Citation, Finding
+from ..schemas import Citation, Finding, dimension_of
 from . import llm
 
-PROMPT_VERSION = "builder-v0.6.1"   # v0.5.1 + 勾稽减法化 + procedure_checks 逐条过
+PROMPT_VERSION = "builder-v0.7"   # v0.6.1 + 三性标注 + 结构化 procedure_checks 法律后果引用
 
 SYSTEM = (
     "你是刑事案审辅助系统的链条构建者。依据给定的证据标准规则表，从卷宗材料中"
@@ -39,7 +39,10 @@ SYSTEM = (
     "属于正常情形，不作为冲突产出；"
     "6) 程序核对（逐条过）：把规则表 procedure_checks 清单逐条对照卷宗材料核验，"
     "发现违反即产出 procedure 类结论并引用对应材料原文——一条都不许跳过，"
-    "也不得只挑熟悉的两三条；"
+    "也不得只挑熟悉的两三条。procedure_checks 每项含 check（核对项）/legal_basis"
+    "（法条依据）/consequence（法律后果），产出的程序结论须在 remediation 中引用"
+    "对应 legal_basis，并在 statement 中点明 consequence（补正或排除的后果）——"
+    "这是非法证据排除维度的落地要求；"
     "7) rule_ref 格式铁律：必须严格形如 R-crime224-elm1（规则表 crime_id 的英文字面值"
     "+ elm 编号），绝对不得写中文罪名（如 R-合同诈骗-elm1）或英文翻译"
     "（如 R-contractfraud-elm1）——rule_ref 与规则表 crime_id 字面不匹配的结论"
@@ -81,6 +84,7 @@ def to_finding(c: dict) -> Finding:
     """模型候选 dict → Finding（build/build_stream/reconciler 共用映射）。"""
     return Finding(
         type=c["type"],
+        dimension=dimension_of(c["type"]),
         statement=c["statement"],
         severity=c.get("severity", "medium"),
         rule_ref=c.get("rule_ref", ""),
@@ -103,12 +107,58 @@ def _user_prompt(materials: list[dict], rules: dict, crime_id: str,
     )
     logs_brief = "本次运行可引用的检索日志 id：" + "、".join(search_log_ids)
     return (f"== 规则表 ==\n{rule_brief}\n\n{_judicial_brief(crime_id)}\n\n"
+            f"{_evidence_review_brief(materials)}\n\n"
             f"== 卷宗材料清单（缺什么在此对照）==\n{inventory}\n\n"
             f"== 卷宗材料全文 ==\n{materials_brief}\n\n"
             f"== {logs_brief} ==\n\n{_JSON_INSTR}")
 
 
 JUDICIAL_RULES_PATH = Path("data/standards/judicial_rules.json")
+EVIDENCE_REVIEW_PATH = Path("data/standards/evidence_review_rules.yaml")
+
+# doc_type（契约九值）→ 刑诉法第50条八类法定证据
+_DOC_TYPE_TO_EVIDENCE = {
+    "讯问笔录": "犯罪嫌疑人被告人供述和辩解",
+    "询问笔录": "被害人陈述",
+    "司法审计报告": "鉴定意见",
+    "价格认定书": "鉴定意见",
+    "合同": "书证",
+    "发票": "书证",
+    "银行流水": "书证",
+    "提取笔录": "视听资料电子数据",
+    "其他": "物证",
+}
+
+
+def _evidence_review_brief(materials: list[dict]) -> str:
+    """按卷宗实际证据类型注入《八类法定证据审查细则》对应要点（D27 分类审查层）。
+
+    只在卷宗出现该类证据时注入，控 prompt 体积；每类给出 来源/程序/内容 审查点。
+    """
+    try:
+        import yaml
+        db = yaml.safe_load(EVIDENCE_REVIEW_PATH.read_text(encoding="utf-8"))
+    except (OSError, Exception):
+        return ""
+    types = (db or {}).get("evidence_types") or {}
+    present = []
+    for m in materials:
+        ev = _DOC_TYPE_TO_EVIDENCE.get(m.get("doc_type", ""), "物证")
+        if ev not in present:
+            present.append(ev)
+    if not present:
+        return ""
+    lines = ["\n== 证据分类审查要点（刑诉法第50条八类法定证据，按卷宗实际类型给）=="]
+    for ev in present:
+        spec = types.get(ev)
+        if not spec:
+            continue
+        lines.append(f"\n【{ev}】（{spec.get('legal_basis', '')}）")
+        for p in spec.get("review_points", []):
+            lines.append(f"  - {p}")
+        if spec.get("key_risk"):
+            lines.append(f"  ⚠ 主要风险：{spec['key_risk']}")
+    return "\n".join(lines)
 
 
 def _judicial_brief(crime_id: str) -> str:
