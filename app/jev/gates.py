@@ -10,6 +10,7 @@ orchestrator/前端把 degraded=True 转成 jev_degraded 事件（答辩的双�
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 from ..agents import llm

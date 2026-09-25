@@ -118,7 +118,8 @@ class CoverageJudgment(BaseModel):
 
 
 EVENT_TYPES = ("stage_started", "finding_intercepted", "finding_released",
-               "stage_completed", "run_completed", "builder_progress")
+               "stage_completed", "run_completed", "builder_progress",
+               "jev_review", "jev_degraded")
 
 
 class PipelineEvent(BaseModel):
@@ -132,9 +133,10 @@ class PipelineEvent(BaseModel):
     - seq 语义与取值不变：全局递增 0..n，SSE Last-Event-ID 断线续传依赖（红线）。
     """
     seq: int
-    stage: Literal["builder", "reconciler", "auditor", "adjudicator", "done"]
+    stage: Literal["builder", "reconciler", "auditor", "adjudicator", "jev", "done"]
     event_type: Literal["stage_started", "finding_intercepted", "finding_released",
-                        "stage_completed", "run_completed", "builder_progress"]
+                        "stage_completed", "run_completed", "builder_progress",
+                        "jev_review", "jev_degraded"]
     payload: dict = Field(default_factory=dict)
     message: str
     ts: datetime = Field(default_factory=datetime.now)

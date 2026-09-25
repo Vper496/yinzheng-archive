@@ -258,6 +258,95 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
     for i, f in enumerate(final, 1):
         f.finding_id = f"F-{case_id}-{i:02d}"
 
+    # Stage 4.5 · Jev 判断门（System 1 二意见：覆盖复核/严重度评分/升级门）。
+    # 仅真实模式（Mock=零成本纪律）；并行调用、异常不阻断；结果记录进事件流，不改结论本体。
+    if not mock:
+        yield PipelineEvent(seq=seq, stage="jev", event_type="stage_started",
+                            message="Jev 判断门：覆盖二意见 / 严重度评分 / 升级门（System 1 并行）")
+        seq += 1
+        try:
+            from concurrent.futures import ThreadPoolExecutor
+
+            from .jev import JevGates
+            gates = JevGates()
+            elm_desc = {e.get("element_id"): e.get("desc", "")
+                        for e in rules.get(crime_id, {}).get("elements", [])}
+            crime_ctx = rules.get(crime_id, {}).get("crime_name", crime_id)
+
+            def _jev_evt(slot, target, model_v, gr):
+                agree = gr.choice == model_v
+                payload = {"slot": slot, "target": target, "model": model_v,
+                           "jev": gr.choice, "confidence": round(gr.confidence, 2),
+                           "engine": gr.engine, "degraded": gr.degraded}
+                msg = (f"Jev {'一致' if agree else '不一致'}：{target} "
+                       f"模型={model_v} / Jev={gr.choice}（conf {gr.confidence:.2f}）")
+                return payload, agree, msg
+
+            escalations: list[tuple[str, str]] = []
+            esc_count = 0
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                cov_jobs = {cv["element_id"]: pool.submit(
+                    gates.coverage_verdict,
+                    elm_desc.get(cv["element_id"], cv["element_id"]),
+                    (cv.get("note") or "")[:400]) for cv in coverage}
+                sev_jobs = {f.finding_id: pool.submit(
+                    gates.severity_score, f.statement, crime_ctx) for f in final}
+                for cv in coverage:
+                    gr = cov_jobs[cv["element_id"]].result()
+                    if gr.degraded:
+                        yield PipelineEvent(seq=seq, stage="jev", event_type="jev_degraded",
+                                            payload={"slot": "coverage", "reason": gr.degrade_reason,
+                                                     "engine": gr.engine},
+                                            message=f"Jev 不可用已降级 LLM（覆盖插槽）：{gr.degrade_reason[:40]}")
+                        seq += 1
+                    payload, agree, msg = _jev_evt("coverage", cv["element_id"], cv.get("verdict", ""), gr)
+                    yield PipelineEvent(seq=seq, stage="jev", event_type="jev_review",
+                                        payload=payload, message=msg)
+                    seq += 1
+                    if not agree:
+                        escalations.append((f"覆盖判定{cv['element_id']}：模型={cv.get('verdict')}"
+                                            f" vs Jev={gr.choice}", f"coverage:{cv['element_id']}"))
+                for f in final:
+                    gr = sev_jobs[f.finding_id].result()
+                    if gr.degraded:
+                        yield PipelineEvent(seq=seq, stage="jev", event_type="jev_degraded",
+                                            payload={"slot": "severity", "reason": gr.degrade_reason,
+                                                     "engine": gr.engine},
+                                            message=f"Jev 不可用已降级 LLM（严重度插槽）：{gr.degrade_reason[:40]}")
+                        seq += 1
+                    payload, agree, msg = _jev_evt("severity", f.finding_id, f.severity, gr)
+                    yield PipelineEvent(seq=seq, stage="jev", event_type="jev_review",
+                                        payload=payload, message=msg)
+                    seq += 1
+                    if not agree:
+                        escalations.append((f"严重度{f.finding_id}：模型={f.severity}"
+                                            f" vs Jev={gr.choice}", f"severity:{f.finding_id}"))
+                # 升级门：对二意见不一致项判是否送旗舰复审（封顶 5 条防长尾）
+                for label, target in escalations[:5]:
+                    gr = gates.escalate(label, crime_ctx)
+                    if gr.choice == "escalate":
+                        esc_count += 1
+                    yield PipelineEvent(seq=seq, stage="jev", event_type="jev_review",
+                                        payload={"slot": "escalate", "target": target,
+                                                 "jev": gr.choice,
+                                                 "confidence": round(gr.confidence, 2),
+                                                 "engine": gr.engine, "degraded": gr.degraded},
+                                        message=(f"升级门：{target} → "
+                                                 + ("建议升级旗舰复审" if gr.choice == "escalate" else "维持现状")
+                                                 + f"（conf {gr.confidence:.2f}）"))
+                    seq += 1
+            yield PipelineEvent(seq=seq, stage="jev", event_type="stage_completed",
+                                payload={"coverage_slots": len(coverage),
+                                         "severity_slots": len(final), "escalations": esc_count},
+                                message=(f"判断门完成：覆盖 {len(coverage)} 项 / 严重度 {len(final)} 条复核，"
+                                         f"升级建议 {esc_count} 条"))
+            seq += 1
+        except Exception as e:   # 判断门异常不阻断案审主流程
+            yield PipelineEvent(seq=seq, stage="jev", event_type="stage_completed",
+                                payload={"error": str(e)[:80]},
+                                message=f"判断门异常已跳过（不影响结论）：{type(e).__name__}")
+            seq += 1
+
     # Stage 5 · 审计记录
     models = {"builder": f"{b_meta['provider']}/{b_meta['model']}",
               "auditor": f"{MODEL_ROUTES['auditor'].provider}/{MODEL_ROUTES['auditor'].model}"}
