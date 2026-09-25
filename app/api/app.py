@@ -30,6 +30,7 @@ from ..ingest.parser import parse_docx
 from ..orchestrator import RunOutcome, load_rules, review_iter
 from ..schemas import PipelineEvent
 from ..documents import indictment
+from ..timeline import extractor as timeline
 from .runstore import RunStore
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -296,6 +297,23 @@ def create_app() -> FastAPI:
         for f in result["findings"]:
             counts[f["type"]] += 1
         return {"items": result["findings"], "counts": counts}
+
+    @app.get("/api/v1/runs/{run_id}/timeline", dependencies=[Depends(_auth)])
+    def run_timeline(run_id: str) -> dict:
+        """时间线视图数据源（chronology 范式，纯确定性抽取，零 LLM）。"""
+        result = _finished_result(run_id)
+        state = store.get(run_id)
+        materials = _load_case_materials(state.case_id)
+        if not materials:
+            raise ApiError(404, "not_found", f"案例 {state.case_id} 无材料")
+        events = timeline.extract(materials)
+        # 🔴 升级：结论（conflict）涉及的材料时间点反标关键
+        red_mats = {c.get("material_id") for f in result["findings"]
+                    if f["type"] == "conflict" for c in f.get("citations", [])}
+        for e in events:
+            if e["material_id"] in red_mats:
+                e["significance"] = "🔴"
+        return {"run_id": run_id, "case_id": state.case_id, "events": events}
 
     @app.get("/api/v1/findings/{finding_id}", dependencies=[Depends(_auth)])
     def one_finding(finding_id: str) -> dict:
