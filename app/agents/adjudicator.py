@@ -41,11 +41,15 @@ class Adjudicator:
         # 0) 金额豁免否决（确定性，先于其余门）
         if self.amount_exemptions:
             before = len(findings)
+            vetoed = [f for f in findings if self._exempted(f)]
             findings = [f for f in findings if not self._exempted(f)]
             if len(findings) < before:
                 events.append(PipelineEvent(
-                    seq=seq, stage="adjudicator",
-                    action=f"金额豁免否决 {before - len(findings)} 条（容差内/已说明口径）"))
+                    seq=seq, stage="adjudicator", event_type="finding_intercepted",
+                    payload={"reason": "amount_exemption",
+                             "count": before - len(findings),
+                             "statements": [f.statement[:40] for f in vetoed]},
+                    message=f"金额豁免否决：{before - len(findings)} 条金额冲突属容差内/已说明口径（豁免对内），确定性拦截"))
                 seq += 1
 
         # 1) 完整性门：逐条覆盖判定 + 逐要件缺失检查
