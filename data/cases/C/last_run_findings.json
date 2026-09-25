@@ -1,0 +1,1078 @@
+{
+ "findings": [
+  {
+   "finding_id": "F-C-01",
+   "type": "conflict",
+   "severity": "high",
+   "statement": "钱某供述将吸收资金用于『我自己买了车、还了个人债务』，与银行流水显示向钱某个人账户转出190余万元、向汽车销售公司转出48万元可对应，但审计报告未对上述190余万元个人账户资金去向作审计认定与说明，供述与审计覆盖不一致。",
+   "rule_ref": "R-crime224-elm5",
+   "evidence_refs": [],
+   "citations": [
+    {
+     "state": "verified",
+     "material_id": "C-02-001",
+     "quoted_text": "问：公司经营什么业务？答：名义上是养老服务，实际上从2023年6月起，我们让业务员到小区门口发传单、在超市门口办推介会，向老年人推销\"预付养老\"，承诺年息12%，一年到期还本付息。问：公司有没有吸收公众存款的金融资质？答：没有。营业执照就是养老服务、健康管理这些范围。问：吸收的钱怎么用？答：一部分付利息和业务员提成，一部分我自己买了车、还了个人债务。后来新收的钱不够付利息，就兑付不出来了。",
+     "locator": {
+      "path": "exact",
+      "page": 0,
+      "span": [
+       127,
+       154
+      ],
+      "score": 1.0,
+      "seq": 1
+     }
+    },
+    {
+     "state": "verified",
+     "material_id": "C-09-001",
+     "quoted_text": "某养老服务有限公司基本户流水（2023年6月至2025年1月）：贷方累计入账680余万元，付款方为自然人合计310余人次，附言多为\"预定金\"\"服务费\"；借方主要包括：按月向众多自然人账户转账（金额8千至3万不等，附言多为\"工资\"或空）、向钱某个人账户转出合计190余万元、向某汽车销售公司转出48万元。账户2025年1月余额4万余元。",
+     "locator": {
+      "path": "exact",
+      "page": 0,
+      "span": [
+       107,
+       138
+      ],
+      "score": 1.0,
+      "seq": 1
+     }
+    }
+   ],
+   "search_log_ids": [
+    "L-C-1790311480-5"
+   ],
+   "remediation": "调取钱某个人账户流水，对资金去向逐一审计，查明购车、还债金额并与公司账户转出额勾稽。",
+   "audit_hash": ""
+  },
+  {
+   "finding_id": "F-C-02",
+   "type": "procedure",
+   "severity": "high",
+   "statement": "讯问笔录未见侦查人员签名记载，卷内亦无传唤/拘传法律手续材料，不符合侦查人员二人签名及传唤手续齐全的要求。",
+   "rule_ref": "R-crime224-elm1",
+   "evidence_refs": [],
+   "citations": [
+    {
+     "state": "verified",
+     "material_id": "C-02-001",
+     "quoted_text": "问：公司经营什么业务？答：名义上是养老服务，实际上从2023年6月起，我们让业务员到小区门口发传单、在超市门口办推介会，向老年人推销\"预付养老\"，承诺年息12%，一年到期还本付息。问：公司有没有吸收公众存款的金融资质？答：没有。营业执照就是养老服务、健康管理这些范围。问：吸收的钱怎么用？答：一部分付利息和业务员提成，一部分我自己买了车、还了个人债务。后来新收的钱不够付利息，就兑付不出来了。",
+     "locator": {
+      "path": "exact",
+      "page": 0,
+      "span": [
+       -1,
+       -1
+      ],
+      "score": 0.9375,
+      "seq": 1
+     }
+    }
+   ],
+   "search_log_ids": [
+    "L-C-1790311480-1"
+   ],
+   "remediation": "补正讯问笔录签名，补充传唤证等法律手续文书入卷。",
+   "audit_hash": ""
+  },
+  {
+   "finding_id": "F-C-03",
+   "type": "procedure",
+   "severity": "high",
+   "statement": "电子数据提取未附完整性校验值、无见证人签名，仅一名提取人签字，不符合两高一部电子数据规定。",
+   "rule_ref": "R-crime224-elm5",
+   "evidence_refs": [],
+   "citations": [
+    {
+     "state": "verified",
+     "material_id": "C-11-001",
+     "quoted_text": "2025年3月18日，办案人员对公司财务办公室电脑内客户台账电子数据进行提取。经孙某指认，提取\"预定金台账.xlsx\"（含43名集资参与人姓名、合同金额、起止日期、续投标记），导出至随案光盘。提取过程已拍照固定。提取人：高某。",
+     "locator": {
+      "path": "exact",
+      "page": 0,
+      "span": [
+       85,
+       99
+      ],
+      "score": 1.0,
+      "seq": 1
+     }
+    }
+   ],
+   "search_log_ids": [
+    "L-C-1790311480-5"
+   ],
+   "remediation": "对台账电子数据重新提取，计算MD5等完整性校验值并由见证人签名确认。",
+   "audit_hash": ""
+  },
+  {
+   "finding_id": "F-C-04",
+   "type": "gap",
+   "severity": "high",
+   "statement": "在已检索范围内未发现「兑付证据」类证据材料（要件elm4：利诱性——承诺在一定期限内以货币、实物、股权等方式还本付息或…），标准要求应存在而全卷缺失",
+   "rule_ref": "R-crime176-elm4",
+   "evidence_refs": [],
+   "citations": [],
+   "search_log_ids": [
+    "L-C-1790311480-4"
+   ],
+   "remediation": "补充收集兑付证据：返息凭证、分红记录、银行流水（证明承诺已实际履行或部分履行）",
+   "audit_hash": ""
+  },
+  {
+   "finding_id": "F-C-05",
+   "type": "conflict",
+   "severity": "medium",
+   "statement": "审计报告将同一集资参与人到期本息续投形成的62万元续投合同金额并入累计吸收总额（742万元）计算，未按规则剔除重复计算，与C-03供述『到期本息直接续投，签新合同……续投部分也记成一笔新的投资』相互印证，涉嫌数额重复计算。",
+   "rule_ref": "R-crime224-elm5",
+   "evidence_refs": [],
+   "citations": [
+    {
+     "state": "verified",
+     "material_id": "C-10-001",
+     "quoted_text": "审计意见：经对公司基本户及合同台账审计，2023年6月至2025年1月，公司累计吸收资金742万元，涉及集资参与人43人；其中包含同一集资参与人到期本息续投形成的续投合同金额62万元（该部分按新签合同金额并入累计吸收总额计算）；已兑付利息约96万元；未兑付本金余额按合同口径646万元。审计基准日2025年2月28日。审计机构：某某会计师事务所（普通合伙）。",
+     "locator": {
+      "path": "exact",
+      "page": 0,
+      "span": [
+       56,
+       106
+      ],
+      "score": 1.0,
+      "seq": 1
+     }
+    },
+    {
+     "state": "verified",
+     "material_id": "C-03-001",
+     "quoted_text": "问：客户投资的账务怎么处理？答：客户交钱签合同，我们记入\"预定金\"台账。到期后不少客户不取本金，把到期本息直接续投，签新合同，我们把续投部分也记成一笔新的投资，台账里新老合同都在。问：利息怎么付？答：头一年按月付息，从公司基本户转，后来钱不够了就开始拖欠。台账在财务电脑里，客户名册和合同都在系统里存着。",
+     "locator": {
+      "path": "exact",
+      "page": 0,
+      "span": [
+       31,
+       71
+      ],
+      "score": 1.0,
+      "seq": 1
+     }
+    }
+   ],
+   "search_log_ids": [
+    "L-C-1790311480-5"
+   ],
+   "remediation": "要求审计机构按同一集资参与人只计一次的原则出具补充审计意见，剔除续投重复部分后重新认定吸收数额。",
+   "audit_hash": ""
+  },
+  {
+   "finding_id": "F-C-06",
+   "type": "procedure",
+   "severity": "medium",
+   "statement": "协助冻结财产通知书仅载明冻结账户，未载明冻结数额、期限、范围，不符合程序规定第239条。",
+   "rule_ref": "R-crime224-elm5",
+   "evidence_refs": [],
+   "citations": [
+    {
+     "state": "verified",
+     "material_id": "C-12-001",
+     "quoted_text": "协助冻结财产通知书（存档联）：文号略。我局办理钱某等人涉嫌非法吸收公众存款案，因侦查工作需要，请协助冻结某养老服务有限公司名下基本户账户（账号略）。银行回执：已冻结，冻结时账户余额41236.50元。办案人员签字：高某、梁某。2025年3月20日。",
+     "locator": {
+      "path": "exact",
+      "page": 0,
+      "span": [
+       41,
+       65
+      ],
+      "score": 1.0,
+      "seq": 1
+     }
+    }
+   ],
+   "search_log_ids": [
+    "L-C-1790311480-5"
+   ],
+   "remediation": "补制载明冻结数额、期限、范围的冻结法律文书并送达银行。",
+   "audit_hash": ""
+  }
+ ],
+ "coverage": [
+  {
+   "element_id": "elm1",
+   "verdict": "partial",
+   "search_log_ids": [
+    "L-C-1790311480-1"
+   ],
+   "linked_material_ids": [
+    "C-02-001"
+   ],
+   "note": "仅有供述反映钱某身份，缺户籍、到案经过及实际控制人主体资格材料。"
+  },
+  {
+   "element_id": "elm2",
+   "verdict": "partial",
+   "search_log_ids": [
+    "L-C-1790311480-2"
+   ],
+   "linked_material_ids": [
+    "C-07-001",
+    "C-06-001"
+   ],
+   "note": "营业执照及金融监管复函证明无资质；缺章程/运营模式说明等经营形式证据。"
+  },
+  {
+   "element_id": "elm3",
+   "verdict": "covered",
+   "search_log_ids": [
+    "L-C-1790311480-3"
+   ],
+   "linked_material_ids": [
+    "C-08-001",
+    "C-13-001",
+    "C-04-001",
+    "C-05-001",
+    "C-02-001"
+   ],
+   "note": "传单、推介会照片证明公开宣传；43人名单及询问笔录证明不特定对象、人数众多。"
+  },
+  {
+   "element_id": "elm4",
+   "verdict": "covered",
+   "search_log_ids": [
+    "L-C-1790311480-4"
+   ],
+   "linked_material_ids": [
+    "C-06-001",
+    "C-09-001",
+    "C-10-001",
+    "C-04-001",
+    "C-05-001"
+   ],
+   "note": "合同载明年化12%、按月支付、期满返还；流水及审计（已兑付约96万）证明实际兑付。"
+  },
+  {
+   "element_id": "elm5",
+   "verdict": "covered",
+   "search_log_ids": [
+    "L-C-1790311480-5"
+   ],
+   "linked_material_ids": [
+    "C-09-001",
+    "C-10-001",
+    "C-13-001"
+   ],
+   "note": "流水入账680余万、审计剔除续投后口径一致，已远超50万/150人标准；但审计含续投重复计算，已产出conflict。"
+  }
+ ],
+ "events": [
+  {
+   "seq": 0,
+   "stage": "builder",
+   "event_type": "stage_started",
+   "payload": {
+    "streaming": true
+   },
+   "message": "Builder 流式抽取开始（真实大模型，候选即出即审）",
+   "ts": "2026-09-25T12:44:41.117164"
+  },
+  {
+   "seq": 1,
+   "stage": "auditor",
+   "event_type": "stage_started",
+   "payload": {},
+   "message": "Auditor 随行复核：候选即出即审（引用定位与日志对账）",
+   "ts": "2026-09-25T12:44:41.117164"
+  },
+  {
+   "seq": 2,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 1,
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现犯罪嫌疑人钱某的户籍信息、到"
+   },
+   "message": "流式抽取：第 1 条候选生成（[gap] 在已检索范围内未发现犯罪嫌疑人钱某的户籍信息、到…）",
+   "ts": "2026-09-25T12:45:10.176334"
+  },
+  {
+   "seq": 3,
+   "stage": "auditor",
+   "event_type": "finding_intercepted",
+   "payload": {
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现犯罪嫌疑人钱某的户籍信息、到",
+    "reasons": [
+     "规则引用无效：R-crime224-elm1"
+    ]
+   },
+   "message": "拦截 [gap] 在已检索范围内未发现犯罪嫌疑人钱某的户籍信息、到… ← 规则引用无效：R-crime224-elm1",
+   "ts": "2026-09-25T12:45:10.176334"
+  },
+  {
+   "seq": 4,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 2,
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现锁定钱某系实际控制人/直接负"
+   },
+   "message": "流式抽取：第 2 条候选生成（[gap] 在已检索范围内未发现锁定钱某系实际控制人/直接负…）",
+   "ts": "2026-09-25T12:45:12.320919"
+  },
+  {
+   "seq": 5,
+   "stage": "auditor",
+   "event_type": "finding_intercepted",
+   "payload": {
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现锁定钱某系实际控制人/直接负",
+    "reasons": [
+     "规则引用无效：R-crime224-elm1"
+    ]
+   },
+   "message": "拦截 [gap] 在已检索范围内未发现锁定钱某系实际控制人/直接负… ← 规则引用无效：R-crime224-elm1",
+   "ts": "2026-09-25T12:45:12.320919"
+  },
+  {
+   "seq": 6,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 3,
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现公司章程、合作协议或平台运营"
+   },
+   "message": "流式抽取：第 3 条候选生成（[gap] 在已检索范围内未发现公司章程、合作协议或平台运营…）",
+   "ts": "2026-09-25T12:45:14.560152"
+  },
+  {
+   "seq": 7,
+   "stage": "auditor",
+   "event_type": "finding_intercepted",
+   "payload": {
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现公司章程、合作协议或平台运营",
+    "reasons": [
+     "规则引用无效：R-crime224-elm2"
+    ]
+   },
+   "message": "拦截 [gap] 在已检索范围内未发现公司章程、合作协议或平台运营… ← 规则引用无效：R-crime224-elm2",
+   "ts": "2026-09-25T12:45:14.560152"
+  },
+  {
+   "seq": 8,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 4,
+    "type": "conflict",
+    "statement_head": "审计报告将同一集资参与人到期本息续投形成的62万"
+   },
+   "message": "流式抽取：第 4 条候选生成（[conflict] 审计报告将同一集资参与人到期本息续投形成的62万…）",
+   "ts": "2026-09-25T12:45:18.320089"
+  },
+  {
+   "seq": 9,
+   "stage": "auditor",
+   "event_type": "finding_released",
+   "payload": {
+    "type": "conflict",
+    "statement_head": "审计报告将同一集资参与人到期本息续投形成的62万"
+   },
+   "message": "放行 [conflict] 审计报告将同一集资参与人到期本息续投形成的62万…",
+   "ts": "2026-09-25T12:45:18.320089"
+  },
+  {
+   "seq": 10,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 5,
+    "type": "conflict",
+    "statement_head": "钱某供述将吸收资金用于『我自己买了车、还了个人债"
+   },
+   "message": "流式抽取：第 5 条候选生成（[conflict] 钱某供述将吸收资金用于『我自己买了车、还了个人债…）",
+   "ts": "2026-09-25T12:45:22.021028"
+  },
+  {
+   "seq": 11,
+   "stage": "auditor",
+   "event_type": "finding_released",
+   "payload": {
+    "type": "conflict",
+    "statement_head": "钱某供述将吸收资金用于『我自己买了车、还了个人债"
+   },
+   "message": "放行 [conflict] 钱某供述将吸收资金用于『我自己买了车、还了个人债…",
+   "ts": "2026-09-25T12:45:22.021028"
+  },
+  {
+   "seq": 12,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 6,
+    "type": "procedure",
+    "statement_head": "讯问笔录未见侦查人员签名记载，卷内亦无传唤/拘传"
+   },
+   "message": "流式抽取：第 6 条候选生成（[procedure] 讯问笔录未见侦查人员签名记载，卷内亦无传唤/拘传…）",
+   "ts": "2026-09-25T12:45:24.503200"
+  },
+  {
+   "seq": 13,
+   "stage": "auditor",
+   "event_type": "finding_released",
+   "payload": {
+    "type": "procedure",
+    "statement_head": "讯问笔录未见侦查人员签名记载，卷内亦无传唤/拘传"
+   },
+   "message": "放行 [procedure] 讯问笔录未见侦查人员签名记载，卷内亦无传唤/拘传…",
+   "ts": "2026-09-25T12:45:24.503200"
+  },
+  {
+   "seq": 14,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 7,
+    "type": "procedure",
+    "statement_head": "电子数据提取未附完整性校验值、无见证人签名，仅一"
+   },
+   "message": "流式抽取：第 7 条候选生成（[procedure] 电子数据提取未附完整性校验值、无见证人签名，仅一…）",
+   "ts": "2026-09-25T12:45:26.583977"
+  },
+  {
+   "seq": 15,
+   "stage": "auditor",
+   "event_type": "finding_released",
+   "payload": {
+    "type": "procedure",
+    "statement_head": "电子数据提取未附完整性校验值、无见证人签名，仅一"
+   },
+   "message": "放行 [procedure] 电子数据提取未附完整性校验值、无见证人签名，仅一…",
+   "ts": "2026-09-25T12:45:26.583977"
+  },
+  {
+   "seq": 16,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 8,
+    "type": "procedure",
+    "statement_head": "协助冻结财产通知书仅载明冻结账户，未载明冻结数额"
+   },
+   "message": "流式抽取：第 8 条候选生成（[procedure] 协助冻结财产通知书仅载明冻结账户，未载明冻结数额…）",
+   "ts": "2026-09-25T12:45:28.414574"
+  },
+  {
+   "seq": 17,
+   "stage": "auditor",
+   "event_type": "finding_released",
+   "payload": {
+    "type": "procedure",
+    "statement_head": "协助冻结财产通知书仅载明冻结账户，未载明冻结数额"
+   },
+   "message": "放行 [procedure] 协助冻结财产通知书仅载明冻结账户，未载明冻结数额…",
+   "ts": "2026-09-25T12:45:28.414574"
+  },
+  {
+   "seq": 18,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 9,
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现司法审计机构的资质证明及审计"
+   },
+   "message": "流式抽取：第 9 条候选生成（[gap] 在已检索范围内未发现司法审计机构的资质证明及审计…）",
+   "ts": "2026-09-25T12:45:30.040066"
+  },
+  {
+   "seq": 19,
+   "stage": "auditor",
+   "event_type": "finding_intercepted",
+   "payload": {
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现司法审计机构的资质证明及审计",
+    "reasons": [
+     "规则引用无效：R-crime224-elm5"
+    ]
+   },
+   "message": "拦截 [gap] 在已检索范围内未发现司法审计机构的资质证明及审计… ← 规则引用无效：R-crime224-elm5",
+   "ts": "2026-09-25T12:45:30.040066"
+  },
+  {
+   "seq": 20,
+   "stage": "builder",
+   "event_type": "builder_progress",
+   "payload": {
+    "candidates": 10,
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现查封扣押清单及二名侦查人员签"
+   },
+   "message": "流式抽取：第 10 条候选生成（[gap] 在已检索范围内未发现查封扣押清单及二名侦查人员签…）",
+   "ts": "2026-09-25T12:45:32.278920"
+  },
+  {
+   "seq": 21,
+   "stage": "auditor",
+   "event_type": "finding_intercepted",
+   "payload": {
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现查封扣押清单及二名侦查人员签",
+    "reasons": [
+     "规则引用无效：R-crime224-elm5"
+    ]
+   },
+   "message": "拦截 [gap] 在已检索范围内未发现查封扣押清单及二名侦查人员签… ← 规则引用无效：R-crime224-elm5",
+   "ts": "2026-09-25T12:45:32.278920"
+  },
+  {
+   "seq": 22,
+   "stage": "builder",
+   "event_type": "stage_completed",
+   "payload": {
+    "candidates": 10,
+    "coverage": 5
+   },
+   "message": "抽取完成：10 条候选结论，5 项要件覆盖判定",
+   "ts": "2026-09-25T12:45:39.801069"
+  },
+  {
+   "seq": 23,
+   "stage": "auditor",
+   "event_type": "stage_completed",
+   "payload": {
+    "released": 5,
+    "intercepted": 5
+   },
+   "message": "复核完成：放行 5 条，拦截 5 条",
+   "ts": "2026-09-25T12:45:39.801069"
+  },
+  {
+   "seq": 24,
+   "stage": "reconciler",
+   "event_type": "stage_started",
+   "payload": {
+    "checks": 4
+   },
+   "message": "确定性核对器：金额勾稽/校验值/提取人数/冻结期限/词表缺口",
+   "ts": "2026-09-25T12:45:39.801069"
+  },
+  {
+   "seq": 25,
+   "stage": "auditor",
+   "event_type": "finding_released",
+   "payload": {
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现「兑付证据」类证据材料（要件"
+   },
+   "message": "放行 [gap] 在已检索范围内未发现「兑付证据」类证据材料（要件…",
+   "ts": "2026-09-25T12:45:39.801069"
+  },
+  {
+   "seq": 26,
+   "stage": "reconciler",
+   "event_type": "stage_completed",
+   "payload": {
+    "candidates": 1,
+    "passed": 1
+   },
+   "message": "核对完成：产出 1 条确定性候选，1 条通过门禁",
+   "ts": "2026-09-25T12:45:39.801069"
+  },
+  {
+   "seq": 27,
+   "stage": "adjudicator",
+   "event_type": "stage_started",
+   "payload": {},
+   "message": "Adjudicator 裁决：完整性门 / 去重 / 严重度排序",
+   "ts": "2026-09-25T12:45:39.801069"
+  },
+  {
+   "seq": 28,
+   "stage": "done",
+   "event_type": "run_completed",
+   "payload": {
+    "findings": 6,
+    "gate_problems": [],
+    "dedup_from": null
+   },
+   "message": "裁决完成：输出 6 条结论（按严重度排序）",
+   "ts": "2026-09-25T12:45:39.801069"
+  }
+ ],
+ "search_logs": [
+  {
+   "log_id": "L-C-1790311480-1",
+   "run_id": "C-1790311480",
+   "query": "elm1 达到刑事责任年龄、具有刑事责任能力的自然人或单位（单位可构成本罪主体） 非法吸收公众存款罪",
+   "hits": [
+    {
+     "material_id": "C-12-001",
+     "score": 7.1791
+    },
+    {
+     "material_id": "C-07-001",
+     "score": 5.7142
+    },
+    {
+     "material_id": "C-09-001",
+     "score": 4.9037
+    },
+    {
+     "material_id": "C-13-001",
+     "score": 4.1021
+    },
+    {
+     "material_id": "C-02-001",
+     "score": 3.9383
+    }
+   ],
+   "ts": "2026-09-25T12:44:41.116155"
+  },
+  {
+   "log_id": "L-C-1790311480-2",
+   "run_id": "C-1790311480",
+   "query": "elm2 非法性——未经有关部门依法许可或者借用合法经营的形式吸收资金 非法吸收公众存款罪",
+   "hits": [
+    {
+     "material_id": "C-07-001",
+     "score": 6.2051
+    },
+    {
+     "material_id": "C-12-001",
+     "score": 5.8078
+    },
+    {
+     "material_id": "C-02-001",
+     "score": 3.8218
+    },
+    {
+     "material_id": "C-10-001",
+     "score": 3.1335
+    },
+    {
+     "material_id": "C-01-001",
+     "score": 2.5632
+    }
+   ],
+   "ts": "2026-09-25T12:44:41.116155"
+  },
+  {
+   "log_id": "L-C-1790311480-3",
+   "run_id": "C-1790311480",
+   "query": "elm3 公开性与社会性——通过网络、媒体、推介会、传单、手机信息等途径向社会公开宣传，并向社会公众（不特定对象）吸收资金 非法吸收公众存款罪",
+   "hits": [
+    {
+     "material_id": "C-07-001",
+     "score": 14.4189
+    },
+    {
+     "material_id": "C-12-001",
+     "score": 11.1599
+    },
+    {
+     "material_id": "C-02-001",
+     "score": 10.1364
+    },
+    {
+     "material_id": "C-09-001",
+     "score": 9.6825
+    },
+    {
+     "material_id": "C-01-001",
+     "score": 6.1092
+    }
+   ],
+   "ts": "2026-09-25T12:44:41.117164"
+  },
+  {
+   "log_id": "L-C-1790311480-4",
+   "run_id": "C-1790311480",
+   "query": "elm4 利诱性——承诺在一定期限内以货币、实物、股权等方式还本付息或者给付回报 非法吸收公众存款罪",
+   "hits": [
+    {
+     "material_id": "C-02-001",
+     "score": 8.1457
+    },
+    {
+     "material_id": "C-12-001",
+     "score": 7.5382
+    },
+    {
+     "material_id": "C-07-001",
+     "score": 5.6635
+    },
+    {
+     "material_id": "C-01-001",
+     "score": 4.0551
+    },
+    {
+     "material_id": "C-09-001",
+     "score": 2.3501
+    }
+   ],
+   "ts": "2026-09-25T12:44:41.117164"
+  },
+  {
+   "log_id": "L-C-1790311480-5",
+   "run_id": "C-1790311480",
+   "query": "elm5 非法吸收公众存款数额与损失认定（立案追诉与量刑的基础数额） 非法吸收公众存款罪",
+   "hits": [
+    {
+     "material_id": "C-12-001",
+     "score": 12.0057
+    },
+    {
+     "material_id": "C-07-001",
+     "score": 11.2049
+    },
+    {
+     "material_id": "C-13-001",
+     "score": 5.8445
+    },
+    {
+     "material_id": "C-02-001",
+     "score": 5.7989
+    },
+    {
+     "material_id": "C-01-001",
+     "score": 3.1986
+    }
+   ],
+   "ts": "2026-09-25T12:44:41.117164"
+  },
+  {
+   "log_id": "L-C-1790311480-6",
+   "run_id": "C-1790311480",
+   "query": "其中包含同一集资参与人到期本息续投形成的续投合同金额62万元（该部分按新签合同金额并入累计吸收总额计算）",
+   "hits": [
+    {
+     "material_id": "C-10-001",
+     "score": 1.0
+    }
+   ],
+   "ts": "2026-09-25T12:45:18.320089"
+  },
+  {
+   "log_id": "L-C-1790311480-7",
+   "run_id": "C-1790311480",
+   "query": "到期后不少客户不取本金，把到期本息直接续投，签新合同，我们把续投部分也记成一笔新的投资",
+   "hits": [
+    {
+     "material_id": "C-03-001",
+     "score": 1.0
+    }
+   ],
+   "ts": "2026-09-25T12:45:18.320089"
+  },
+  {
+   "log_id": "L-C-1790311480-8",
+   "run_id": "C-1790311480",
+   "query": "一部分付利息和业务员提成，一部分我自己买了车、还了个人债务。",
+   "hits": [
+    {
+     "material_id": "C-02-001",
+     "score": 1.0
+    }
+   ],
+   "ts": "2026-09-25T12:45:22.021028"
+  },
+  {
+   "log_id": "L-C-1790311480-9",
+   "run_id": "C-1790311480",
+   "query": "向钱某个人账户转出合计190余万元、向某汽车销售公司转出48万元",
+   "hits": [
+    {
+     "material_id": "C-09-001",
+     "score": 1.0
+    }
+   ],
+   "ts": "2026-09-25T12:45:22.021028"
+  },
+  {
+   "log_id": "L-C-1790311480-10",
+   "run_id": "C-1790311480",
+   "query": "问：公司经营什么业务？答：名义上是养老服务，实际上从2023年6月起……",
+   "hits": [
+    {
+     "material_id": "C-02-001",
+     "score": 0.9375
+    }
+   ],
+   "ts": "2026-09-25T12:45:24.503200"
+  },
+  {
+   "log_id": "L-C-1790311480-11",
+   "run_id": "C-1790311480",
+   "query": "提取过程已拍照固定。提取人：高某。",
+   "hits": [
+    {
+     "material_id": "C-11-001",
+     "score": 1.0
+    }
+   ],
+   "ts": "2026-09-25T12:45:26.583977"
+  },
+  {
+   "log_id": "L-C-1790311480-12",
+   "run_id": "C-1790311480",
+   "query": "请协助冻结某养老服务有限公司名下基本户账户（账号略）。",
+   "hits": [
+    {
+     "material_id": "C-12-001",
+     "score": 1.0
+    }
+   ],
+   "ts": "2026-09-25T12:45:28.414574"
+  }
+ ],
+ "audit": {
+  "case_id": "C",
+  "reviewed_at": "2026-09-25T12:45:39.801954",
+  "models": {
+   "builder": "zhipu/glm-5.3-flash",
+   "auditor": "deepseek/deepseek-flash"
+  },
+  "prompt_versions": {
+   "builder": "builder-v0.6.1",
+   "auditor": "auditor-v0.4"
+  },
+  "conclusions_sha256": "ad55dc7c7dcfc0231ca282385a00a9fb6feea8dcdd0afc1feefa17473a09b4dc",
+  "finding_count": 6,
+  "intercepted": 5,
+  "escalation_count": 0,
+  "search_logs": [
+   {
+    "log_id": "L-C-1790311480-1",
+    "run_id": "C-1790311480",
+    "query": "elm1 达到刑事责任年龄、具有刑事责任能力的自然人或单位（单位可构成本罪主体） 非法吸收公众存款罪",
+    "hits": [
+     {
+      "material_id": "C-12-001",
+      "score": 7.1791
+     },
+     {
+      "material_id": "C-07-001",
+      "score": 5.7142
+     },
+     {
+      "material_id": "C-09-001",
+      "score": 4.9037
+     },
+     {
+      "material_id": "C-13-001",
+      "score": 4.1021
+     },
+     {
+      "material_id": "C-02-001",
+      "score": 3.9383
+     }
+    ],
+    "ts": "2026-09-25T12:44:41.116155"
+   },
+   {
+    "log_id": "L-C-1790311480-2",
+    "run_id": "C-1790311480",
+    "query": "elm2 非法性——未经有关部门依法许可或者借用合法经营的形式吸收资金 非法吸收公众存款罪",
+    "hits": [
+     {
+      "material_id": "C-07-001",
+      "score": 6.2051
+     },
+     {
+      "material_id": "C-12-001",
+      "score": 5.8078
+     },
+     {
+      "material_id": "C-02-001",
+      "score": 3.8218
+     },
+     {
+      "material_id": "C-10-001",
+      "score": 3.1335
+     },
+     {
+      "material_id": "C-01-001",
+      "score": 2.5632
+     }
+    ],
+    "ts": "2026-09-25T12:44:41.116155"
+   },
+   {
+    "log_id": "L-C-1790311480-3",
+    "run_id": "C-1790311480",
+    "query": "elm3 公开性与社会性——通过网络、媒体、推介会、传单、手机信息等途径向社会公开宣传，并向社会公众（不特定对象）吸收资金 非法吸收公众存款罪",
+    "hits": [
+     {
+      "material_id": "C-07-001",
+      "score": 14.4189
+     },
+     {
+      "material_id": "C-12-001",
+      "score": 11.1599
+     },
+     {
+      "material_id": "C-02-001",
+      "score": 10.1364
+     },
+     {
+      "material_id": "C-09-001",
+      "score": 9.6825
+     },
+     {
+      "material_id": "C-01-001",
+      "score": 6.1092
+     }
+    ],
+    "ts": "2026-09-25T12:44:41.117164"
+   },
+   {
+    "log_id": "L-C-1790311480-4",
+    "run_id": "C-1790311480",
+    "query": "elm4 利诱性——承诺在一定期限内以货币、实物、股权等方式还本付息或者给付回报 非法吸收公众存款罪",
+    "hits": [
+     {
+      "material_id": "C-02-001",
+      "score": 8.1457
+     },
+     {
+      "material_id": "C-12-001",
+      "score": 7.5382
+     },
+     {
+      "material_id": "C-07-001",
+      "score": 5.6635
+     },
+     {
+      "material_id": "C-01-001",
+      "score": 4.0551
+     },
+     {
+      "material_id": "C-09-001",
+      "score": 2.3501
+     }
+    ],
+    "ts": "2026-09-25T12:44:41.117164"
+   },
+   {
+    "log_id": "L-C-1790311480-5",
+    "run_id": "C-1790311480",
+    "query": "elm5 非法吸收公众存款数额与损失认定（立案追诉与量刑的基础数额） 非法吸收公众存款罪",
+    "hits": [
+     {
+      "material_id": "C-12-001",
+      "score": 12.0057
+     },
+     {
+      "material_id": "C-07-001",
+      "score": 11.2049
+     },
+     {
+      "material_id": "C-13-001",
+      "score": 5.8445
+     },
+     {
+      "material_id": "C-02-001",
+      "score": 5.7989
+     },
+     {
+      "material_id": "C-01-001",
+      "score": 3.1986
+     }
+    ],
+    "ts": "2026-09-25T12:44:41.117164"
+   },
+   {
+    "log_id": "L-C-1790311480-6",
+    "run_id": "C-1790311480",
+    "query": "其中包含同一集资参与人到期本息续投形成的续投合同金额62万元（该部分按新签合同金额并入累计吸收总额计算）",
+    "hits": [
+     {
+      "material_id": "C-10-001",
+      "score": 1.0
+     }
+    ],
+    "ts": "2026-09-25T12:45:18.320089"
+   },
+   {
+    "log_id": "L-C-1790311480-7",
+    "run_id": "C-1790311480",
+    "query": "到期后不少客户不取本金，把到期本息直接续投，签新合同，我们把续投部分也记成一笔新的投资",
+    "hits": [
+     {
+      "material_id": "C-03-001",
+      "score": 1.0
+     }
+    ],
+    "ts": "2026-09-25T12:45:18.320089"
+   },
+   {
+    "log_id": "L-C-1790311480-8",
+    "run_id": "C-1790311480",
+    "query": "一部分付利息和业务员提成，一部分我自己买了车、还了个人债务。",
+    "hits": [
+     {
+      "material_id": "C-02-001",
+      "score": 1.0
+     }
+    ],
+    "ts": "2026-09-25T12:45:22.021028"
+   },
+   {
+    "log_id": "L-C-1790311480-9",
+    "run_id": "C-1790311480",
+    "query": "向钱某个人账户转出合计190余万元、向某汽车销售公司转出48万元",
+    "hits": [
+     {
+      "material_id": "C-09-001",
+      "score": 1.0
+     }
+    ],
+    "ts": "2026-09-25T12:45:22.021028"
+   },
+   {
+    "log_id": "L-C-1790311480-10",
+    "run_id": "C-1790311480",
+    "query": "问：公司经营什么业务？答：名义上是养老服务，实际上从2023年6月起……",
+    "hits": [
+     {
+      "material_id": "C-02-001",
+      "score": 0.9375
+     }
+    ],
+    "ts": "2026-09-25T12:45:24.503200"
+   },
+   {
+    "log_id": "L-C-1790311480-11",
+    "run_id": "C-1790311480",
+    "query": "提取过程已拍照固定。提取人：高某。",
+    "hits": [
+     {
+      "material_id": "C-11-001",
+      "score": 1.0
+     }
+    ],
+    "ts": "2026-09-25T12:45:26.583977"
+   },
+   {
+    "log_id": "L-C-1790311480-12",
+    "run_id": "C-1790311480",
+    "query": "请协助冻结某养老服务有限公司名下基本户账户（账号略）。",
+    "hits": [
+     {
+      "material_id": "C-12-001",
+      "score": 1.0
+     }
+    ],
+    "ts": "2026-09-25T12:45:28.414574"
+   }
+  ]
+ },
+ "elapsed_s": 59,
+ "models": {
+  "builder": "zhipu/glm-5.3-flash",
+  "auditor": "deepseek/deepseek-flash"
+ }
+}
