@@ -138,7 +138,7 @@ def _evidence_review_brief(materials: list[dict]) -> str:
     try:
         import yaml
         db = yaml.safe_load(EVIDENCE_REVIEW_PATH.read_text(encoding="utf-8"))
-    except (OSError, Exception):
+    except Exception:   # 文件缺失/YAML 语法错 → 静默跳过（不阻断案审）
         return ""
     types = (db or {}).get("evidence_types") or {}
     present = []
