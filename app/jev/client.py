@@ -1,4 +1,4 @@
-"""Jev 客户端 — OpenRouter 通道（TypeSafe 系统一模型 jev-1.13）。
+"""Jev 客户端 — OpenRouter 通道（TypeSafe 系统一模型 typesafe/jev-1.13）。
 
 设计（docs/contracts/jev-interface.md）：
 - 判断类调用默认走 Jev，LLM 是降级路径；
@@ -14,8 +14,8 @@ import os
 from dataclasses import dataclass
 from typing import Any, Callable
 
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-DEFAULT_MODEL = "jev-1.13"
+OPENROUTER_URL = "https://openrouter.ai/api/alpha/decisions"
+DEFAULT_MODEL = "typesafe/jev-1.13"
 TIMEOUT_S = 2.0   # 契约 §二：Jev 超时 >2s 即降级
 
 
@@ -33,12 +33,22 @@ class JevResult:
         return self.engine.startswith("jev")
 
 
-Transport = Callable[[str, str, float], dict]
-"""transport(model: str, prompt: str, timeout_s: float) -> OpenAI 兼容响应 dict。
+Transport = Callable[[str, str, list, float], dict]
+"""transport(model, prompt, choices, timeout_s) -> decisions API 原始响应 dict。
 可注入假传输做测试；默认 _openrouter_transport 走 OpenRouter HTTP。"""
 
 
-def _openrouter_transport(model: str, prompt: str, timeout_s: float) -> dict:
+def _openrouter_transport(model: str, prompt: str, choices: list[str],
+                          timeout_s: float) -> dict:
+    """Jev 是 decisions 模型——不走 chat/completions，走 alpha/decisions（不带 /v1）。
+
+    实测请求体（2026-09-25 逐字段探明）：
+      {"model": "typesafe/jev-1.13", "state": <上下文>,
+       "questions": {"decision": {"type": "choice", "instructions": …,
+                                  "criteria": {选项: 描述}}}}
+    返回 answers.decision = {choice, probabilities, confidence}（校准置信度，
+    低置信时概率分布诚实摊开——正是升级门要的原生行为）。单次 ≈$1.5e-5。
+    """
     import requests
     key = os.environ.get("OPENROUTER_API_KEY", "")
     resp = requests.post(
@@ -47,8 +57,11 @@ def _openrouter_transport(model: str, prompt: str, timeout_s: float) -> dict:
                  "HTTP-Referer": "https://yinzheng.local",
                  "X-Title": "yinzheng"},
         json={"model": model,
-              "messages": [{"role": "user", "content": prompt}],
-              "temperature": 0.0},
+              "state": prompt,
+              "questions": {"decision": {
+                  "type": "choice",
+                  "instructions": "从选项中选最匹配的一个",
+                  "criteria": {c: f"选项「{c}」" for c in choices}}}},
         timeout=timeout_s,
     )
     resp.raise_for_status()
@@ -67,20 +80,16 @@ class JevClient:
     def judge(self, prompt: str, choices: list[str]) -> JevResult:
         """发类型化判断问题，要求 Jev 只从 choices 里选并给校准置信度。"""
         import time
-        full = (f"{prompt}\n\n只能从以下选项中选一个输出 JSON："
-                f"{json.dumps(choices, ensure_ascii=False)}。"
-                '输出 {"choice":"…","confidence":0-1}')
         t0 = time.time()
-        resp = self.transport(self.model, full, self.timeout_s)
-        content = resp["choices"][0]["message"]["content"]
-        data = json.loads(content) if isinstance(content, str) else content
-        choice = str(data.get("choice", "")).strip()
+        resp = self.transport(self.model, prompt, choices, self.timeout_s)
+        ans = (resp.get("answers") or {}).get("decision") or {}
+        choice = str(ans.get("choice", "")).strip()
         if choice not in choices:
             raise ValueError(f"Jev 返回非法选项: {choice!r} ∉ {choices}")
         return JevResult(choice=choice,
-                         confidence=float(data.get("confidence", 0.0)),
-                         engine=f"jev({self.model})",
-                         raw=data, latency_s=time.time() - t0)
+                         confidence=float(ans.get("confidence", 0.0)),
+                         engine=f"jev({resp.get('model') or self.model})",
+                         raw=ans, latency_s=time.time() - t0)
 
 
 class JevError(RuntimeError):

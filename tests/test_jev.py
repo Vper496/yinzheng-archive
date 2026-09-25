@@ -14,13 +14,15 @@ from app.jev.gates import _via_llm
 
 
 def _ok_transport(choice: str, confidence: float = 0.9):
-    def transport(model, prompt, timeout):
-        return {"choices": [{"message": {"content": json.dumps(
-            {"choice": choice, "confidence": confidence})}}]}
+    def transport(model, prompt, choices, timeout):
+        return {"model": "typesafe/jev-1.13-20260917",
+                "answers": {"decision": {"type": "choice", "choice": choice,
+                                         "probabilities": {choice: confidence},
+                                         "confidence": confidence}}}
     return transport
 
 
-def _dead_transport(model, prompt, timeout):
+def _dead_transport(model, prompt, choices, timeout):
     raise TimeoutError("jev 超时")
 
 
