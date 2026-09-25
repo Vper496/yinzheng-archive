@@ -77,7 +77,7 @@
 |---|---|---|
 | `element_id` | str | 指向规则表的构成要件条目 |
 | `crime_id` | str | 罪名规则文件 id |
-| `verdict` | enum | `covered` / `partial` / `missing` |
+| `verdict` | enum | `covered` / `partial` / `missing` / `not_applicable` / `disputed`（D23 五态扩展，2026-09-25 采纳：not_applicable=本案无需考察、disputed=学理/实务存在争议；disputed 不计入检出率分母；not_applicable 免检检索日志但其余状态仍须 ≥1） |
 | `search_log_ids` | list[str] | **必填 ≥1**：判定依据的检索日志（缺检阅痕迹 = 完整性门退回，Mock 实测已验证此规则） |
 | `confidence` | float | 0-1，<0.55 触发旗舰复审路由 |
 
