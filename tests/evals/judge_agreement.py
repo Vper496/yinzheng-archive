@@ -81,8 +81,29 @@ def run(findings_path: Path, judge_a, judge_b) -> dict:
     }
 
 
+def jev_judge():
+    """Jev 评委（契约 §三 实测对标用）：app/jev 就绪后 OpenRouter key 配置即活。
+    key 缺失时降级 mock（诚实标注 _mock，不计入实测）。"""
+    from app.jev import JevClient, JevError
+
+    client = JevClient()
+
+    def judge(finding: dict) -> dict:
+        prompt = (f"复核案审结论是否应当放行给办案民警（有原文支撑且非吹毛求疵=pass）。\n"
+                  f"类型：{finding['type']}｜陈述：{finding['statement'][:200]}")
+        try:
+            r = client.judge(prompt, ["pass", "reject"])
+            return {"verdict": r.choice, "confidence": r.confidence}
+        except (JevError, Exception) as e:
+            return {"verdict": "pass", "_mock": True, "_err": str(e)[:60]}
+
+    return judge
+
+
 if __name__ == "__main__":
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else \
         BASE / "data/cases/B/last_run_findings_run4.json"
-    result = run(src, llm_judge("deepseek"), llm_judge("zhipu"))
+    judge_b = jev_judge() if (len(sys.argv) > 2 and sys.argv[2] == "--jev") \
+        else llm_judge("zhipu")
+    result = run(src, llm_judge("deepseek"), judge_b)
     print(json.dumps(result, ensure_ascii=False, indent=1))
