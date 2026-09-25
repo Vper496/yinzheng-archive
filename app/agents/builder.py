@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 from ..schemas import Citation, Finding
 from . import llm
@@ -92,7 +93,8 @@ def to_finding(c: dict) -> Finding:
 
 def _user_prompt(materials: list[dict], rules: dict, crime_id: str,
                  search_log_ids: list[str]) -> str:
-    """v0.6 提示：材料清单单独列出，供模型做 required_evidence 对照报缺。"""
+    """v0.6 提示：材料清单单独列出，供模型做 required_evidence 对照报缺；
+    实务口径参考（MIT 裁判规则库三案由精选卡）一并注入。"""
     crime_rules = rules.get(crime_id, {})
     rule_brief = json.dumps(crime_rules, ensure_ascii=False)
     inventory = "\n".join(f"- {m['material_id']} | {m['doc_type']}" for m in materials)
@@ -100,9 +102,39 @@ def _user_prompt(materials: list[dict], rules: dict, crime_id: str,
         f"[{m['material_id']}|{m['doc_type']}]\n{m['text']}" for m in materials
     )
     logs_brief = "本次运行可引用的检索日志 id：" + "、".join(search_log_ids)
-    return (f"== 规则表 ==\n{rule_brief}\n\n== 卷宗材料清单（缺什么在此对照）==\n{inventory}\n\n"
+    return (f"== 规则表 ==\n{rule_brief}\n\n{_judicial_brief(crime_id)}\n\n"
+            f"== 卷宗材料清单（缺什么在此对照）==\n{inventory}\n\n"
             f"== 卷宗材料全文 ==\n{materials_brief}\n\n"
             f"== {logs_brief} ==\n\n{_JSON_INSTR}")
+
+
+JUDICIAL_RULES_PATH = Path("data/standards/judicial_rules.json")
+
+
+def _judicial_brief(crime_id: str) -> str:
+    """裁判规则库口径卡片（MIT，精选≤6条/案由）——给 Builder 实务口径参照。"""
+    try:
+        db = json.loads(JUDICIAL_RULES_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    cards = db.get(crime_id, {}).get("rules", [])
+    if not cards:
+        return ""
+    lines = [f"- 【{c['争议焦点']}】裁判规则：{c['裁判规则']}｜判断标准：{c['判断标准']}"
+             for c in cards]
+    return ("\n== 实务口径参考（权威裁判规则库精选，判断时对照）==\n" + "\n".join(lines))
+
+
+def _attach_gap_logs(findings: list[Finding]) -> None:
+    """gap 候选机械补挂日志（2026-09-24 patch，三路共用）：v0.6 逐类报缺产出的
+    gap 常漏 search_log_ids 或写错占位符 → 被 Auditor 拦（线上实测 3 条）。
+    D19 语义下 gap 的 grounding 就是所属要件的检索日志——rule_ref 可解析出 elmN
+    即自动补挂占位符 L:elmN（orchestrator remap 映射真实 id）。"""
+    for f in findings:
+        if f.type == "gap" and not f.search_log_ids:
+            m = re.search(r"elm\d+", f.rule_ref or "")
+            if m:
+                f.search_log_ids = [f"L:{m.group(0)}"]
 
 
 def _parse_with_retry(user: str, fixture: dict | None, force_mock: bool) -> dict:
@@ -131,6 +163,7 @@ def build(materials: list[dict], rules: dict, crime_id: str, run_id: str,
     data = _loads_model_json(reply.content)
 
     findings = [to_finding(c) for c in data.get("findings", [])]
+    _attach_gap_logs(findings)
     coverage = data.get("coverage", [])
     meta = {"provider": reply.provider, "model": reply.model, "prompt_version": PROMPT_VERSION}
     events = [{"stage": "builder", "event_type": "stage_completed",
@@ -250,6 +283,7 @@ def build_stream(materials: list[dict], rules: dict, crime_id: str, run_id: str,
     except (json.JSONDecodeError, ValueError):
         data = _parse_with_retry(user, fixture, mock)  # 偶发脏输出：非流式重打一次
     findings = [to_finding(c) for c in data.get("findings", [])]
+    _attach_gap_logs(findings)
     coverage = data.get("coverage", [])
     meta = {"provider": reply.provider, "model": reply.model, "prompt_version": PROMPT_VERSION}
     events = [{"stage": "builder", "event_type": "stage_completed",
