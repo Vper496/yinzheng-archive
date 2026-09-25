@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-from ..schemas import Finding
+from ..schemas import Finding, dimension_of
 
 # 金额提取：支持 1,234,567.89元 / 46万元 / 250500.00 元
 AMOUNT_RE = re.compile(r'(\d[\d,]*(?:\.\d+)?)(?:\s*)(万元|元)')
@@ -39,6 +39,7 @@ def _mk(finding_id: str, ftype: str, statement: str, severity: str,
     return {
         'check_id': finding_id,
         'type': ftype,
+        'dimension': dimension_of(ftype),
         'statement': statement,
         'severity': severity,
         'rule_ref': rule_ref,
