@@ -37,7 +37,7 @@ out = {
     'closure': outcome.closure,            # 链闭合度（D30）
     'corroboration': outcome.corroboration,  # 正向印证对（D30）
     'events': [e.model_dump(mode='json') for e in events],
-    'search_logs': [l.model_dump(mode='json') for l in logs],
+    'search_logs': [log.model_dump(mode='json') for log in logs],
     'audit': record.model_dump(mode='json'),
     'elapsed_s': round(dt),
     'models': record.models,

@@ -6,7 +6,6 @@
 """
 from __future__ import annotations
 
-import glob
 import json
 from pathlib import Path
 
@@ -84,11 +83,11 @@ def _load_bm25():
 
 
 def search(query: str, k: int = 5) -> list[dict]:
-    entries = [json.loads(l) for l in
-               (OUT_DIR / "law_kb.jsonl").read_text(encoding="utf-8").splitlines() if l]
+    lines = (OUT_DIR / "law_kb.jsonl").read_text(encoding="utf-8").splitlines()
+    entries = [json.loads(line) for line in lines if line]
     bm25 = _load_bm25()
     scores = bm25.get_scores(tokenize(query))
-    ranked = sorted(zip(entries, scores), key=lambda x: -x[1])[:k]
+    ranked = sorted(zip(entries, scores, strict=True), key=lambda x: -x[1])[:k]
     return [{**e, "score": round(float(s), 3)} for e, s in ranked]
 
 
