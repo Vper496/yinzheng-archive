@@ -10,8 +10,8 @@
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `material_id` | str | 全局唯一：`{case_id}-{doc_seq}-{para_seq}`，如 `A-03-012` |
-| `case_id` | str | 案例编号：`A` / `B` / `C` |
+| `material_id` | str | 正式案例：`{case_id}-{doc_seq}-{para_seq}`；BLIND 会话：`BLIND-{session_id}-{doc_seq}-{para_seq}`，全局唯一 |
+| `case_id` | str | 案例编号：`A` / `B` / `C`；`BLIND` = 盲测/匿名会话命名空间（见 §1.1 规则 1） |
 | `doc_type` | enum | 讯问笔录/询问笔录/司法审计报告/合同/发票/银行流水/提取笔录/价格认定书/其他 |
 | `title` | str | 文件名（不含扩展名） |
 | `source_file` | str | 相对路径 `data/cases/{case_id}/...` |
@@ -33,13 +33,28 @@
 
 | # | 规则 | 依据 |
 |---|---|---|
-| 1 | `case_id` 冻结为 `A`/`B`/`C` 三值 | 本表 `case_id` 行 |
+| 1 | `case_id` 冻结为 `A`/`B`/`C` + `BLIND` 四值（正式案例三值不变，`BLIND` 为盲测/匿名会话专用） | 本表 `case_id` 行；§1.2 |
 | 2 | `doc_type` 九值枚举（Literal） | 本表 `doc_type` 行 |
-| 3 | `material_id` 必须恰为三段、后两段为纯数字、首段＝`case_id` | 本表 `material_id` 行 |
+| 3 | A/B/C 编号恰三段；BLIND 编号恰四段且含 6–32 位 ASCII 字母数字会话号；文档段与段落段均为纯数字，BLIND 编号会话号须与 `source_file` 会话目录一致 | 本表 `material_id` 行 |
 | 4 | `source_file` 必须以 `data/cases/{case_id}/` 开头 | 本表 `source_file` 行 |
 | 5 | `page ≥ 0`；`seq ≥ 1`；`text` 非空且非纯空白 | 本表 `page`/`seq`/`text` 行 |
 
-**裁定（D18）**：`doc_seq`/`para_seq` **不定长**（不补零，`A-3-12` 与 `A-03-012` 均合法；示例用两位仅为可读性）。理由：段落序号无上限，较大卷宗可能超过两位；校验按数值段处理，避免字符串排序和定长补零假设。附带纪律：①排序一律按数值段比较（`int(material_id.split('-')[1])`），**全库禁止对 material_id 做字符串排序**（含目录列举顺序依赖）；②展示层如需对齐美观由 UI 格式化补零，存储与传输层永远存纯数字。
+**裁定（D18）**：`doc_seq`/`para_seq` **不定长**（不补零，`A-3-12` 与 `A-03-012` 均合法；示例用两位仅为可读性）。理由：段落序号无上限，较大卷宗可能超过两位；校验按数值段处理，避免字符串排序和定长补零假设。正式案例编号中的文档段/段落段位于第 2/3 段，BLIND 编号中位于第 3/4 段；排序一律按数值段比较，**全库禁止对 material_id 做字符串排序**。展示层如需对齐美观由 UI 格式化补零，存储与传输层永远存纯数字。
+
+### §1.2 case_id 第四值 `BLIND`（D24 决定，2026-09-27 实现，文本同步）
+
+D24（2026-09-24，决策人刘政）决定 `CaseId` 增 `BLIND` 字面量：盲测卷宗与正式案例 A/B/C
+**数据空间隔离**。2026-09-27 实现时同步本表与规则 1。
+
+- 适用对象：**动态上传/盲测/匿名会话**产生的材料——上传者不占用正式案例命名空间；
+- 隔离落点：材料落 `data/cases/BLIND/sessions/<sid>/`（会话目录），`material_id` 为
+  `BLIND-<sid>-<doc_seq>-<para_seq>`，以会话号保证全局唯一；`source_file` 为
+  `data/cases/BLIND/sessions/<sid>/<文件名>`；
+- 正式案例语义不变：`A`/`B`/`C` 仍是三值且互不混用，`BLIND` 不得用于正式案例；
+- 纪律同 §1.1：校验仍是**拒收制**——四值之外一律 ValidationError，不做自动修补。
+
+> 口径提醒（`tests/test_material_contract.py` 已同步断言）：契约变更必须同时改本表、
+> 契约测试与实现三处；只改实现即为不一致状态（2026-09-27 曾短暂如此，已修正）。
 
 ## 2. Finding（结论）— 刘政出初稿
 

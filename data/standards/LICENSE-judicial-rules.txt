@@ -1,0 +1,6 @@
+本目录 judicial_rules.json 数据精选自权威裁判规则数据库（2117条）。
+数据源：laubeing-droid/unified-legal-ai-cn
+License：MIT License — Copyright (c) 2026 laubeing-droid
+原文：https://github.com/laubeing-droid/unified-legal-ai-cn/blob/main/LICENSE
+本分发仅做字段精选与截断（案由/争议焦点/裁判规则/判断标准/法条依据），
+未修改任何规则语义。依 MIT 许可保留以上版权声明。

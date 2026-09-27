@@ -8,6 +8,7 @@
 - 前言/证据清单/法律依据/落款为确定性组装（不经过模型）。
 初稿十分钟，审定权永远在人（演示口径）。
 """
+
 from __future__ import annotations
 
 import json
@@ -15,7 +16,6 @@ import re
 
 from ..agents import llm
 from ..evidence.locator import Locator
-from ..schemas import SearchLog
 
 PROMPT_VERSION = "document-v0.1"
 
@@ -37,6 +37,7 @@ _JSON_INSTR = (
 )
 
 _KIND_TITLES = {"basic_info": "", "facts": "经依法侦查，查明事实如下："}
+_MATERIAL_ID_PATTERN = re.compile(r"\[\^((?:[ABC]-\d+-\d+|BLIND-[A-Za-z0-9]{6,32}-\d+-\d+))\]")
 
 
 def _extract_json(text: str) -> str:
@@ -46,7 +47,7 @@ def _extract_json(text: str) -> str:
         if t.rstrip().endswith("```"):
             t = t.rstrip()[:-3]
     i, j = t.find("{"), t.rfind("}")
-    return t[i:j + 1] if 0 <= i < j else t
+    return t[i : j + 1] if 0 <= i < j else t
 
 
 def _verify_anchors(paragraphs: list[dict], locator: Locator) -> tuple[list[dict], dict]:
@@ -57,18 +58,22 @@ def _verify_anchors(paragraphs: list[dict], locator: Locator) -> tuple[list[dict
         text = p.get("text", "")
         by_id = {a.get("material_id"): a for a in p.get("anchors", [])}
         keep: list[dict] = []
-        for mid in re.findall(r"\[\^([A-Z]-\d{2}-\d{3})\]", text):
+        for mid in _MATERIAL_ID_PATTERN.findall(text):
             stats["total"] += 1
             anchor = by_id.get(mid)
             cited = locator.locate(anchor["quoted_text"], prefer_material=mid) if anchor else None
             if cited is not None and cited.state == "verified":
                 stats["verified"] += 1
-                keep.append({"material_id": mid,
-                             "quoted_text": anchor["quoted_text"],
-                             "locator": cited.locator})
+                keep.append(
+                    {
+                        "material_id": mid,
+                        "quoted_text": anchor["quoted_text"],
+                        "locator": cited.locator,
+                    }
+                )
             else:
                 stats["stripped"] += 1
-                text = text.replace(f"[^{mid}]", "")   # 无据锚点剥离
+                text = text.replace(f"[^{mid}]", "")  # 无据锚点剥离
         out.append({**p, "text": text, "anchors": keep})
     return out, stats
 
@@ -77,25 +82,39 @@ def _evidence_section(materials: list[dict]) -> list[str]:
     by_type: dict[str, list[str]] = {}
     for m in materials:
         by_type.setdefault(m["doc_type"], []).append(f"{m['material_id']}（{m['title']}）")
-    order = ["讯问笔录", "询问笔录", "合同", "银行流水", "司法审计报告",
-             "提取笔录", "价格认定书", "发票", "其他"]
+    order = [
+        "讯问笔录",
+        "询问笔录",
+        "合同",
+        "银行流水",
+        "司法审计报告",
+        "提取笔录",
+        "价格认定书",
+        "发票",
+        "其他",
+    ]
     lines = ["认定上述事实的证据如下（均随卷附送，句级锚点见文末引注明细）："]
     for t in sorted(by_type, key=lambda x: order.index(x) if x in order else 99):
         lines.append(f"- {t}：{'；'.join(by_type[t])}")
     return lines
 
 
-def generate(case_id: str, crime_name: str, law_ref: str,
-             materials: list[dict], fixture: dict | None = None,
-             mock: bool = False) -> tuple[str, dict]:
+def generate(
+    case_id: str,
+    crime_name: str,
+    law_ref: str,
+    materials: list[dict],
+    fixture: dict | None = None,
+    mock: bool = False,
+) -> tuple[str, dict]:
     """生成《起诉意见书》初稿 markdown。返回 (文档, 统计)。
     mock=True 强制 Mock（演示零成本；锚点仍走 Locator 真实验证）。"""
     run_id = f"{case_id}-doc"
     locator = Locator(materials, run_id)
-    brief = "\n".join(f"[{m['material_id']}|{m['doc_type']}|{m['title']}]\n{m['text']}"
-                      for m in materials)
-    user = (f"== 涉嫌罪名 ==\n{crime_name}（{law_ref}）\n\n== 卷宗材料 ==\n{brief}\n\n"
-            f"{_JSON_INSTR}")
+    brief = "\n".join(
+        f"[{m['material_id']}|{m['doc_type']}|{m['title']}]\n{m['text']}" for m in materials
+    )
+    user = f"== 涉嫌罪名 ==\n{crime_name}（{law_ref}）\n\n== 卷宗材料 ==\n{brief}\n\n{_JSON_INSTR}"
     reply = llm.chat("document", SYSTEM, user, fixture=fixture, force_mock=mock)
     try:
         data = json.loads(_extract_json(reply.content))
@@ -109,8 +128,8 @@ def generate(case_id: str, crime_name: str, law_ref: str,
 
     # 确定性组装
     doc: list[str] = [
-        f"# 起诉意见书（初稿·系统生成）",
-        f"【×公（×）诉字〔2026〕×号——文号待补】",
+        "# 起诉意见书（初稿·系统生成）",
+        "【×公（×）诉字〔2026〕×号——文号待补】",
         "",
         "## 犯罪嫌疑人基本情况",
     ]
@@ -151,8 +170,10 @@ def generate(case_id: str, crime_name: str, law_ref: str,
             loc = a.get("locator") or {}
             span = loc.get("span")
             pos = f"第{span[0]}–{span[1]}字" if span else "位置未解析"
-            doc.append(f"{note_no}. `[^{a['material_id']}]` {a['quoted_text']}"
-                       f"（{a['material_id']}，{pos}）")
+            doc.append(
+                f"{note_no}. `[^{a['material_id']}]` {a['quoted_text']}"
+                f"（{a['material_id']}，{pos}）"
+            )
 
     meta = {
         "case_id": case_id,
@@ -168,6 +189,7 @@ def generate(case_id: str, crime_name: str, law_ref: str,
 if __name__ == "__main__":
     import sys
     from pathlib import Path
+
     sys.path.insert(0, ".")
     from app.orchestrator import load_materials, load_rules
 
@@ -182,5 +204,7 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     (out / "起诉意见书_初稿.md").write_text(doc, encoding="utf-8")
     print(f"《起诉意见书》初稿 → {out / '起诉意见书_初稿.md'}")
-    print(f"锚点 {meta['anchor_stats']['total']}：verified {meta['anchor_stats']['verified']}，"
-          f"剥离 {meta['anchor_stats']['stripped']} | {meta['provider']}/{meta['model']}")
+    print(
+        f"锚点 {meta['anchor_stats']['total']}：verified {meta['anchor_stats']['verified']}，"
+        f"剥离 {meta['anchor_stats']['stripped']} | {meta['provider']}/{meta['model']}"
+    )

@@ -3,22 +3,29 @@
 覆盖：①Jev 正常路径；②超时/不可用 → 降级 LLM 且 degraded=True；
 ③置信度过低 → 降级；④四插槽输出形状与合法性。
 """
-import json
+
 import sys
 
 import pytest
 
 sys.path.insert(0, ".")
-from app.jev import JevClient, JevGates, JevError
-from app.jev.gates import _via_llm
+from app.jev import JevClient, JevGates
 
 
 def _ok_transport(choice: str, confidence: float = 0.9):
     def transport(model, prompt, choices, timeout, criteria=None):
-        return {"model": "typesafe/jev-1.13-20260917",
-                "answers": {"decision": {"type": "choice", "choice": choice,
-                                         "probabilities": {choice: confidence},
-                                         "confidence": confidence}}}
+        return {
+            "model": "typesafe/jev-1.13-20260917",
+            "answers": {
+                "decision": {
+                    "type": "choice",
+                    "choice": choice,
+                    "probabilities": {choice: confidence},
+                    "confidence": confidence,
+                }
+            },
+        }
+
     return transport
 
 
@@ -54,8 +61,7 @@ def test_gate_degrades_on_dead_transport(monkeypatch):
 
 
 def test_gate_degrades_on_low_confidence(monkeypatch):
-    g = JevGates(client=JevClient(transport=_ok_transport("medium", 0.3)),
-                 min_confidence=0.6)
+    g = JevGates(client=JevClient(transport=_ok_transport("medium", 0.3)), min_confidence=0.6)
     r = g.severity_score("讯问笔录缺二人签名", "程序规定第202条")
     assert r.degraded is True and r.degrade_reason.startswith("置信度")
 
@@ -79,8 +85,10 @@ def test_criteria_carries_substantive_standard():
     def spy_transport(model, prompt, choices, timeout, criteria=None):
         captured["criteria"] = criteria
         captured["prompt"] = prompt
-        return {"model": "typesafe/jev-1.13",
-                "answers": {"decision": {"choice": "low", "confidence": 0.9}}}
+        return {
+            "model": "typesafe/jev-1.13",
+            "answers": {"decision": {"choice": "low", "confidence": 0.9}},
+        }
 
     g = JevGates(client=JevClient(transport=spy_transport))
     g.severity_score("责任能力材料缺失", "刑法第18条")
