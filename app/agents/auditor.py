@@ -19,14 +19,16 @@ __init__ 收到卷宗 materials 后立刻解析出 review_context，随后
 **复核参照**（回答"按什么标准审的"），不参与放行判定——放行仍由引用定位与
 日志对账等确定性条件决定，避免用知识注入改变门禁口径。
 """
+
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from ..schemas import Finding, PipelineEvent, SearchLog
 
-_REVIEW_RULES_PATH = Path(__file__).resolve().parents[2] / "data/standards/evidence_review_rules.yaml"
+_REVIEW_RULES_PATH = (
+    Path(__file__).resolve().parents[2] / "data/standards/evidence_review_rules.yaml"
+)
 
 _DOC_TYPE_TO_EVIDENCE = {
     "讯问笔录": "犯罪嫌疑人被告人供述和辩解",
@@ -37,7 +39,6 @@ _DOC_TYPE_TO_EVIDENCE = {
     "发票": "书证",
     "银行流水": "书证",
     "提取笔录": "视听资料电子数据",
-    "其他": "物证",
 }
 
 
@@ -45,14 +46,20 @@ def _load_review_rules() -> dict:
     """加载八类法定证据审查细则（D27 分类审查层）。文件缺失返回空 dict。"""
     try:
         import yaml
+
         return yaml.safe_load(_REVIEW_RULES_PATH.read_text(encoding="utf-8")) or {}
     except Exception:
         return {}
 
 
 class Auditor:
-    def __init__(self, rules: dict, crime_id: str, search_logs: list[SearchLog],
-                 materials: list[dict] | None = None):
+    def __init__(
+        self,
+        rules: dict,
+        crime_id: str,
+        search_logs: list[SearchLog],
+        materials: list[dict] | None = None,
+    ):
         self.rules = rules
         self.crime_id = crime_id
         self.logs_by_id = {log.log_id: log for log in search_logs}
@@ -67,7 +74,9 @@ class Auditor:
         """卷宗实际涉及的法定证据八类（保持卷宗内首次出现顺序）。"""
         seen: list[str] = []
         for m in materials:
-            ev = _DOC_TYPE_TO_EVIDENCE.get(m.get("doc_type", ""), "物证")
+            ev = _DOC_TYPE_TO_EVIDENCE.get(m.get("doc_type", ""))
+            if ev is None:
+                continue
             if ev not in seen:
                 seen.append(ev)
         return seen
@@ -92,7 +101,9 @@ class Auditor:
             m = self.mat_by_id.get(mid)
             if m is None:
                 continue
-            ev = _DOC_TYPE_TO_EVIDENCE.get(m.get("doc_type", ""), "物证")
+            ev = _DOC_TYPE_TO_EVIDENCE.get(m.get("doc_type", ""))
+            if ev is None:
+                continue
             if ev not in types:
                 types.append(ev)
         points: list[str] = []
@@ -134,27 +145,50 @@ class Auditor:
 
             if reasons:
                 intercepted += 1
-                events.append(PipelineEvent(
-                    seq=seq, stage="auditor", event_type="finding_intercepted",
-                    payload={"type": f.type, "statement_head": f.statement[:24],
-                             "reasons": reasons, **basis},
-                    message=f"拦截 [{f.type}] {f.statement[:24]}… ← {';'.join(reasons)}"))
+                events.append(
+                    PipelineEvent(
+                        seq=seq,
+                        stage="auditor",
+                        event_type="finding_intercepted",
+                        payload={
+                            "type": f.type,
+                            "statement_head": f.statement[:24],
+                            "reasons": reasons,
+                            **basis,
+                        },
+                        message=f"拦截 [{f.type}] {f.statement[:24]}… ← {';'.join(reasons)}",
+                    )
+                )
             else:
                 passed.append(f)
-                events.append(PipelineEvent(
-                    seq=seq, stage="auditor", event_type="finding_released",
-                    payload={"type": f.type, "statement_head": f.statement[:24], **basis},
-                    message=f"放行 [{f.type}] {f.statement[:24]}…"))
+                events.append(
+                    PipelineEvent(
+                        seq=seq,
+                        stage="auditor",
+                        event_type="finding_released",
+                        payload={"type": f.type, "statement_head": f.statement[:24], **basis},
+                        message=f"放行 [{f.type}] {f.statement[:24]}…",
+                    )
+                )
             seq += 1
 
-        events.append(PipelineEvent(
-            seq=seq, stage="auditor", event_type="stage_completed",
-            payload={"released": len(passed), "intercepted": intercepted,
-                     "review_basis": {
-                         "evidence_types": self.evidence_types(self.materials),
-                         "context_chars": len(self.review_context)}},
-            message=f"复核完成：放行 {len(passed)} 条，拦截 {intercepted} 条"
-                    f"（分类审查依据 {len(self.review_context)} 字符已随行复核）"))
+        events.append(
+            PipelineEvent(
+                seq=seq,
+                stage="auditor",
+                event_type="stage_completed",
+                payload={
+                    "released": len(passed),
+                    "intercepted": intercepted,
+                    "review_basis": {
+                        "evidence_types": self.evidence_types(self.materials),
+                        "context_chars": len(self.review_context),
+                    },
+                },
+                message=f"复核完成：放行 {len(passed)} 条，拦截 {intercepted} 条"
+                f"（分类审查依据 {len(self.review_context)} 字符已随行复核）",
+            )
+        )
         return passed, intercepted, events
 
     def _valid_rule_ref(self, rule_ref: str) -> bool:

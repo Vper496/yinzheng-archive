@@ -84,11 +84,15 @@
 
 | 端点 | 说明 |
 |---|---|
-| `POST /sessions` | 匿名上传 docx（表单 `crime_id` / 可选 `label`）→ 返回 `{session_id, case_id:"BLIND", crime_id, label, materials, total}`；卷宗落 `data/cases/BLIND/sessions/<sid>/` |
-| `GET /sessions` | 会话列表（新→旧，只回元数据，**不回卷宗正文**——匿名会话互不可见内容） |
-| `GET /sessions/{sid}` | 会话详情：元数据 + 材料数 + 本会话 run_id 列表 |
-| `POST /sessions/{sid}/runs` | 在该会话起跑（卷宗取会话自己的材料）；返回 `{run_id, session_id, case_id:"BLIND", crime_id, mock}` |
-| `DELETE /sessions/{sid}` | 清空**该会话**（其它会话与正式案例不受影响） |
+| `POST /sessions` | 匿名上传 docx（表单 `crime_id` / 可选 `label`）→ 返回 `{session_id, session_token, case_id:"BLIND", crime_id, label, materials, total}`；口令只返回一次，卷宗落 `data/cases/BLIND/sessions/<sid>/` |
+| `GET /sessions` | 管理员会话列表；必须配置并提供全局 `YINZHENG_API_TOKEN`，不会公开口令或摘要 |
+| `GET /sessions/{sid}` | 会话详情：元数据 + 材料数 + 本会话 run_id 列表；必须带 `X-Session-Token` |
+| `POST /sessions/{sid}/runs` | 在该会话起跑（卷宗取会话自己的材料）；返回 `{run_id, session_id, case_id:"BLIND", crime_id, mock}`；必须带 `X-Session-Token` |
+| `DELETE /sessions/{sid}` | 清空**该会话**（其它会话与正式案例不受影响）；必须带 `X-Session-Token` |
+
+`session_id` 只是定位符，不是访问口令。会话材料查询及其运行结果、SSE、时间线和文书查询均须在
+`X-Session-Token` 请求头中提交上传时一次性返回的口令；服务端只存 SHA-256 摘要。BLIND 材料编号
+为 `BLIND-{session_id}-{doc_seq}-{para_seq}`，从而避免不同匿名会话的段落编号相撞。
 
 **正式案例命名空间保持冻结**：`GET /cases` 仍只列 A/B/C，`POST /cases` 仍只认 A/B/C，
 且不提供任何删除正式案例的端点。动态上传一律走 `/sessions`。

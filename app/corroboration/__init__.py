@@ -11,6 +11,7 @@
   ③ 内容方向一致（均指向"发生"或均指向"未发生"）
 产出：CorroborationPair 列表（供前端印证关系图 + 链条闭合度计算）。
 """
+
 from __future__ import annotations
 
 import re
@@ -18,11 +19,22 @@ from dataclasses import dataclass, field
 
 # 证据类型强度序（客观性证据 > 言词证据——龙宗智"客观化审查"落地点）
 _TYPE_STRENGTH = {
-    "司法审计报告": 3, "鉴定意见": 3, "物证": 3,
-    "书证": 2, "合同": 2, "银行流水": 2, "电子数据": 2, "视听资料": 2,
+    "司法审计报告": 3,
+    "鉴定意见": 3,
+    "物证": 3,
+    "书证": 2,
+    "合同": 2,
+    "银行流水": 2,
+    "电子数据": 2,
+    "视听资料": 2,
     "价格认定书": 2,
-    "讯问笔录": 1, "询问笔录": 1, "被害人陈述": 1, "证人证言": 1,
-    "提取笔录": 2, "发票": 2, "其他": 1,
+    "讯问笔录": 1,
+    "询问笔录": 1,
+    "被害人陈述": 1,
+    "证人证言": 1,
+    "提取笔录": 2,
+    "发票": 2,
+    "其他": 1,
 }
 
 # 实体抽取：金额/日期/人名代称/账号
@@ -76,8 +88,9 @@ def _fact_segments(text: str) -> list[tuple[set[str], bool]]:
     for segment in _FACT_SPLIT_RE.split(text):
         # 单日期句中的逗号常连接同一事实的主体、金额等成分；多日期句才按逗号
         # 拆开，避免把不同交易的日期与金额拼成一个事实。
-        clauses = (_CLAUSE_SPLIT_RE.split(segment)
-                   if len(_DATE_RE.findall(segment)) > 1 else [segment])
+        clauses = (
+            _CLAUSE_SPLIT_RE.split(segment) if len(_DATE_RE.findall(segment)) > 1 else [segment]
+        )
         for clause in clauses:
             entities = _entities(clause)
             if entities:
@@ -96,12 +109,13 @@ def _is_fact_anchor(entity: str) -> bool:
 @dataclass
 class CorroborationPair:
     """一组正向印证：两条独立来源证据指向同一待证事实。"""
-    element_id: str                     # 所属构成要件
-    proposition: str                    # 待证事实摘要
+
+    element_id: str  # 所属构成要件
+    proposition: str  # 待证事实摘要
     material_a: str
     material_b: str
-    cross_type: bool                    # 是否跨证据大类（书证×言词=强印证）
-    strength: str                       # strong / moderate
+    cross_type: bool  # 是否跨证据大类（书证×言词=强印证）
+    strength: str  # strong / moderate
     shared_entities: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -135,9 +149,8 @@ def find_corroboration_pairs(
         for i in range(len(valid)):
             for j in range(i + 1, len(valid)):
                 ma, mb = mid2mat[valid[i]], mid2mat[valid[j]]
-                if ma.get("doc_type") == mb.get("doc_type") and \
-                   ma.get("doc_type") not in ("其他",):
-                    continue   # 同类材料互证弱，跳过（避免流水×流水凑数）
+                if ma.get("doc_type") == mb.get("doc_type") and ma.get("doc_type") not in ("其他",):
+                    continue  # 同类材料互证弱，跳过（避免流水×流水凑数）
                 facts_a = _fact_segments(ma["text"])
                 facts_b = _fact_segments(mb["text"])
                 aligned = []
@@ -159,7 +172,7 @@ def find_corroboration_pairs(
                 shared = max(aligned, key=lambda values: (len(values), tuple(sorted(values))))
                 ta, tb = ma.get("doc_type", ""), mb.get("doc_type", "")
                 sa, sb = _TYPE_STRENGTH.get(ta, 1), _TYPE_STRENGTH.get(tb, 1)
-                cross = (sa >= 2) != (sb >= 2)   # 一边客观一边言词 = 强
+                cross = (sa >= 2) != (sb >= 2)  # 一边客观一边言词 = 强
                 strength = "strong" if cross else "moderate"
                 pair = CorroborationPair(
                     element_id=eid,
@@ -211,8 +224,13 @@ def chain_closure_score(
     max_score = total * 2 if total else 1
     return {
         "closure_score": round(score / max_score, 2),
-        "closure_level": ("闭合" if score / max_score >= 0.8 else
-                          "部分闭合" if score / max_score >= 0.5 else "未闭合"),
+        "closure_level": (
+            "闭合"
+            if score / max_score >= 0.8
+            else "部分闭合"
+            if score / max_score >= 0.5
+            else "未闭合"
+        ),
         "broken_elements": broken,
         "total_elements": total,
     }

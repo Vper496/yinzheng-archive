@@ -10,6 +10,7 @@
 用法：python tests/evals/judge_agreement.py [findings_json]
 默认评 案例A run4 放行集（真模型产出，9 条）。
 """
+
 import json
 import os
 import sys
@@ -31,20 +32,32 @@ JUDGE_SYSTEM = (
 
 def llm_judge(provider: str):
     """构造一个 LLM 评委（provider: zhipu/deepseek）。Jev 就绪后在此注册 jev_judge。"""
+
     def judge(finding: dict) -> dict:
         route_env = "ZHIPU_API_KEY" if provider == "zhipu" else "DEEPSEEK_API_KEY"
         if not os.environ.get(route_env):
-            return {"verdict": "pass", "severity": finding.get("severity", "medium"),
-                    "reason": "no-key-mock", "_mock": True}
-        user = (f"结论类型：{finding['type']}\n陈述：{finding['statement']}\n"
-                f"原定严重度：{finding.get('severity')}\n"
-                f"引用原文：{json.dumps([c.get('quoted_text', '')[:80] for c in finding.get('citations', [])], ensure_ascii=False)}")
+            return {
+                "verdict": "pass",
+                "severity": finding.get("severity", "medium"),
+                "reason": "no-key-mock",
+                "_mock": True,
+            }
+        user = (
+            f"结论类型：{finding['type']}\n陈述：{finding['statement']}\n"
+            f"原定严重度：{finding.get('severity')}\n"
+            f"引用原文：{json.dumps([c.get('quoted_text', '')[:80] for c in finding.get('citations', [])], ensure_ascii=False)}"
+        )
         reply = llm.chat(f"judge_{provider}", JUDGE_SYSTEM, user, json_mode=True)
         try:
             return json.loads(reply.content)
         except json.JSONDecodeError:
-            return {"verdict": "pass", "severity": finding.get("severity", "medium"),
-                    "reason": "parse-fallback", "_mock": True}
+            return {
+                "verdict": "pass",
+                "severity": finding.get("severity", "medium"),
+                "reason": "parse-fallback",
+                "_mock": True,
+            }
+
     return judge
 
 
@@ -52,7 +65,7 @@ def cohens_kappa(a: list, b: list) -> float:
     """Cohen's κ：越接近1越一致；负数=低于随机。"""
     labels = sorted(set(a) | set(b))
     n = len(a)
-    po = sum(1 for x, y in zip(a, b) if x == y) / n
+    po = sum(1 for x, y in zip(a, b, strict=False) if x == y) / n
     pe = sum((a.count(k) / n) * (b.count(k) / n) for k in labels)
     return (po - pe) / (1 - pe) if pe < 1 else 1.0
 
@@ -67,11 +80,16 @@ def run(findings_path: Path, judge_a, judge_b) -> dict:
         sever_a.append(ra.get("severity", "?"))
         sever_b.append(rb.get("severity", "?"))
         if ra.get("verdict") != rb.get("verdict"):
-            disputes.append({"statement": f["statement"][:50],
-                             "a": ra.get("verdict"), "b": rb.get("verdict"),
-                             "a_reason": ra.get("reason", "")[:40],
-                             "b_reason": rb.get("reason", "")[:40]})
-    agree = sum(1 for x, y in zip(va, vb) if x == y)
+            disputes.append(
+                {
+                    "statement": f["statement"][:50],
+                    "a": ra.get("verdict"),
+                    "b": rb.get("verdict"),
+                    "a_reason": ra.get("reason", "")[:40],
+                    "b_reason": rb.get("reason", "")[:40],
+                }
+            )
+    agree = sum(1 for x, y in zip(va, vb, strict=False) if x == y)
     return {
         "findings": len(findings),
         "verdict_agreement": f"{agree}/{len(findings)}",
@@ -89,8 +107,10 @@ def jev_judge():
     client = JevClient()
 
     def judge(finding: dict) -> dict:
-        prompt = (f"复核案审结论是否应当放行给办案民警（有原文支撑且非吹毛求疵=pass）。\n"
-                  f"类型：{finding['type']}｜陈述：{finding['statement'][:200]}")
+        prompt = (
+            f"复核案审结论是否应当放行给办案民警（有原文支撑且非吹毛求疵=pass）。\n"
+            f"类型：{finding['type']}｜陈述：{finding['statement'][:200]}"
+        )
         try:
             r = client.judge(prompt, ["pass", "reject"])
             return {"verdict": r.choice, "confidence": r.confidence}
@@ -101,9 +121,11 @@ def jev_judge():
 
 
 if __name__ == "__main__":
-    src = Path(sys.argv[1]) if len(sys.argv) > 1 else \
-        BASE / "data/cases/B/last_run_findings_run4.json"
-    judge_b = jev_judge() if (len(sys.argv) > 2 and sys.argv[2] == "--jev") \
-        else llm_judge("zhipu")
+    src = (
+        Path(sys.argv[1])
+        if len(sys.argv) > 1
+        else BASE / "data/cases/B/last_run_findings_run4.json"
+    )
+    judge_b = jev_judge() if (len(sys.argv) > 2 and sys.argv[2] == "--jev") else llm_judge("zhipu")
     result = run(src, llm_judge("deepseek"), judge_b)
     print(json.dumps(result, ensure_ascii=False, indent=1))

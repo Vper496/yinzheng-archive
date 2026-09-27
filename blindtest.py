@@ -12,6 +12,7 @@
 如实口径：报告正文显著标注数据来源（合成/委托方提供）与"结论需人工复核"，
 检出率与陷阱表现按本轮实跑数字写，不做任何美化。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -20,17 +21,18 @@ import os
 import re
 import sys
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from app.ingest.parser import parse_docx          # noqa: E402
+from app.ingest.parser import parse_docx  # noqa: E402
 from app.orchestrator import load_rules, review_iter  # noqa: E402
-from app.schemas import PipelineEvent             # noqa: E402
+from app.schemas import PipelineEvent  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
-CASE_ID = "BLIND"          # Material.case_id（D24 盲测命名空间）
+CASE_ID = "BLIND"  # Material.case_id（D24 盲测命名空间）
 
 
 def _data_dir() -> Path:
@@ -65,31 +67,44 @@ def ingest_dossier(dossier: Path, crime_id: str, batch: str) -> tuple[list[dict]
     docs = sorted(p for p in dossier.glob("*.docx") if not p.name.startswith("~$"))
     if not docs:
         raise SystemExit(f"卷宗目录内未找到 docx：{dossier}")
-    sid = _slug(batch)
+    sid = uuid.uuid4().hex[:12]
     session_dir = _session_dir(sid)
     session_dir.mkdir(parents=True, exist_ok=True)
     materials, previews = [], []
     for doc_seq, src in enumerate(docs, 1):
         target = session_dir / src.name
-        target.write_bytes(src.read_bytes())      # 卷宗原件留档进会话目录
-        mats = parse_docx(str(target), CASE_ID, doc_seq)
+        target.write_bytes(src.read_bytes())  # 卷宗原件留档进会话目录
+        mats = parse_docx(str(target), CASE_ID, doc_seq, session_id=sid)
         for m in mats:
             # source_file 指向会话目录内的真实位置（契约 §1.1 规则 4 要求
             # data/cases/{case_id}/ 前缀，此处比裸 BLIND/ 更精确）
             fixed = m.model_dump(mode="json")
             fixed["source_file"] = f"data/cases/{CASE_ID}/sessions/{sid}/{target.name}"
             materials.append(type(m)(**fixed))
-        previews.append({"file": src.name, "doc_type": mats[0].doc_type if mats else None,
-                         "segments": len(mats)})
+        previews.append(
+            {
+                "file": src.name,
+                "doc_type": mats[0].doc_type if mats else None,
+                "segments": len(mats),
+            }
+        )
     (session_dir / "materials.json").write_text(
-        json.dumps([m.model_dump(mode="json") for m in materials],
-                   ensure_ascii=False, indent=2), encoding="utf-8")
-    meta = {"session_id": sid, "case_id": CASE_ID, "crime_id": crime_id,
-            "label": batch, "anonymous": True,
-            "created_at": datetime.now().isoformat(timespec="seconds"),
-            "source_dir": str(dossier), "source_files": [p.name for p in docs]}
+        json.dumps([m.model_dump(mode="json") for m in materials], ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    meta = {
+        "session_id": sid,
+        "case_id": CASE_ID,
+        "crime_id": crime_id,
+        "label": batch,
+        "anonymous": True,
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "source_dir": str(dossier),
+        "source_files": [p.name for p in docs],
+    }
     (session_dir / "case_meta.json").write_text(
-        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+        json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     return [m.model_dump(mode="json") for m in materials], previews, meta
 
 
@@ -112,8 +127,13 @@ def _stage_events(events: list[PipelineEvent], stage: str) -> list[PipelineEvent
 
 
 _CN_NUM = {1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 7: "七", 8: "八", 9: "九"}
-_VERDICT_MARK = {"covered": "🟢 已覆盖", "partial": "🟡 部分覆盖", "missing": "🔴 未覆盖",
-                 "not_applicable": "⚪ 无需考察", "disputed": "🔵 存在争议"}
+_VERDICT_MARK = {
+    "covered": "🟢 已覆盖",
+    "partial": "🟡 部分覆盖",
+    "missing": "🔴 未覆盖",
+    "not_applicable": "⚪ 无需考察",
+    "disputed": "🔵 存在争议",
+}
 
 
 def _element_labels(rules: dict, crime_id: str) -> dict[str, str]:
@@ -121,12 +141,22 @@ def _element_labels(rules: dict, crime_id: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for e in rules.get(crime_id, {}).get("elements", []):
         eid, desc = e.get("element_id", ""), (e.get("desc") or "").strip()
-        out[eid] = f"{eid}（{desc[:18]}…）" if len(desc) > 18 else (f"{eid}（{desc}）" if desc else eid)
+        out[eid] = (
+            f"{eid}（{desc[:18]}…）" if len(desc) > 18 else (f"{eid}（{desc}）" if desc else eid)
+        )
     return out
 
 
-def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
-                  elapsed: float, mock: bool, rules: dict | None = None) -> str:
+def render_report(
+    batch: str,
+    meta: dict,
+    previews: list,
+    outcome,
+    events: list,
+    elapsed: float,
+    mock: bool,
+    rules: dict | None = None,
+) -> str:
     """生成盲测报告（Markdown）。数字全部来自本轮实跑，不做修饰。"""
     findings = outcome.findings
     record = outcome.record
@@ -178,8 +208,10 @@ def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
     for cv in outcome.coverage:
         eid = cv.get("element_id", "")
         note = (cv.get("note") or "").replace("\n", " ")
-        lines.append(f"| {elm_label.get(eid, eid)} | {_VERDICT_MARK.get(cv.get('verdict', ''), cv.get('verdict', ''))} "
-                     f"| {note[:70]}{'…' if len(note) > 70 else ''} |")
+        lines.append(
+            f"| {elm_label.get(eid, eid)} | {_VERDICT_MARK.get(cv.get('verdict', ''), cv.get('verdict', ''))} "
+            f"| {note[:70]}{'…' if len(note) > 70 else ''} |"
+        )
     if not outcome.coverage:
         lines.append("| （本轮未产出覆盖判定） | — | — |")
 
@@ -199,13 +231,22 @@ def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
     ]
     if review_basis:
         types = "、".join(review_basis.get("evidence_types", []))
-        lines += [f"分类审查依据（八大法定证据）：{types}（{review_basis.get('context_chars', 0)} 字符已随行复核）", ""]
+        lines += [
+            f"分类审查依据（八大法定证据）：{types}（{review_basis.get('context_chars', 0)} 字符已随行复核）",
+            "",
+        ]
 
     if closure:
-        partial = [b.replace("(partial)", "") for b in closure.get("broken_elements") or []
-                   if b.endswith("(partial)")]
-        missing = [b.replace("(missing)", "") for b in closure.get("broken_elements") or []
-                   if b.endswith("(missing)")]
+        partial = [
+            b.replace("(partial)", "")
+            for b in closure.get("broken_elements") or []
+            if b.endswith("(partial)")
+        ]
+        missing = [
+            b.replace("(missing)", "")
+            for b in closure.get("broken_elements") or []
+            if b.endswith("(missing)")
+        ]
         lines += [
             "## 四、证据链闭合度",
             "",
@@ -226,21 +267,33 @@ def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
             lines += ["（本轮未检出）", ""]
             continue
         for i, f in enumerate(by_type[ftype], 1):
-            lines += [f"### {i}. [{f.severity}] {f.statement}", "",
-                      f"- 规则依据：`{f.rule_ref}`", f"- 整改方向：{f.remediation}"]
+            lines += [
+                f"### {i}. [{f.severity}] {f.statement}",
+                "",
+                f"- 规则依据：`{f.rule_ref}`",
+                f"- 整改方向：{f.remediation}",
+            ]
             for c in f.citations:
                 loc = c.locator or {}
-                lines += [f"- 原文（{c.material_id}，定位 {loc.get('path', '—')} "
-                          f"score={loc.get('score', '—')}）：「{c.quoted_text}」"]
+                lines += [
+                    f"- 原文（{c.material_id}，定位 {loc.get('path', '—')} "
+                    f"score={loc.get('score', '—')}）：「{c.quoted_text}」"
+                ]
             lines += [""]
 
     if corr:
-        lines += ["## 七、正向印证关系（证据间相互支撑）", "",
-                  "| 要件 | 材料 A | 材料 B | 强度 | 共享实体 |", "|---|---|---|---|---|"]
+        lines += [
+            "## 七、正向印证关系（证据间相互支撑）",
+            "",
+            "| 要件 | 材料 A | 材料 B | 强度 | 共享实体 |",
+            "|---|---|---|---|---|",
+        ]
         for p in corr[:30]:
             ents = "、".join(p.get("shared_entities", [])[:3])
-            lines += [f"| {elm_label.get(p.get('element_id'), p.get('element_id'))} | {p.get('material_a')} | "
-                      f"{p.get('material_b')} | {p.get('strength')} | {ents} |"]
+            lines += [
+                f"| {elm_label.get(p.get('element_id'), p.get('element_id'))} | {p.get('material_a')} | "
+                f"{p.get('material_b')} | {p.get('strength')} | {ents} |"
+            ]
         lines += [""]
 
     lines += [
@@ -274,8 +327,10 @@ def main() -> int:
     print(f"[1/4] 解析卷宗：{dossier}")
     materials, previews, meta = ingest_dossier(dossier, args.crime_id, batch)
     sid = meta["session_id"]
-    print(f"      {len(previews)} 份文书 / {len(materials)} 段材料 "
-          f"→ 会话 {sid}（data/cases/{CASE_ID}/sessions/{sid}/）")
+    print(
+        f"      {len(previews)} 份文书 / {len(materials)} 段材料 "
+        f"→ 会话 {sid}（data/cases/{CASE_ID}/sessions/{sid}/）"
+    )
 
     print(f"[2/4] 跑完整案审流水线（{'Mock' if args.mock else '真实模型'}）…")
     rules = load_rules(_rules_path())
@@ -285,16 +340,26 @@ def main() -> int:
 
     print("[3/4] 落档原始运行结果…")
     run_path = _session_dir(sid) / f"blindtest_run_{sid}.json"
-    run_path.write_text(json.dumps({
-        "session_id": sid, "batch": batch, "meta": meta, "mock": args.mock,
-        "elapsed_s": round(elapsed, 1),
-        "findings": [f.model_dump(mode="json") for f in outcome.findings],
-        "coverage": outcome.coverage,
-        "closure": outcome.closure,
-        "corroboration": outcome.corroboration,
-        "events": [e.model_dump(mode="json") for e in events],
-        "audit": outcome.record.model_dump(mode="json"),
-    }, ensure_ascii=False, indent=1), encoding="utf-8")
+    run_path.write_text(
+        json.dumps(
+            {
+                "session_id": sid,
+                "batch": batch,
+                "meta": meta,
+                "mock": args.mock,
+                "elapsed_s": round(elapsed, 1),
+                "findings": [f.model_dump(mode="json") for f in outcome.findings],
+                "coverage": outcome.coverage,
+                "closure": outcome.closure,
+                "corroboration": outcome.corroboration,
+                "events": [e.model_dump(mode="json") for e in events],
+                "audit": outcome.record.model_dump(mode="json"),
+            },
+            ensure_ascii=False,
+            indent=1,
+        ),
+        encoding="utf-8",
+    )
 
     print("[4/4] 生成盲测报告…")
     report = render_report(batch, meta, previews, outcome, events, elapsed, args.mock, rules=rules)
@@ -305,10 +370,12 @@ def main() -> int:
     for f in outcome.findings:
         counts[f.type] = counts.get(f.type, 0) + 1
     closure = outcome.closure or {}
-    print(f"\n批次「{batch}」完成：放行 {len(outcome.findings)} 条"
-          f"（缺口 {counts['gap']} / 冲突 {counts['conflict']} / 程序 {counts['procedure']}）"
-          f"，拦截 {outcome.record.intercepted} 条，"
-          f"链闭合度 {closure.get('closure_score', '—')}")
+    print(
+        f"\n批次「{batch}」完成：放行 {len(outcome.findings)} 条"
+        f"（缺口 {counts['gap']} / 冲突 {counts['conflict']} / 程序 {counts['procedure']}）"
+        f"，拦截 {outcome.record.intercepted} 条，"
+        f"链闭合度 {closure.get('closure_score', '—')}"
+    )
     print(f"报告：{report_path.relative_to(ROOT)}")
     return 0
 

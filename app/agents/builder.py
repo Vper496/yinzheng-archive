@@ -10,6 +10,7 @@
 
 v0.6 SYSTEM：报缺逐类化 + 勾稽做减法 + procedure_checks 逐条过（B 案 3/5→4/5 实证）。
 """
+
 from __future__ import annotations
 
 import json
@@ -19,7 +20,7 @@ from pathlib import Path
 from ..schemas import Citation, Finding, dimension_of
 from . import llm
 
-PROMPT_VERSION = "builder-v0.7"   # v0.6.1 + 三性标注 + 结构化 procedure_checks 法律后果引用
+PROMPT_VERSION = "builder-v0.7"  # v0.6.1 + 三性标注 + 结构化 procedure_checks 法律后果引用
 
 SYSTEM = (
     "你是刑事案审辅助系统的链条构建者。依据给定的证据标准规则表，从卷宗材料中"
@@ -62,12 +63,12 @@ _JSON_INSTR = (
 def _extract_json(text: str) -> str:
     """剥掉 markdown 围栏与前后杂文，取第一个 { 到最后一个 }。"""
     t = text.strip()
-    if t.startswith('```'):
-        t = re.sub(r'^```[A-Za-z]*\s*', '', t)
-        if t.rstrip().endswith('```'):
+    if t.startswith("```"):
+        t = re.sub(r"^```[A-Za-z]*\s*", "", t)
+        if t.rstrip().endswith("```"):
             t = t.rstrip()[:-3]
-    i, j = t.find('{'), t.rfind('}')
-    return t[i:j + 1] if 0 <= i < j else t
+    i, j = t.find("{"), t.rfind("}")
+    return t[i : j + 1] if 0 <= i < j else t
 
 
 def _loads_model_json(reply: str) -> dict:
@@ -88,15 +89,18 @@ def to_finding(c: dict) -> Finding:
         statement=c["statement"],
         severity=c.get("severity", "medium"),
         rule_ref=c.get("rule_ref", ""),
-        citations=[Citation(material_id=x["material_id"], quoted_text=x["quoted_text"])
-                   for x in c.get("citations", [])],
+        citations=[
+            Citation(material_id=x["material_id"], quoted_text=x["quoted_text"])
+            for x in c.get("citations", [])
+        ],
         search_log_ids=c.get("search_log_ids", []),
         remediation=c.get("remediation", ""),
     )
 
 
-def _user_prompt(materials: list[dict], rules: dict, crime_id: str,
-                 search_log_ids: list[str]) -> str:
+def _user_prompt(
+    materials: list[dict], rules: dict, crime_id: str, search_log_ids: list[str]
+) -> str:
     """v0.6 提示：材料清单单独列出，供模型做 required_evidence 对照报缺；
     实务口径参考（MIT 裁判规则库三案由精选卡）一并注入。"""
     crime_rules = rules.get(crime_id, {})
@@ -106,10 +110,12 @@ def _user_prompt(materials: list[dict], rules: dict, crime_id: str,
         f"[{m['material_id']}|{m['doc_type']}]\n{m['text']}" for m in materials
     )
     logs_brief = "本次运行可引用的检索日志 id：" + "、".join(search_log_ids)
-    return (f"== 规则表 ==\n{rule_brief}\n\n{_judicial_brief(crime_id)}\n\n"
-            f"== 卷宗材料清单（缺什么在此对照）==\n{inventory}\n\n"
-            f"== 卷宗材料全文 ==\n{materials_brief}\n\n"
-            f"== {logs_brief} ==\n\n{_JSON_INSTR}")
+    return (
+        f"== 规则表 ==\n{rule_brief}\n\n{_judicial_brief(crime_id)}\n\n"
+        f"== 卷宗材料清单（缺什么在此对照）==\n{inventory}\n\n"
+        f"== 卷宗材料全文 ==\n{materials_brief}\n\n"
+        f"== {logs_brief} ==\n\n{_JSON_INSTR}"
+    )
 
 
 JUDICIAL_RULES_PATH = Path("data/standards/judicial_rules.json")
@@ -139,8 +145,9 @@ def _evidence_review_brief(materials: list[dict]) -> str:
     """
     try:
         import yaml
+
         db = yaml.safe_load(EVIDENCE_REVIEW_PATH.read_text(encoding="utf-8"))
-    except Exception:   # 文件缺失/YAML 语法错 → 静默跳过（不阻断案审）
+    except Exception:  # 文件缺失/YAML 语法错 → 静默跳过（不阻断案审）
         return ""
     types = (db or {}).get("evidence_types") or {}
     present = []
@@ -172,9 +179,10 @@ def _judicial_brief(crime_id: str) -> str:
     cards = db.get(crime_id, {}).get("rules", [])
     if not cards:
         return ""
-    lines = [f"- 【{c['争议焦点']}】裁判规则：{c['裁判规则']}｜判断标准：{c['判断标准']}"
-             for c in cards]
-    return ("\n== 实务口径参考（权威裁判规则库精选，判断时对照）==\n" + "\n".join(lines))
+    lines = [
+        f"- 【{c['争议焦点']}】裁判规则：{c['裁判规则']}｜判断标准：{c['判断标准']}" for c in cards
+    ]
+    return "\n== 实务口径参考（权威裁判规则库精选，判断时对照）==\n" + "\n".join(lines)
 
 
 def _attach_gap_logs(findings: list[Finding]) -> None:
@@ -196,15 +204,22 @@ def _parse_with_retry(user: str, fixture: dict | None, force_mock: bool) -> dict
         return json.loads(_extract_json(reply.content))
     except json.JSONDecodeError:
         from pathlib import Path
-        Path('data/debug').mkdir(parents=True, exist_ok=True)
-        Path('data/debug/builder_raw_malformed.json').write_text(
-            reply.content, encoding='utf-8')
+
+        Path("data/debug").mkdir(parents=True, exist_ok=True)
+        Path("data/debug/builder_raw_malformed.json").write_text(reply.content, encoding="utf-8")
         reply = llm.chat("builder", SYSTEM, user, fixture=fixture, force_mock=force_mock)
         return json.loads(_extract_json(reply.content))
 
 
-def build(materials: list[dict], rules: dict, crime_id: str, run_id: str,
-          search_log_ids: list[str], fixture: dict | None = None, mock: bool = False):
+def build(
+    materials: list[dict],
+    rules: dict,
+    crime_id: str,
+    run_id: str,
+    search_log_ids: list[str],
+    fixture: dict | None = None,
+    mock: bool = False,
+):
     """整包抽取。返回 (findings, coverage, events, meta)。
 
     search_log_ids：检索基础设施为本次运行落盘的日志 id（模型只能引用，不能自造）。
@@ -218,9 +233,14 @@ def build(materials: list[dict], rules: dict, crime_id: str, run_id: str,
     _attach_gap_logs(findings)
     coverage = data.get("coverage", [])
     meta = {"provider": reply.provider, "model": reply.model, "prompt_version": PROMPT_VERSION}
-    events = [{"stage": "builder", "event_type": "stage_completed",
-               "payload": {"candidates": len(findings), "coverage": len(coverage)},
-               "message": f"抽取完成：{len(findings)} 条候选结论，{len(coverage)} 项要件覆盖判定"}]
+    events = [
+        {
+            "stage": "builder",
+            "event_type": "stage_completed",
+            "payload": {"candidates": len(findings), "coverage": len(coverage)},
+            "message": f"抽取完成：{len(findings)} 条候选结论，{len(coverage)} 项要件覆盖判定",
+        }
+    ]
     return findings, coverage, events, meta
 
 
@@ -237,7 +257,7 @@ class _FindingStreamScanner:
     def __init__(self):
         self.buf = ""
         self.pos = 0
-        self.state = "seek"        # seek（找 "findings":[ ）→ array → done
+        self.state = "seek"  # seek（找 "findings":[ ）→ array → done
         self.depth = 0
         self.in_str = False
         self.esc = False
@@ -256,8 +276,8 @@ class _FindingStreamScanner:
             if self.state == "seek":
                 idx = self.buf.find('"findings"', i)
                 if idx == -1:
-                    self.pos = max(i, n - 12)   # 余量防关键词跨块
-                    i = n                        # 本块无可推进，退出等下一块（防死循环）
+                    self.pos = max(i, n - 12)  # 余量防关键词跨块
+                    i = n  # 本块无可推进，退出等下一块（防死循环）
                 else:
                     j = self.buf.find("[", idx)
                     if j == -1:
@@ -284,7 +304,7 @@ class _FindingStreamScanner:
                     elif ch == "}":
                         self.depth -= 1
                         if self.depth == 0 and self.obj_start >= 0:
-                            out.append(self.buf[self.obj_start:i + 1])
+                            out.append(self.buf[self.obj_start : i + 1])
                             self.obj_start = -1
                     elif ch == "]" and self.depth == 0:
                         self.state = "done"
@@ -294,13 +314,20 @@ class _FindingStreamScanner:
         self.pos = i if self.state != "seek" else self.pos
         # 对象间已消费前缀可安全丢弃（防长卷宗 buf 无限膨胀）
         if self.state == "array" and self.obj_start < 0 and self.pos > 8192:
-            self.buf = self.buf[self.pos:]
+            self.buf = self.buf[self.pos :]
             self.pos = 0
         return out
 
 
-def build_stream(materials: list[dict], rules: dict, crime_id: str, run_id: str,
-                 search_log_ids: list[str], fixture: dict | None = None, mock: bool = False):
+def build_stream(
+    materials: list[dict],
+    rules: dict,
+    crime_id: str,
+    run_id: str,
+    search_log_ids: list[str],
+    fixture: dict | None = None,
+    mock: bool = False,
+):
     """流式构建（D22 真流式，真实模式专用）：
 
     yield ("candidate", 候选raw_dict, 序号n) —— 模型每吐完一条结论对象即产出，
@@ -338,16 +365,21 @@ def build_stream(materials: list[dict], rules: dict, crime_id: str, run_id: str,
     _attach_gap_logs(findings)
     coverage = data.get("coverage", [])
     meta = {"provider": reply.provider, "model": reply.model, "prompt_version": PROMPT_VERSION}
-    events = [{"stage": "builder", "event_type": "stage_completed",
-               "payload": {"candidates": len(findings), "coverage": len(coverage)},
-               "message": f"抽取完成：{len(findings)} 条候选结论，{len(coverage)} 项要件覆盖判定"}]
+    events = [
+        {
+            "stage": "builder",
+            "event_type": "stage_completed",
+            "payload": {"candidates": len(findings), "coverage": len(coverage)},
+            "message": f"抽取完成：{len(findings)} 条候选结论，{len(coverage)} 项要件覆盖判定",
+        }
+    ]
     return findings, coverage, events, meta
 
 
 # ---- 分块抽取（设计书 §1.7⑥）：大卷宗 map-reduce --------------------------
 
 CHUNK_SIZE = 5
-AUTO_CHUNK_THRESHOLD = 15   # >15 材料走分块（14 材料属分块下界有跨块损失，整包质量更优）
+AUTO_CHUNK_THRESHOLD = 15  # >15 材料走分块（14 材料属分块下界有跨块损失，整包质量更优）
 CHUNK_SYSTEM_EXTRA = (
     "本块仅提供部分卷宗材料的全文——只允许引用【本块材料全文】中出现的原文；"
     "材料清单仅供了解全卷结构，不得引用其中未给出全文的材料。"
@@ -355,9 +387,11 @@ CHUNK_SYSTEM_EXTRA = (
     "（无论与结论是否相关都要采）放入输出 JSON 的 key_facts 数组，格式："
     '[{"material_id":"…","quoted_text":"原句"}]。'
 )
-KEYFACTS_INSTR = ('附加输出要求：在 JSON 顶层增加 "key_facts" 数组——采集本块材料中含'
-                  '日期、金额、姓名、账号、时间节点的原文句子（无论与结论是否相关都要采），'
-                  '格式 [{"material_id":"…","quoted_text":"逐字原句"}]。')
+KEYFACTS_INSTR = (
+    '附加输出要求：在 JSON 顶层增加 "key_facts" 数组——采集本块材料中含'
+    "日期、金额、姓名、账号、时间节点的原文句子（无论与结论是否相关都要采），"
+    '格式 [{"material_id":"…","quoted_text":"逐字原句"}]。'
+)
 REDUCE_SYSTEM = (
     "你是刑事案审辅助系统的跨块核对员。下面是全卷各块已采集的关键事实句"
     "（均为卷宗原文）与各块已产出的结论清单。你的唯一任务：找出**跨材料的矛盾**——"
@@ -368,9 +402,16 @@ REDUCE_SYSTEM = (
 )
 
 
-def build_chunked(materials: list[dict], rules: dict, crime_id: str, run_id: str,
-                  search_log_ids: list[str], chunk_size: int = CHUNK_SIZE,
-                  fixture: dict | None = None, mock: bool = False):
+def build_chunked(
+    materials: list[dict],
+    rules: dict,
+    crime_id: str,
+    run_id: str,
+    search_log_ids: list[str],
+    chunk_size: int = CHUNK_SIZE,
+    fixture: dict | None = None,
+    mock: bool = False,
+):
     """分块 map-reduce 抽取：map=逐块抽取+采集事实句，reduce=跨块矛盾核对。
 
     fixture 约定（仅 Mock 态生效）：{"chunks": [第1块payload, 第2块payload…],
@@ -383,24 +424,28 @@ def build_chunked(materials: list[dict], rules: dict, crime_id: str, run_id: str
     all_findings: list[Finding] = []
     coverage_by_elm: dict[str, dict] = {}
     key_facts: list[dict] = []
-    chunks = [materials[i:i + chunk_size] for i in range(0, len(materials), chunk_size)]
+    chunks = [materials[i : i + chunk_size] for i in range(0, len(materials), chunk_size)]
     chunk_fixtures = (fixture or {}).get("chunks", [])
 
     for n, chunk in enumerate(chunks, 1):
-        inventory = "\n".join(f"- {m['material_id']} | {m['doc_type']} | {m.get('title', '')}"
-                              for m in materials)
-        chunk_brief = "\n".join(
-            f"[{m['material_id']}|{m['doc_type']}]\n{m['text']}" for m in chunk)
-        user = (f"== 规则表 ==\n{rule_brief}\n\n"
-                f"== 全卷材料清单（仅供了解结构）==\n{inventory}\n\n"
-                f"== 本块材料全文（第{n}/{len(chunks)}块，仅可引用这些）==\n{chunk_brief}\n\n"
-                f"== {logs_brief} ==\n\n{_JSON_INSTR}\n\n{KEYFACTS_INSTR}")
+        inventory = "\n".join(
+            f"- {m['material_id']} | {m['doc_type']} | {m.get('title', '')}" for m in materials
+        )
+        chunk_brief = "\n".join(f"[{m['material_id']}|{m['doc_type']}]\n{m['text']}" for m in chunk)
+        user = (
+            f"== 规则表 ==\n{rule_brief}\n\n"
+            f"== 全卷材料清单（仅供了解结构）==\n{inventory}\n\n"
+            f"== 本块材料全文（第{n}/{len(chunks)}块，仅可引用这些）==\n{chunk_brief}\n\n"
+            f"== {logs_brief} ==\n\n{_JSON_INSTR}\n\n{KEYFACTS_INSTR}"
+        )
         fx = {"builder": chunk_fixtures[n - 1]} if n <= len(chunk_fixtures) else None
         reply = llm.chat("builder", SYSTEM + CHUNK_SYSTEM_EXTRA, user, fixture=fx, force_mock=mock)
         try:
             data = json.loads(_extract_json(reply.content))
         except json.JSONDecodeError:
-            reply = llm.chat("builder", SYSTEM + CHUNK_SYSTEM_EXTRA, user, fixture=fx, force_mock=mock)
+            reply = llm.chat(
+                "builder", SYSTEM + CHUNK_SYSTEM_EXTRA, user, fixture=fx, force_mock=mock
+            )
             data = json.loads(_extract_json(reply.content))
 
         for kf in data.get("key_facts", []):
@@ -420,11 +465,12 @@ def build_chunked(materials: list[dict], rules: dict, crime_id: str, run_id: str
     # reduce：跨块矛盾核对（用采集到的全卷事实句做语料，引用可被 Locator 验证）
     reduce_findings: list[Finding] = []
     if key_facts:
-        facts_brief = "\n".join(f"[{k['material_id']}] {k['quoted_text']}"
-                                for k in key_facts)
+        facts_brief = "\n".join(f"[{k['material_id']}] {k['quoted_text']}" for k in key_facts)
         findings_brief = "\n".join(f"- [{f.type}] {f.statement}" for f in all_findings) or "（无）"
-        reduce_user = (f"== 各块结论清单 ==\n{findings_brief}\n\n"
-                       f"== 全卷关键事实句 ==\n{facts_brief}\n\n{_JSON_INSTR}")
+        reduce_user = (
+            f"== 各块结论清单 ==\n{findings_brief}\n\n"
+            f"== 全卷关键事实句 ==\n{facts_brief}\n\n{_JSON_INSTR}"
+        )
         r_fx = {"builder": fixture["reduce"]} if fixture and "reduce" in fixture else None
         r_reply = llm.chat("builder", REDUCE_SYSTEM, reduce_user, fixture=r_fx, force_mock=mock)
         try:
@@ -437,33 +483,48 @@ def build_chunked(materials: list[dict], rules: dict, crime_id: str, run_id: str
 
     merged = _merge_findings(all_findings + reduce_findings)
     coverage = list(coverage_by_elm.values())
-    meta = {"provider": "chunked-map-reduce", "model": f"{len(chunks)}map+1reduce",
-            "prompt_version": PROMPT_VERSION + "+chunked"}
-    events = [{"stage": "builder", "event_type": "stage_completed",
-               "payload": {"candidates": len(merged), "coverage": len(coverage),
-                           "chunks": len(chunks), "key_facts": len(key_facts)},
-               "message": f"分块抽取完成：{len(chunks)} 块 map + 1 次 reduce，"
-                          f"事实句 {len(key_facts)} 条，合并后 {len(merged)} 条候选结论"}]
+    meta = {
+        "provider": "chunked-map-reduce",
+        "model": f"{len(chunks)}map+1reduce",
+        "prompt_version": PROMPT_VERSION + "+chunked",
+    }
+    events = [
+        {
+            "stage": "builder",
+            "event_type": "stage_completed",
+            "payload": {
+                "candidates": len(merged),
+                "coverage": len(coverage),
+                "chunks": len(chunks),
+                "key_facts": len(key_facts),
+            },
+            "message": f"分块抽取完成：{len(chunks)} 块 map + 1 次 reduce，"
+            f"事实句 {len(key_facts)} 条，合并后 {len(merged)} 条候选结论",
+        }
+    ]
     return merged, coverage, events, meta
 
 
 def _merge_findings(findings: list[Finding]) -> list[Finding]:
     """跨块去重：同 (type, rule_ref) 且引用材料重叠 ≥1 → 视为同一问题族，保留：
     ① 引用跨文档数更多者（跨材料矛盾 > 单材料观察）；② 同跨度和长 statement。"""
+
     def norm(r: str) -> str:
-        m = re.search(r'elm\w+', r or '')
-        return m.group(0) if m else (r or '')
+        m = re.search(r"elm\w+", r or "")
+        return m.group(0) if m else (r or "")
 
     def span(f: Finding) -> int:
-        return len({c.material_id.rsplit('-', 1)[0] for c in f.citations})
+        return len({c.material_id.rsplit("-", 1)[0] for c in f.citations})
 
     kept: list[Finding] = []
     for f in findings:
         dup_idx = None
         for i, k in enumerate(kept):
-            if (k.type == f.type and norm(k.rule_ref) == norm(f.rule_ref)
-                    and {c.material_id for c in k.citations}
-                    & {c.material_id for c in f.citations}):
+            if (
+                k.type == f.type
+                and norm(k.rule_ref) == norm(f.rule_ref)
+                and {c.material_id for c in k.citations} & {c.material_id for c in f.citations}
+            ):
                 dup_idx = i
                 break
         if dup_idx is None:

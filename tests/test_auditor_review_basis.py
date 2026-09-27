@@ -7,6 +7,7 @@ Builder 提示词（实测注意力稀释，A/B 对照已证），也不进 Audi
   ② 逐条对应：每条结论的事件 payload 带的是"该结论所引材料"的审查要点；
   ③ 端到端到达：走完整 review_iter（Mock）后，审核环节事件里能看到审查依据。
 """
+
 from __future__ import annotations
 
 import json
@@ -20,12 +21,26 @@ from app.evidence.locator import Locator  # noqa: E402
 from app.schemas import Citation, Finding  # noqa: E402
 
 MATERIALS = [
-    {"material_id": "T-01-001", "case_id": "T", "doc_type": "讯问笔录", "title": "讯问笔录",
-     "source_file": "tests/fixtures/x.docx", "page": 0, "seq": 1,
-     "text": "问：收到预付款后这笔钱用在了什么地方？答：我分三笔转给了我个人的证券账户，没有用于采购。"},
-    {"material_id": "T-02-001", "case_id": "T", "doc_type": "司法审计报告", "title": "审计报告",
-     "source_file": "tests/fixtures/x.docx", "page": 0, "seq": 1,
-     "text": "资金流向显示，其中七十九万五千元于收款后三日之内转入张某个人账户，未发现用于合同约定采购用途的支出记录。"},
+    {
+        "material_id": "T-01-001",
+        "case_id": "T",
+        "doc_type": "讯问笔录",
+        "title": "讯问笔录",
+        "source_file": "tests/fixtures/x.docx",
+        "page": 0,
+        "seq": 1,
+        "text": "问：收到预付款后这笔钱用在了什么地方？答：我分三笔转给了我个人的证券账户，没有用于采购。",
+    },
+    {
+        "material_id": "T-02-001",
+        "case_id": "T",
+        "doc_type": "司法审计报告",
+        "title": "审计报告",
+        "source_file": "tests/fixtures/x.docx",
+        "page": 0,
+        "seq": 1,
+        "text": "资金流向显示，其中七十九万五千元于收款后三日之内转入张某个人账户，未发现用于合同约定采购用途的支出记录。",
+    },
 ]
 
 RULES = {"crime224": {"elements": [{"element_id": "elm2", "desc": "虚构事实骗取财物"}]}}
@@ -45,22 +60,37 @@ def test_review_context_compiled_at_construction():
     assert a.evidence_types(MATERIALS) == ["犯罪嫌疑人被告人供述和辩解", "鉴定意见"]
 
 
+def test_unclassified_documents_are_not_fabricated_as_physical_evidence():
+    materials = [{"material_id": "T-03-001", "doc_type": "其他"}]
+    auditor = Auditor(RULES, "crime224", [], materials=materials)
+    assert auditor.evidence_types(materials) == []
+    assert auditor.review_context == ""
+    assert auditor.review_points_for(["T-03-001"]) == {"evidence_types": [], "review_points": []}
+
+
 def test_finding_event_payload_carries_points_of_cited_types():
     """② 审查要点按结论所引材料给，且要点确实来自该类细则。"""
     locator = Locator(MATERIALS, run_id="T")
     f = Finding(
-        type="conflict", severity="medium",
+        type="conflict",
+        severity="medium",
         statement="讯问笔录与审计报告的转出数额存在差异，需补齐流水明细",
         rule_ref="R-crime224-elm2",
         citations=[
-            Citation(material_id="T-01-001",
-                     quoted_text="我分三笔转给了我个人的证券账户，没有用于采购"),
-            Citation(material_id="T-02-001",
-                     quoted_text="其中七十九万五千元于收款后三日之内转入张某个人账户"),
+            Citation(
+                material_id="T-01-001", quoted_text="我分三笔转给了我个人的证券账户，没有用于采购"
+            ),
+            Citation(
+                material_id="T-02-001",
+                quoted_text="其中七十九万五千元于收款后三日之内转入张某个人账户",
+            ),
         ],
     )
-    f.citations = [c for c in (locator.locate(c.quoted_text, prefer_material=c.material_id)
-                               for c in f.citations) if c is not None]
+    f.citations = [
+        c
+        for c in (locator.locate(c.quoted_text, prefer_material=c.material_id) for c in f.citations)
+        if c is not None
+    ]
     passed, intercepted, events = _auditor(locator).review([f])
     assert intercepted == 0
 
@@ -68,20 +98,30 @@ def test_finding_event_payload_carries_points_of_cited_types():
     assert ev.payload["evidence_types"] == ["犯罪嫌疑人被告人供述和辩解", "鉴定意见"]
     assert ev.payload["review_points"], "放行事件必须带上本条按什么要点复核"
     joined = " ".join(ev.payload["review_points"])
-    assert "二人签名" in joined          # 供述类要点
-    assert "资质证书" in joined          # 鉴定意见类要点
+    assert "二人签名" in joined  # 供述类要点
+    assert "资质证书" in joined  # 鉴定意见类要点
 
 
 def test_only_cited_types_are_attached_not_whole_dossier():
     """审查依据与结论一一对应：引一份材料就只带该类要点，不拿整卷要点淹没结论。"""
     locator = Locator(MATERIALS, run_id="T")
-    f = Finding(type="conflict", severity="low",
-                statement="审计报告未附鉴定人资质证明，证据能力待定",
-                rule_ref="R-crime224-elm2",
-                citations=[Citation(material_id="T-02-001",
-                                    quoted_text="资金流向显示，其中七十九万五千元于收款后三日之内转入张某个人账户")])
-    f.citations = [c for c in (locator.locate(c.quoted_text, prefer_material=c.material_id)
-                               for c in f.citations) if c is not None]
+    f = Finding(
+        type="conflict",
+        severity="low",
+        statement="审计报告未附鉴定人资质证明，证据能力待定",
+        rule_ref="R-crime224-elm2",
+        citations=[
+            Citation(
+                material_id="T-02-001",
+                quoted_text="资金流向显示，其中七十九万五千元于收款后三日之内转入张某个人账户",
+            )
+        ],
+    )
+    f.citations = [
+        c
+        for c in (locator.locate(c.quoted_text, prefer_material=c.material_id) for c in f.citations)
+        if c is not None
+    ]
     _, _, events = _auditor(locator).review([f])
     ev = next(e for e in events if e.event_type == "finding_released")
     assert ev.payload["evidence_types"] == ["鉴定意见"]
@@ -93,7 +133,9 @@ def test_stage_completed_summarizes_review_basis():
     _, _, events = _auditor().review([])
     summary = next(e for e in events if e.event_type == "stage_completed")
     assert summary.payload["review_basis"]["evidence_types"] == [
-        "犯罪嫌疑人被告人供述和辩解", "鉴定意见"]
+        "犯罪嫌疑人被告人供述和辩解",
+        "鉴定意见",
+    ]
     assert summary.payload["review_basis"]["context_chars"] > 0
 
 
@@ -108,11 +150,14 @@ def test_pipeline_auditor_stage_exposes_review_basis():
     materials = load_materials("data/cases/A/materials.json")
     rules = load_rules("data/standards/element_rules.yaml")
     # 与 API 同源：Mock 复放真实首跑固化件（无固化件时 Mock 只会如实返回空）
-    fixture = {"builder": json.loads(
-        Path("data/cases/A/mock_reply.json").read_text(encoding="utf-8"))}
-    events = [e for e in review_iter(materials, rules, "crime224", "A",
-                                     fixture=fixture, mock=True)
-              if getattr(e, "event_type", None)]
+    fixture = {
+        "builder": json.loads(Path("data/cases/A/mock_reply.json").read_text(encoding="utf-8"))
+    }
+    events = [
+        e
+        for e in review_iter(materials, rules, "crime224", "A", fixture=fixture, mock=True)
+        if getattr(e, "event_type", None)
+    ]
 
     auditor_events = [e for e in events if e.stage == "auditor"]
     assert auditor_events, "流水线必须产生审核阶段事件"
@@ -124,7 +169,8 @@ def test_pipeline_auditor_stage_exposes_review_basis():
     assert basis["evidence_types"], "案例A 卷宗涉及多种法定证据类型，依据不得为空"
 
     # 每条结论事件也应带 review_points（gap 类无引用材料，允许为空 dict）
-    finding_events = [e for e in auditor_events
-                      if e.event_type in ("finding_released", "finding_intercepted")]
+    finding_events = [
+        e for e in auditor_events if e.event_type in ("finding_released", "finding_intercepted")
+    ]
     assert finding_events
     assert any(e.payload.get("review_points") for e in finding_events)

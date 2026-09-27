@@ -3,12 +3,13 @@
 红线与口径：
 - text **不清洗不改写**（溯源对象）——怪字符/首尾空白/换行原样保留；只跳过纯空白段（空白不是材料）
 - seq 只对非空白段从 1 计数（空白段不占号）
-- material_id = {case_id}-{doc_seq}-{para_seq}，**不定长不补零**（D18 裁决）
+- material_id：正式案例三段；BLIND 会话增加唯一 session_id 段；数字段**不定长不补零**（D18 裁决）
 - source_file 记规范路径 data/cases/{case_id}/{文件名}（与被解析文件的实际位置解耦）
 - meta 为检索加权槽位（金额/日期/问答角色），**不作为结论依据**（契约 §1）
 - 局限（v1，段落式文书够用）：只读正文段落，不读表格/页眉页脚——表格型审计报告
   转换留待 P1 按需扩展（五册模板均为段落式）
 """
+
 from __future__ import annotations
 
 import re
@@ -61,14 +62,28 @@ def _extract_meta(text: str, doc_type: str) -> dict | None:
     return meta or None
 
 
-def parse_docx(path: str | Path, case_id: str, doc_seq: int,
-               doc_type: str | None = None) -> list[Material]:
+def parse_docx(
+    path: str | Path,
+    case_id: str,
+    doc_seq: int,
+    doc_type: str | None = None,
+    *,
+    session_id: str | None = None,
+) -> list[Material]:
     """单个 docx → 段落级 Material 列表（已过契约校验，非法即拒收）。"""
     path = Path(path)
+    if case_id == "BLIND" and (
+        not session_id or not re.fullmatch(r"[A-Za-z0-9]{6,32}", session_id)
+    ):
+        raise ValueError("BLIND 卷宗解析必须提供 6–32 位字母数字 session_id")
     if doc_type is None:
         doc_type = guess_doc_type(path.name)
     title = path.stem
-    source_file = f"data/cases/{case_id}/{path.name}"
+    if case_id == "BLIND":
+        source_file = f"data/cases/BLIND/sessions/{session_id}/{path.name}"
+    else:
+        source_file = f"data/cases/{case_id}/{path.name}"
+    id_prefix = f"BLIND-{session_id}-" if case_id == "BLIND" else f"{case_id}-"
 
     document = Document(str(path))
     materials: list[Material] = []
@@ -78,17 +93,19 @@ def parse_docx(path: str | Path, case_id: str, doc_seq: int,
         if not text.strip():
             continue  # 纯空白段跳过（不占 seq）
         para_seq += 1
-        materials.append(Material(
-            material_id=f"{case_id}-{doc_seq}-{para_seq}",
-            case_id=case_id,
-            doc_type=doc_type,  # type: ignore[arg-type]
-            title=title,
-            source_file=source_file,
-            page=0,  # docx 记 0（契约 §1）
-            seq=para_seq,
-            text=text,
-            meta=_extract_meta(text, doc_type),
-        ))
+        materials.append(
+            Material(
+                material_id=f"{id_prefix}{doc_seq}-{para_seq}",
+                case_id=case_id,
+                doc_type=doc_type,  # type: ignore[arg-type]
+                title=title,
+                source_file=source_file,
+                page=0,  # docx 记 0（契约 §1）
+                seq=para_seq,
+                text=text,
+                meta=_extract_meta(text, doc_type),
+            )
+        )
     return materials
 
 
@@ -105,7 +122,9 @@ def ingest_dir(dir_path: str | Path, case_id: str) -> list[Material]:
 def materials_to_json(materials: list[Material]) -> str:
     """落盘格式（与 data/cases/*/materials.json 同构）。"""
     import json
+
     return json.dumps(
         [m.model_dump(mode="json") for m in materials],
-        ensure_ascii=False, indent=1,
+        ensure_ascii=False,
+        indent=1,
     )
