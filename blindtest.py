@@ -81,9 +81,10 @@ def ingest_dossier(dossier: Path, crime_id: str, batch: str) -> tuple[list[dict]
     return [m.model_dump(mode="json") for m in materials], previews, meta
 
 
-def run_pipeline(materials: list[dict], crime_id: str, mock: bool):
-    """跑完整流水线，收集事件与收尾产物。"""
-    rules = load_rules(_rules_path())
+def run_pipeline(materials: list[dict], crime_id: str, mock: bool, rules: dict | None = None):
+    """跑完整流水线，收集事件与收尾产物。rules 未传则按标准表路径加载。"""
+    if rules is None:
+        rules = load_rules(_rules_path())
     events, outcome = [], None
     t0 = time.time()
     for item in review_iter(materials, rules, crime_id, CASE_ID, mock=mock):
@@ -98,11 +99,27 @@ def _stage_events(events: list[PipelineEvent], stage: str) -> list[PipelineEvent
     return [e for e in events if e.stage == stage]
 
 
+_CN_NUM = {1: "一", 2: "二", 3: "三", 4: "四", 5: "五", 6: "六", 7: "七", 8: "八", 9: "九"}
+_VERDICT_MARK = {"covered": "🟢 已覆盖", "partial": "🟡 部分覆盖", "missing": "🔴 未覆盖",
+                 "not_applicable": "⚪ 无需考察", "disputed": "🔵 存在争议"}
+
+
+def _element_labels(rules: dict, crime_id: str) -> dict[str, str]:
+    """要件号 → 「要件号（要件说明）」，让非技术人员也读得懂闭合度表。"""
+    out: dict[str, str] = {}
+    for e in rules.get(crime_id, {}).get("elements", []):
+        eid, desc = e.get("element_id", ""), (e.get("desc") or "").strip()
+        out[eid] = f"{eid}（{desc[:18]}…）" if len(desc) > 18 else (f"{eid}（{desc}）" if desc else eid)
+    return out
+
+
 def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
-                  elapsed: float, mock: bool) -> str:
+                  elapsed: float, mock: bool, rules: dict | None = None) -> str:
     """生成盲测报告（Markdown）。数字全部来自本轮实跑，不做修饰。"""
     findings = outcome.findings
     record = outcome.record
+    crime_id = meta.get("crime_id", "")
+    elm_label = _element_labels(rules or {}, crime_id)
     by_type: dict[str, list] = {"gap": [], "conflict": [], "procedure": []}
     for f in findings:
         by_type.setdefault(f.type, []).append(f)
@@ -121,7 +138,7 @@ def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
         "",
         f"- 生成时间：{datetime.now():%Y-%m-%d %H:%M:%S}",
         f"- 盲测命名空间：`data/cases/{CASE_ID}/`（与正式案例 A/B/C 数据空间隔离，D24）",
-        f"- 罪名规则表：`{meta['crime_id']}`",
+        f"- 罪名规则表：`{crime_id}`",
         f"- 卷宗来源：{meta.get('source_dir', '—')}（{len(previews)} 份文书 / {sum(p['segments'] for p in previews)} 段材料）",
         f"- 运行模式：{'Mock 复放（无模型调用）' if mock else '真实大模型'} ｜ 耗时 {elapsed:.0f}s",
         "",
@@ -138,7 +155,24 @@ def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
 
     lines += [
         "",
-        "## 二、结论总览",
+        "## 二、要件覆盖看板",
+        "",
+        "本案犯罪构成要件的证据覆盖情况（🔴 缺失 / 🟡 部分 / 🟢 已覆盖 / ⚪ 无需考察 / 🔵 存在争议）：",
+        "",
+        "| 要件 | 覆盖 | 说明 |",
+        "|---|---|---|",
+    ]
+    for cv in outcome.coverage:
+        eid = cv.get("element_id", "")
+        note = (cv.get("note") or "").replace("\n", " ")
+        lines.append(f"| {elm_label.get(eid, eid)} | {_VERDICT_MARK.get(cv.get('verdict', ''), cv.get('verdict', ''))} "
+                     f"| {note[:70]}{'…' if len(note) > 70 else ''} |")
+    if not outcome.coverage:
+        lines.append("| （本轮未产出覆盖判定） | — | — |")
+
+    lines += [
+        "",
+        "## 三、结论总览",
         "",
         f"放行 {len(findings)} 条 ｜ 拦截 {record.intercepted} 条（幻觉护栏）｜ "
         f"引注溯源 {verified}/{total_cites}",
@@ -155,20 +189,26 @@ def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
         lines += [f"分类审查依据（八大法定证据）：{types}（{review_basis.get('context_chars', 0)} 字符已随行复核）", ""]
 
     if closure:
+        partial = [b.replace("(partial)", "") for b in closure.get("broken_elements") or []
+                   if b.endswith("(partial)")]
+        missing = [b.replace("(missing)", "") for b in closure.get("broken_elements") or []
+                   if b.endswith("(missing)")]
         lines += [
-            "## 三、证据链闭合度",
+            "## 四、证据链闭合度",
             "",
             f"- 闭合度评分：**{closure.get('closure_score')}**（{closure.get('closure_level')}）",
             f"- 参与要件：{closure.get('total_elements')} 个",
-            f"- 断裂要件：{'、'.join(closure.get('broken_elements') or []) or '无'}",
+            f"- 部分闭合要件：{'、'.join(elm_label.get(e, e) for e in partial) or '无'}",
+            f"- 完全缺失要件：{'、'.join(elm_label.get(e, e) for e in missing) or '无'}",
             f"- 正向印证对：{len(corr)} 组"
-            f"（强跨类 {sum(1 for p in corr if p.get('strength') == 'strong')} 组）",
+            f"（强跨类 {sum(1 for p in corr if p.get('strength') == 'strong')} 组，"
+            "跨类=客观证据×言词证据，证明力高于同类互证）",
             "",
         ]
 
     titles = {"gap": "要件证据缺口", "conflict": "材料间事实冲突", "procedure": "取证程序瑕疵"}
-    for idx, ftype in enumerate(("gap", "conflict", "procedure"), start=4):
-        lines += [f"## {idx}、{titles[ftype]}（{len(by_type[ftype])} 条）", ""]
+    for idx, ftype in enumerate(("gap", "conflict", "procedure"), start=5):
+        lines += [f"## {_CN_NUM.get(idx, idx)}、{titles[ftype]}（{len(by_type[ftype])} 条）", ""]
         if not by_type[ftype]:
             lines += ["（本轮未检出）", ""]
             continue
@@ -182,24 +222,24 @@ def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
             lines += [""]
 
     if corr:
-        lines += ["## 7、正向印证关系（证据间相互支撑）", "",
+        lines += ["## 七、正向印证关系（证据间相互支撑）", "",
                   "| 要件 | 材料 A | 材料 B | 强度 | 共享实体 |", "|---|---|---|---|---|"]
         for p in corr[:30]:
             ents = "、".join(p.get("shared_entities", [])[:3])
-            lines += [f"| {p.get('element_id')} | {p.get('material_a')} | "
+            lines += [f"| {elm_label.get(p.get('element_id'), p.get('element_id'))} | {p.get('material_a')} | "
                       f"{p.get('material_b')} | {p.get('strength')} | {ents} |"]
         lines += [""]
 
     lines += [
-        "## 8、审计与可复核性",
+        "## 八、审计与可复核性",
         "",
         f"- 结论集 SHA-256：`{record.conclusions_sha256}`",
         f"- 模型路由：{record.models}",
         f"- 提示词版本：{record.prompt_versions}",
         f"- 检索日志：{len(outcome.search_logs)} 条（逐要件真实 BM25 检索落账）",
         "",
-        "> 事件流全量留档于同目录 `blindtest_run_<批次>.json`，"
-        "可逐事件复演五阶段（builder → auditor → reconciler → adjudicator → corroboration/judgment）。",
+        "> 事件流全量留档于同目录 `blindtest_run_<批次>.json`，可逐事件复演各阶段"
+        "（builder → auditor → reconciler → adjudicator → corroboration → jev）。",
         "",
     ]
     return "\n".join(lines)
@@ -223,7 +263,8 @@ def main() -> int:
     print(f"      {len(previews)} 份文书 / {len(materials)} 段材料 → data/cases/{CASE_ID}/materials.json")
 
     print(f"[2/4] 跑完整案审流水线（{'Mock' if args.mock else '真实模型'}）…")
-    outcome, events, elapsed = run_pipeline(materials, args.crime_id, args.mock)
+    rules = load_rules(_rules_path())
+    outcome, events, elapsed = run_pipeline(materials, args.crime_id, args.mock, rules=rules)
     stages = sorted({e.stage for e in events})
     print(f"      {len(events)} 个事件，覆盖阶段：{', '.join(stages)}（{elapsed:.0f}s）")
 
@@ -241,7 +282,7 @@ def main() -> int:
     }, ensure_ascii=False, indent=1), encoding="utf-8")
 
     print("[4/4] 生成盲测报告…")
-    report = render_report(batch, meta, previews, outcome, events, elapsed, args.mock)
+    report = render_report(batch, meta, previews, outcome, events, elapsed, args.mock, rules=rules)
     report_path = _case_dir() / f"blindtest_report_{batch}.md"
     report_path.write_text(report, encoding="utf-8")
 
