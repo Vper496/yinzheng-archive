@@ -77,15 +77,40 @@
 
 该层是**复核参照**（回答"按什么标准审的"），不参与放行判定——放行仍由引用定位 + 检索日志对账决定。
 
-### 3. 动态卷宗槽（BLIND）与卷宗上传（D31，契约 §1.1 变更待批准）
+### 3. 匿名会话（动态案例）——`/sessions` 端点组（D34）
+
+需求口径是「动态案例（**匿名会话**）」：上传者无需登录、无需命名案例，上传即得一个
+**自己的**会话，各会话的卷宗与运行相互隔离。
+
+| 端点 | 说明 |
+|---|---|
+| `POST /sessions` | 匿名上传 docx（表单 `crime_id` / 可选 `label`）→ 返回 `{session_id, case_id:"BLIND", crime_id, label, materials, total}`；卷宗落 `data/cases/BLIND/sessions/<sid>/` |
+| `GET /sessions` | 会话列表（新→旧，只回元数据，**不回卷宗正文**——匿名会话互不可见内容） |
+| `GET /sessions/{sid}` | 会话详情：元数据 + 材料数 + 本会话 run_id 列表 |
+| `POST /sessions/{sid}/runs` | 在该会话起跑（卷宗取会话自己的材料）；返回 `{run_id, session_id, case_id:"BLIND", crime_id, mock}` |
+| `DELETE /sessions/{sid}` | 清空**该会话**（其它会话与正式案例不受影响） |
+
+**正式案例命名空间保持冻结**：`GET /cases` 仍只列 A/B/C，`POST /cases` 仍只认 A/B/C，
+且不提供任何删除正式案例的端点。动态上传一律走 `/sessions`。
+
+> 为什么不是"一个共享槽"：把动态卷宗都写进同一份 `data/cases/BLIND/materials.json` 时，
+> 两个上传者会互相覆盖（实证：甲上传 1 段材料，乙再上传后甲的材料消失、元数据只剩乙）。
+> 会话化后每个上传落自己的目录，互不覆盖。
+
+### 4. `GET /rules` 罪名清单（前端罪名下拉动态化）
+
+`GET /rules` → `{items:[{crime_id, crime_name, element_count}], total}`。
+加罪名只改 YAML，前端零改动（原来只有 `GET /rules/{crime_id}` 单查）。
+
+### 5. case_id 第四值 `BLIND`（契约 §1.1 规则 1 / §1.2）
+
+`Material.case_id` 取值扩为 `A`/`B`/`C` + `BLIND`（D24 决定，2026-09-27 实现）。
+正式案例三值语义不变；`BLIND` 仅用于盲测/匿名会话材料，落
+`data/cases/BLIND/sessions/<sid>/`。契约表、契约测试、实现三处已同步。
+
+### 6. 运行详情增补链闭合度与印证对
 
 | 端点 | 变化 |
 |---|---|
-| `POST /cases` | 新增表单字段 `crime_id`（默认 crime224，须存在于规则表）与 `batch`（批次名，进 `case_meta.json`）；**`case_id` 现接受 `BLIND`**（动态/盲测槽）；响应增 `crime_id` / `batch` / `dynamic` |
-| `GET /cases` | 每项增 `is_dynamic` / `batch` / `uploaded_at`（正式案例恒为 `is_dynamic: false`） |
-| `DELETE /cases/{case_id}` | **新增**，仅动态槽（BLIND）可清空——正式案例 A/B/C 返回 `400 bad_input`（数据红线） |
-| `GET /runs/{run_id}` | 响应增 `closure`（链闭合度）、`corroboration`（印证对列表） |
+| `GET /runs/{run_id}` | 响应增 `closure`（链闭合度）与 `corroboration`（正向印证对列表） |
 | `GET /runs/{run_id}/corroboration` | **新增**，`{closure, items}`——正向印证关系图数据源 |
-
-`case_id` 冻结集变更（契约 §1.1 规则 1：`A`/`B`/`C` → `A`/`B`/`C`/`BLIND`）**属契约修改，须刘政批准**；
-未经批准前，动态卷宗一律只落 `BLIND` 槽，正式案例三值语义不变。

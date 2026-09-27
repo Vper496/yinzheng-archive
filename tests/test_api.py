@@ -182,75 +182,106 @@ def test_upload_case_docx(tmp_path, monkeypatch):
         assert mats["items"][0]["source_file"] == "data/cases/A/01_受案登记表.docx"
 
 
-# ---- D24 动态卷宗槽（BLIND）：盲测/评委自带卷宗随时上传即跑 --------------------
+# ---- 匿名会话（动态案例）：上传即得独立会话，互不覆盖 ------------------------
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
-def _upload_blind(c, tmp_path, batch: str = "blind-2026-10"):
-    src = ROOT / "data" / "cases" / "A" / "docx" / "01_受案登记表.docx"
-    with open(src, "rb") as fh:
-        return c.post("/api/v1/cases",
-                      data={"case_id": "BLIND", "crime_id": "crime266", "batch": batch},
-                      files={"files": ("01_受案登记表.docx", fh, DOCX_MIME)})
+def _docx(name: str) -> bytes:
+    return (ROOT / "data" / "cases" / "A" / "docx" / name).read_bytes()
 
 
-def test_dynamic_blind_slot_upload_list_run_reset(tmp_path, monkeypatch):
-    """盲测卷宗上传 → 列表可见（隔离于 A/B/C）→ 可跑 → 可清空复位。"""
+def _new_session(c, files: list[tuple[str, bytes]], label: str = "",
+                 crime_id: str = "crime224"):
+    return c.post("/api/v1/sessions",
+                  data={"crime_id": crime_id, "label": label},
+                  files=[("files", (n, b, DOCX_MIME)) for n, b in files])
+
+
+def test_anonymous_sessions_are_isolated(tmp_path, monkeypatch):
+    """两个上传者各得一个会话：材料互不覆盖、各跑各的、可各自清空。
+
+    这条正是"共享槽"退了的地方——此前甲上传 1 段、乙再上传，甲的材料会被整份覆盖。
+    """
     monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
     monkeypatch.setenv("YINZHENG_RULES", str(ROOT / "data/standards/element_rules.yaml"))
-    # 放一份正式案例进去，验证动态槽与正式案例共存且互不影响
-    a_dir = tmp_path / "cases" / "A"
-    a_dir.mkdir(parents=True)
-    (a_dir / "materials.json").write_text(
-        (ROOT / "data/cases/A/materials.json").read_text(encoding="utf-8"), encoding="utf-8")
 
     with _client() as c:
-        r = _upload_blind(c, tmp_path)
-        assert r.status_code == 200, r.text
-        body = r.json()
-        assert body["case_id"] == "BLIND" and body["dynamic"] is True
-        assert body["batch"] == "blind-2026-10" and body["crime_id"] == "crime266"
-        assert body["materials"][0]["material_id"].startswith("BLIND-")
-        # 元数据落盘：批次与犯罪类型（动态卷宗没有 ground_truth.json）
-        meta = json.loads((tmp_path / "cases" / "BLIND" / "case_meta.json").read_text(encoding="utf-8"))
-        assert meta["batch"] == "blind-2026-10" and meta["crime_id"] == "crime266"
+        # 甲：一份文书；乙：另一份 —— 匿名，不需要知道任何案例名
+        a = _new_session(c, [("01_受案登记表.docx", _docx("01_受案登记表.docx"))], label="评委甲")
+        b = _new_session(c, [("02_讯问笔录1.docx", _docx("02_讯问笔录1.docx"))], label="评委乙")
+        assert a.status_code == 200 and b.status_code == 200
+        sa, sb = a.json()["session_id"], b.json()["session_id"]
+        assert sa != sb
+        assert a.json()["case_id"] == "BLIND" and a.json()["total"] == 1
+        assert b.json()["total"] == 3
 
-        items = {x["case_id"]: x for x in c.get("/api/v1/cases").json()["items"]}
-        assert "BLIND" in items and items["BLIND"]["is_dynamic"] is True
-        assert items["BLIND"]["crime_id"] == "crime266"   # 元数据优先于 ground_truth
-        assert items["A"]["is_dynamic"] is False          # 正式案例不受影响
+        # 甲的材料仍在（不再被乙覆盖）
+        da = c.get(f"/api/v1/sessions/{sa}").json()
+        db = c.get(f"/api/v1/sessions/{sb}").json()
+        assert da["material_count"] == 1 and db["material_count"] == 3
+        assert da["session"]["label"] == "评委甲" and da["session"]["anonymous"] is True
+        # 材料落在会话自己的目录，source_file 指向真实位置
+        mats_a = c.get(f"/api/v1/sessions/{sa}").json()
+        body_a = json.loads((tmp_path / "cases" / "BLIND" / "sessions" / sa /
+                             "materials.json").read_text(encoding="utf-8"))
+        assert body_a[0]["source_file"] == f"data/cases/BLIND/sessions/{sa}/01_受案登记表.docx"
+        assert body_a[0]["case_id"] == "BLIND" and mats_a["material_count"] == 1
 
-        run = c.post("/api/v1/cases/BLIND/runs",
-                     json={"crime_id": "crime266", "mock": True})
-        assert run.status_code == 200, run.text
-        run_id = run.json()["run_id"]
-        sse = c.get(f"/api/v1/runs/{run_id}/events").text
-        assert "event: done" in sse                        # 动态卷宗同样能跑完整流水线
+        # 列表按时间倒序见到两个会话；会话不泄漏进正式案例命名空间
+        sessions = c.get("/api/v1/sessions").json()
+        assert {x["session_id"] for x in sessions["items"]} == {sa, sb}
+        case_ids = {x["case_id"] for x in c.get("/api/v1/cases").json()["items"]}
+        assert "BLIND" not in case_ids and not (case_ids & {sa, sb})
 
-        assert c.delete("/api/v1/cases/BLIND").json()["removed_files"] >= 2
-        assert not (tmp_path / "cases" / "BLIND" / "materials.json").exists()
-        assert "BLIND" not in {x["case_id"] for x in c.get("/api/v1/cases").json()["items"]}
+        # 会话跑自己的卷宗（Mock 如实空也走完整链路）
+        run = c.post(f"/api/v1/sessions/{sa}/runs", json={"mock": True})
+        assert run.status_code == 200
+        rid = run.json()["run_id"]
+        assert run.json()["session_id"] == sa and run.json()["case_id"] == "BLIND"
+        sse = c.get(f"/api/v1/runs/{rid}/events").text
+        assert "event: done" in sse
+        assert rid in c.get(f"/api/v1/sessions/{sa}").json()["run_ids"]
+        assert c.get(f"/api/v1/sessions/{sb}").json()["run_ids"] == []   # 乙不受影响
+
+        # 只清空甲：乙与正式案例都在
+        assert c.delete(f"/api/v1/sessions/{sa}").json()["removed_files"] >= 2
+        assert c.get(f"/api/v1/sessions/{sa}").status_code == 404
+        assert c.get(f"/api/v1/sessions/{sb}").json()["material_count"] == 3
 
 
-def test_builtin_cases_are_not_deletable(tmp_path, monkeypatch):
-    """清空端点只管动态槽——正式案例 A/B/C 拒删（数据红线）。"""
-    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
-    with _client() as c:
-        r = c.delete("/api/v1/cases/A")
-        assert r.status_code == 400 and r.json()["code"] == "bad_input"
-
-
-def test_upload_rejects_unknown_case_and_crime(tmp_path, monkeypatch):
+def test_session_rejects_bad_sid_and_crime(tmp_path, monkeypatch):
     monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
     monkeypatch.setenv("YINZHENG_RULES", str(ROOT / "data/standards/element_rules.yaml"))
+    with _client() as c:
+        assert c.get("/api/v1/sessions/../etc").status_code in (400, 404)
+        assert c.get("/api/v1/sessions/deadbeef").status_code == 404
+        assert c.delete("/api/v1/sessions/deadbeef").status_code == 404
+        assert c.get("/api/v1/sessions/nope").status_code == 400   # 过短/非法 ID 直接拒
+        bad = _new_session(c, [("01_受案登记表.docx", _docx("01_受案登记表.docx"))],
+                           crime_id="crime999")
+        assert bad.status_code == 400 and bad.json()["code"] == "bad_input"
+
+
+def test_case_namespace_stays_frozen_to_three(tmp_path, monkeypatch):
+    """动态上传不再占用正式案例命名空间：/cases 仍只认 A/B/C，且没有删除端点。"""
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
     src = ROOT / "data" / "cases" / "A" / "docx" / "01_受案登记表.docx"
     with _client() as c, open(src, "rb") as fh:
-        bad_case = c.post("/api/v1/cases", data={"case_id": "X"},
-                          files={"files": ("a.docx", fh, DOCX_MIME)})
-    assert bad_case.status_code == 400 and bad_case.json()["code"] == "bad_input"
-    with _client() as c, open(src, "rb") as fh:
-        bad_crime = c.post("/api/v1/cases",
-                           data={"case_id": "BLIND", "crime_id": "crime999"},
-                           files={"files": ("a.docx", fh, DOCX_MIME)})
-    assert bad_crime.status_code == 400
+        r = c.post("/api/v1/cases", data={"case_id": "BLIND"},
+                   files={"files": ("a.docx", fh, DOCX_MIME)})
+    assert r.status_code == 400 and r.json()["code"] == "bad_input"
+    with _client() as c:
+        assert c.delete("/api/v1/cases/A").status_code == 405   # 端点不存在，永久拒删
+
+
+def test_rules_list_endpoint_for_frontend(tmp_path, monkeypatch):
+    """罪名清单端点（前端罪名下拉动态化）：加罪名只改 YAML，前端零改动。"""
+    monkeypatch.setenv("YINZHENG_RULES", str(ROOT / "data/standards/element_rules.yaml"))
+    with _client() as c:
+        body = c.get("/api/v1/rules").json()
+        ids = {x["crime_id"] for x in body["items"]}
+        assert {"crime224", "crime266", "crime176"} <= ids
+        assert body["total"] == len(body["items"]) >= 9
+        one = next(x for x in body["items"] if x["crime_id"] == "crime224")
+        assert one["crime_name"] == "合同诈骗罪" and one["element_count"] >= 4

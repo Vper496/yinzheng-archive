@@ -30,7 +30,7 @@ from app.orchestrator import load_rules, review_iter  # noqa: E402
 from app.schemas import PipelineEvent             # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
-CASE_ID = "BLIND"
+CASE_ID = "BLIND"          # Material.case_id（D24 盲测命名空间）
 
 
 def _data_dir() -> Path:
@@ -40,8 +40,12 @@ def _data_dir() -> Path:
     return path if path.is_absolute() else ROOT / path
 
 
-def _case_dir() -> Path:
-    return _data_dir() / "cases" / CASE_ID
+def _session_dir(sid: str) -> Path:
+    """一次盲测 = 一个会话目录（与 API 的 /sessions 同一布局，互不覆盖）。
+
+    data/cases/BLIND/sessions/<sid>/ —— 两个批次同时跑不会互相挤掉。
+    """
+    return _data_dir() / "cases" / CASE_ID / "sessions" / _slug(sid)
 
 
 def _rules_path() -> Path:
@@ -51,32 +55,40 @@ def _rules_path() -> Path:
 
 
 def _slug(text: str) -> str:
-    """批次名 → 文件名安全串（报告文件名携带批次）。"""
+    """会话/批次名 → 目录与文件名安全串。"""
     cleaned = re.sub(r"[^\w\u4e00-\u9fa5-]+", "-", text.strip()).strip("-")
     return cleaned or f"batch-{datetime.now():%Y%m%d%H%M}"
 
 
 def ingest_dossier(dossier: Path, crime_id: str, batch: str) -> tuple[list[dict], list[dict], dict]:
-    """解析卷宗目录下全部 docx（按文件名排序定 doc_seq），落 BLIND 命名空间。"""
+    """解析卷宗目录下全部 docx（按文件名排序定 doc_seq），落该批次的会话目录。"""
     docs = sorted(p for p in dossier.glob("*.docx") if not p.name.startswith("~$"))
     if not docs:
         raise SystemExit(f"卷宗目录内未找到 docx：{dossier}")
-    case_dir = _case_dir()
-    case_dir.mkdir(parents=True, exist_ok=True)
+    sid = _slug(batch)
+    session_dir = _session_dir(sid)
+    session_dir.mkdir(parents=True, exist_ok=True)
     materials, previews = [], []
     for doc_seq, src in enumerate(docs, 1):
-        mats = parse_docx(str(src), CASE_ID, doc_seq)
-        materials.extend(mats)
+        target = session_dir / src.name
+        target.write_bytes(src.read_bytes())      # 卷宗原件留档进会话目录
+        mats = parse_docx(str(target), CASE_ID, doc_seq)
+        for m in mats:
+            # source_file 指向会话目录内的真实位置（契约 §1.1 规则 4 要求
+            # data/cases/{case_id}/ 前缀，此处比裸 BLIND/ 更精确）
+            fixed = m.model_dump(mode="json")
+            fixed["source_file"] = f"data/cases/{CASE_ID}/sessions/{sid}/{target.name}"
+            materials.append(type(m)(**fixed))
         previews.append({"file": src.name, "doc_type": mats[0].doc_type if mats else None,
                          "segments": len(mats)})
-    (case_dir / "materials.json").write_text(
+    (session_dir / "materials.json").write_text(
         json.dumps([m.model_dump(mode="json") for m in materials],
                    ensure_ascii=False, indent=2), encoding="utf-8")
-    meta = {"case_id": CASE_ID, "crime_id": crime_id, "batch": batch,
-            "uploaded_at": datetime.now().isoformat(timespec="seconds"),
-            "source_dir": str(dossier), "source_files": [p.name for p in docs],
-            "dynamic": True}
-    (case_dir / "case_meta.json").write_text(
+    meta = {"session_id": sid, "case_id": CASE_ID, "crime_id": crime_id,
+            "label": batch, "anonymous": True,
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+            "source_dir": str(dossier), "source_files": [p.name for p in docs]}
+    (session_dir / "case_meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     return [m.model_dump(mode="json") for m in materials], previews, meta
 
@@ -137,7 +149,8 @@ def render_report(batch: str, meta: dict, previews: list, outcome, events: list,
         f"# 印证 · 盲测报告（批次：{batch}）",
         "",
         f"- 生成时间：{datetime.now():%Y-%m-%d %H:%M:%S}",
-        f"- 盲测命名空间：`data/cases/{CASE_ID}/`（与正式案例 A/B/C 数据空间隔离，D24）",
+        f"- 匿名会话：`{meta.get('session_id', '—')}`（落 `data/cases/{CASE_ID}/sessions/`，"
+        "与正式案例 A/B/C 数据空间隔离，D24）",
         f"- 罪名规则表：`{crime_id}`",
         f"- 卷宗来源：{meta.get('source_dir', '—')}（{len(previews)} 份文书 / {sum(p['segments'] for p in previews)} 段材料）",
         f"- 运行模式：{'Mock 复放（无模型调用）' if mock else '真实大模型'} ｜ 耗时 {elapsed:.0f}s",
@@ -260,7 +273,9 @@ def main() -> int:
 
     print(f"[1/4] 解析卷宗：{dossier}")
     materials, previews, meta = ingest_dossier(dossier, args.crime_id, batch)
-    print(f"      {len(previews)} 份文书 / {len(materials)} 段材料 → data/cases/{CASE_ID}/materials.json")
+    sid = meta["session_id"]
+    print(f"      {len(previews)} 份文书 / {len(materials)} 段材料 "
+          f"→ 会话 {sid}（data/cases/{CASE_ID}/sessions/{sid}/）")
 
     print(f"[2/4] 跑完整案审流水线（{'Mock' if args.mock else '真实模型'}）…")
     rules = load_rules(_rules_path())
@@ -269,9 +284,9 @@ def main() -> int:
     print(f"      {len(events)} 个事件，覆盖阶段：{', '.join(stages)}（{elapsed:.0f}s）")
 
     print("[3/4] 落档原始运行结果…")
-    run_path = _case_dir() / f"blindtest_run_{batch}.json"
+    run_path = _session_dir(sid) / f"blindtest_run_{sid}.json"
     run_path.write_text(json.dumps({
-        "batch": batch, "meta": meta, "mock": args.mock,
+        "session_id": sid, "batch": batch, "meta": meta, "mock": args.mock,
         "elapsed_s": round(elapsed, 1),
         "findings": [f.model_dump(mode="json") for f in outcome.findings],
         "coverage": outcome.coverage,
@@ -283,7 +298,7 @@ def main() -> int:
 
     print("[4/4] 生成盲测报告…")
     report = render_report(batch, meta, previews, outcome, events, elapsed, args.mock, rules=rules)
-    report_path = _case_dir() / f"blindtest_report_{batch}.md"
+    report_path = _session_dir(sid) / f"blindtest_report_{sid}.md"
     report_path.write_text(report, encoding="utf-8")
 
     counts = {"gap": 0, "conflict": 0, "procedure": 0}
