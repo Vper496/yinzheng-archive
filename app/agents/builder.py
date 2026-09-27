@@ -130,9 +130,12 @@ _DOC_TYPE_TO_EVIDENCE = {
 
 
 def _evidence_review_brief(materials: list[dict]) -> str:
-    """按卷宗实际证据类型注入《八类法定证据审查细则》对应要点（D27 分类审查层）。
+    """按卷宗实际证据类型生成《八类法定证据审查细则》要点文本。
 
-    只在卷宗出现该类证据时注入，控 prompt 体积；每类给出 来源/程序/内容 审查点。
+    **保留但已不注入 Builder 提示词**（D29）：A/B 对照实测（tests/evals/ab_injection_test.py，
+    n=2×2 案例A）注入后检出率 80%→60%——细则文本稀释了 Builder 对卷宗本身的注意力。
+    细则层转 Auditor 侧（auditor._review_context + 每条结论 payload），本函数保留为
+    **该 A/B 实验的对照臂**（脚本靠 patch 它做开/关对照），不得再注入 build 提示词。
     """
     try:
         import yaml

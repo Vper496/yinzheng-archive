@@ -3,23 +3,55 @@
   {
    "finding_id": "F-A-01",
    "type": "gap",
-   "severity": "medium",
-   "statement": "在已检索范围内未发现犯罪嫌疑人魏某的户籍信息/身份证明材料（应有户籍证明或身份信息调取记录），无法从书证层面独立确认其刑事责任年龄与身份（检索日志 L-A-1790311427-1）。",
-   "rule_ref": "R-crime224-elm1",
+   "dimension": "relevance",
+   "severity": "high",
+   "statement": "在已检索范围内未发现签约时履约能力的证据，即合同标的与魏某实际资产、履约条件是否匹配的客观证据（检索日志L-A-1790510082-2）。规则表elm2检查项要求「签约时履约能力的证据（合同标的与实际资产是否匹配）」，卷宗仅有其2020年被列失信名单的自述（A-02-002），无资产证明或履约能力评估材料。依检例第91号民刑交叉审查要求，签约时有部分履约能力并积极履约的不得追诉，卷内反向亦需履约能力证据支撑。",
+   "rule_ref": "R-crime224-elm2",
    "evidence_refs": [],
    "citations": [],
    "search_log_ids": [
-    "L-A-1790311427-1"
+    "L-A-1790510082-2"
    ],
-   "remediation": "调取魏某户籍信息及身份证明材料入卷。",
+   "remediation": "调取魏某签约时的资产、负债、失信被执行信息及项目立项真实性材料，固定其签约时不具备履约能力且项目不存在的证据链。",
    "audit_hash": ""
   },
   {
    "finding_id": "F-A-02",
-   "type": "conflict",
+   "type": "gap",
+   "dimension": "relevance",
+   "severity": "high",
+   "statement": "在已检索范围内未发现价格认定结论书或载明被害人损失数额认定的司法审计意见（检索日志L-A-1790510082-4）。规则表elm4要求「损失认定」类证据（价格认定结论书/司法审计·被害人损失数额）。卷内A-07-001、A-07-002仅审计收款及资金去向，未对被害人损失数额（应扣除可能归还部分）作出认定，损失数额是否达到立案追诉标准（2万元以上）缺乏直接认定文书。",
+   "rule_ref": "R-crime224-elm4",
+   "evidence_refs": [],
+   "citations": [],
+   "search_log_ids": [
+    "L-A-1790510082-4"
+   ],
+   "remediation": "补充出具以被害人实际损失数额为对象的司法审计意见或价格认定结论书，明确犯罪数额认定（实际骗取数额扣除案发前已归还数额）。",
+   "audit_hash": ""
+  },
+  {
+   "finding_id": "F-A-03",
+   "type": "gap",
+   "dimension": "relevance",
    "severity": "medium",
-   "statement": "资金勾稽存在差额：银行流水显示2024年1月26日至2月8日对外转出合计184000.00元、另于2月5日柜面取现20000.00元，流出合计204000.00元；而司法审计报告认定\"可明确追踪去向的金额为184000.00元\"，20000元取现款项去向在卷内无差异说明，且供述称\"基本上都拿去还债了\"但\"记不清具体还了谁的债\"，大额资金去向与审计覆盖不一致。",
-   "rule_ref": "R-crime224-elm2",
+   "statement": "在已检索范围内未发现犯罪嫌疑人魏某的户籍信息/身份证明材料（检索日志L-A-1790510082-1）。规则表elm1要求「身份证明」类证据（户籍信息/单位工商登记、实际控制人证明），卷宗清单中仅有报案记录（A-01-001）、讯问笔录（A-02系列）、询问笔录（A-04系列）、合同、银行流水、审计报告、提取笔录，均无户籍证明或单位工商登记类文书，身份要素仅有A-02-002中被告人自述，属应报缺证据类型。",
+   "rule_ref": "R-crime224-elm1",
+   "evidence_refs": [],
+   "citations": [],
+   "search_log_ids": [
+    "L-A-1790510082-1"
+   ],
+   "remediation": "调取魏某户籍证明及某建设集团工商登记、员工名册，核实其与集团无劳动/授权关系，补强身份及冒名主体证据。",
+   "audit_hash": ""
+  },
+  {
+   "finding_id": "F-A-04",
+   "type": "conflict",
+   "dimension": "authenticity",
+   "severity": "medium",
+   "statement": "金额勾稽存在无说明差额：A-06-002银行流水显示2024年1月26日至2月8日对外转出合计184000.00元，另于2月5日柜面取现20000.00元，合计流出204000.00元；而A-07-001审计仅认定「可明确追踪去向的金额为184000.00元」，A-07-002仅笼统表述「另有账户历史留存及零星支出」，对20000元取现的去向无明确勾稽说明，与供述「钱进来没多久就转走了」亦无法完全对应，形成审计覆盖与流水记录不一致。",
+   "rule_ref": "R-crime224-elm3",
    "evidence_refs": [],
    "citations": [
     {
@@ -39,90 +71,32 @@
     },
     {
      "state": "verified",
-     "material_id": "A-07-001",
-     "quoted_text": "审计意见：经对魏某名下银行账户专项审计，2024年1月20日至25日共收到董某、周某、吴某、郑某、王某五人款项合计人民币250500.00元（与协议约定各5万元存在500元零头差异，系部分被害人按约定上下浮动缴纳）。其中可明确追踪去向的金额为184000.00元，均转至魏某个人债权人及亲属账户，未发现用于任何工程履约的支出记录。",
+     "material_id": "A-07-002",
+     "quoted_text": "其余款项去向：审计区间内可追踪流出金额184000.00元，另有账户历史留存及零星支出，未发现大额工程 related 支出。审计基准日为2024年3月10日。本报告仅对送审账户区间流水发表意见。",
      "locator": {
       "path": "exact",
       "page": 0,
       "span": [
-       97,
-       150
+       6,
+       56
       ],
       "score": 1.0,
-      "seq": 1
-     }
-    },
-    {
-     "state": "verified",
-     "material_id": "A-03-001",
-     "quoted_text": "问：收到的25万元保证金你用在了什么地方？答：基本上都拿去还债了。我欠别人的债务到期了要还，还有点用于个人开销。问：具体还了谁的债、还了多少，你有账吗？答：年代太久记不清了，都是现金和转账混着的，反正钱进来没多久就转走了。",
-     "locator": {
-      "path": "exact",
-      "page": 0,
-      "span": [
-       67,
-       97
-      ],
-      "score": 1.0,
-      "seq": 1
+      "seq": 2
      }
     }
    ],
    "search_log_ids": [
-    "L-A-1790311427-2"
+    "L-A-1790510082-3"
    ],
-   "remediation": "进一步核查2月5日20000元取现的去向，补充询问魏某及调取取现后续资金流向。",
-   "audit_hash": ""
-  },
-  {
-   "finding_id": "F-A-03",
-   "type": "gap",
-   "severity": "medium",
-   "statement": "在已检索范围内未发现司法审计机构资质证明及审计人员执业资格材料（检索日志 L-A-1790311427-3），卷内A-07-001、A-07-002未附机构及人员资质文件，无法确认审计程序合法性。",
-   "rule_ref": "R-crime224-elm4",
-   "evidence_refs": [],
-   "citations": [],
-   "search_log_ids": [
-    "L-A-1790311427-3"
-   ],
-   "remediation": "补充司法审计机构资质证书及审计人员执业证明。",
-   "audit_hash": ""
-  },
-  {
-   "finding_id": "F-A-04",
-   "type": "procedure",
-   "severity": "medium",
-   "statement": "讯问笔录未显示侦查人员二人签名信息：卷内三份讯问笔录（A-02-001至A-02-003、A-03-001至A-03-002）正文仅有问答内容，未见侦查人员签名记载，需核对笔录原件尾部签名栏。卷宗原文未见签名：\"问：我们是某某市公安局某某分局侦查人员（出示工作证件），现依法就你涉嫌合同诈骗一案对你进行讯问。\"",
-   "rule_ref": "R-crime224-elm1",
-   "evidence_refs": [],
-   "citations": [
-    {
-     "state": "verified",
-     "material_id": "A-02-001",
-     "quoted_text": "问：我们是某某市公安局某某分局侦查人员（出示工作证件），现依法就你涉嫌合同诈骗一案对你进行讯问。你有如实回答的义务，也有辩解的权利，你对我们的执法有何异议？答：没有异议。",
-     "locator": {
-      "path": "exact",
-      "page": 0,
-      "span": [
-       0,
-       75
-      ],
-      "score": 1.0,
-      "seq": 1
-     }
-    }
-   ],
-   "search_log_ids": [
-    "L-A-1790311427-4"
-   ],
-   "remediation": "核对讯问笔录原件侦查人员签名栏，确认两名侦查人员签名并补齐入卷。",
+   "remediation": "要求审计机构对20000元取现去向补充说明或补充审计；侦查中追问魏某该笔取现用途，并将资金去向按用途性质区分（经营性支出≠挥霍/还个人债，刑事审判参考第1622号）。",
    "audit_hash": ""
   },
   {
    "finding_id": "F-A-05",
    "type": "procedure",
+   "dimension": "legality",
    "severity": "medium",
-   "statement": "书证复制件提取程序不完备：提取笔录载明提取的是协议及授权委托书\"复印件\"，但仅\"提取人已在提取清单上签名\"，未见原件持有人（魏某或场所使用人）签章确认，不符合书证复制件须附提取说明和原件持有人签章的要求。",
+   "statement": "程序核对第2项：A-08-001提取笔录显示提取的《劳务承包协议》复印件、授权委托书复印件，提取人已在提取清单上签名，但未见原件持有人签章或对复制件与原件核对的提取说明记载。依据公安部令159号第230条、刑诉法第142条，书证复制件应附提取说明并经原件持有人签章确认；收集程序不合法定规范的，依刑诉法第56条第1款后段应当补正或作出合理解释，不能补正或解释的应当排除。",
    "rule_ref": "R-crime224-elm3",
    "evidence_refs": [],
    "citations": [
@@ -143,53 +117,55 @@
     }
    ],
    "search_log_ids": [
-    "L-A-1790311427-4"
+    "L-A-1790510082-3"
    ],
-   "remediation": "补充原件持有人对复制件的核对签章，或重新提取并固定原件。",
+   "remediation": "补充原件持有人（魏某或场所出租方、在场见证人）在提取清单上签章确认，或出具书证复制件与原件核对一致的提取说明。",
    "audit_hash": ""
   },
   {
    "finding_id": "F-A-06",
-   "type": "gap",
-   "severity": "low",
-   "statement": "在已检索范围内未发现刑事责任能力认定材料（如无精神状态异常的说明或鉴定材料），仅凭讯问笔录自述不足以完整覆盖责任能力要件（检索日志 L-A-1790311427-1）。",
-   "rule_ref": "R-crime224-elm1",
-   "evidence_refs": [],
-   "citations": [],
-   "search_log_ids": [
-    "L-A-1790311427-1"
-   ],
-   "remediation": "补充刑事责任能力状况说明或必要时的司法精神病鉴定意见。",
-   "audit_hash": ""
-  },
-  {
-   "finding_id": "F-A-07",
    "type": "procedure",
-   "severity": "low",
-   "statement": "司法审计报告未显示出具日期与机构资质信息：A-07-002仅载明\"审计基准日为2024年3月10日\"，卷内无法核验审计出具时间在有效期内、机构是否具资质。",
+   "dimension": "legality",
+   "severity": "medium",
+   "statement": "程序核对第3项：A-07-001、A-07-002司法审计报告未附审计机构及审计人员资质证明，亦未记载审计有效期事项。依据刑诉法第146条、公通字〔2025〕10号第31条(一)、第33条，鉴定/审计机构不具备资质条件的应当重新鉴定（公通字10号第31条(一)）；鉴定文书未附资质证明的，其证据能力待定。",
    "rule_ref": "R-crime224-elm4",
    "evidence_refs": [],
    "citations": [
     {
      "state": "verified",
-     "material_id": "A-07-002",
-     "quoted_text": "其余款项去向：审计区间内可追踪流出金额184000.00元，另有账户历史留存及零星支出，未发现大额工程 related 支出。审计基准日为2024年3月10日。本报告仅对送审账户区间流水发表意见。",
+     "material_id": "A-07-001",
+     "quoted_text": "审计意见：经对魏某名下银行账户专项审计，2024年1月20日至25日共收到董某、周某、吴某、郑某、王某五人款项合计人民币250500.00元（与协议约定各5万元存在500元零头差异，系部分被害人按约定上下浮动缴纳）。其中可明确追踪去向的金额为184000.00元，均转至魏某个人债权人及亲属账户，未发现用于任何工程履约的支出记录。",
      "locator": {
       "path": "exact",
       "page": 0,
       "span": [
        0,
-       89
+       63
       ],
       "score": 1.0,
-      "seq": 2
+      "seq": 1
      }
     }
    ],
    "search_log_ids": [
-    "L-A-1790311427-3"
+    "L-A-1790510082-4"
    ],
-   "remediation": "核实审计报告出具日期及机构资质，必要时补充说明文件。",
+   "remediation": "补充提交审计机构执业资质证书及审计人员资质证明并注明审计有效期；若机构不具备资质，应当重新委托鉴定/审计。",
+   "audit_hash": ""
+  },
+  {
+   "finding_id": "F-A-07",
+   "type": "gap",
+   "dimension": "relevance",
+   "severity": "low",
+   "statement": "在已检索范围内未发现「责任能力」类证据，即刑事责任能力认定材料（检索日志L-A-1790510082-1）。规则表elm1要求责任能力认定材料，卷宗中无精神状态鉴定或责任能力认定文书。",
+   "rule_ref": "R-crime224-elm1",
+   "evidence_refs": [],
+   "citations": [],
+   "search_log_ids": [
+    "L-A-1790510082-1"
+   ],
+   "remediation": "无异常迹象情形下可由户籍年龄资料结合讯问表现确认；如有精神异常线索应启动刑事责任能力鉴定。",
    "audit_hash": ""
   }
  ],
@@ -198,18 +174,19 @@
    "element_id": "elm1",
    "verdict": "partial",
    "search_log_ids": [
-    "L-A-1790311427-1"
+    "L-A-1790510082-1"
    ],
    "linked_material_ids": [
-    "A-02-002"
+    "A-02-002",
+    "A-01-001"
    ],
-   "note": "讯问笔录含魏某自述出生年份、籍贯等身份信息，但卷内无户籍信息/身份证明书证，亦无责任能力认定材料。实际控制人与签约主体不一致（魏某非集团员工、伪造印章授权书），该检查项已有证据支撑。"
+   "note": "责任年龄/能力有供述佐证（1978年生、无异常迹象），但户籍等身份证明材料及责任能力认定文书缺失，需报缺补强。"
   },
   {
    "element_id": "elm2",
-   "verdict": "covered",
+   "verdict": "partial",
    "search_log_ids": [
-    "L-A-1790311427-2"
+    "L-A-1790510082-2"
    ],
    "linked_material_ids": [
     "A-02-003",
@@ -217,40 +194,129 @@
     "A-03-002",
     "A-06-001",
     "A-06-002",
-    "A-07-001",
-    "A-07-002"
+    "A-07-001"
    ],
-   "note": "讯问笔录供述资金用于还债、收款后换号逃匿（A-03-002）；流水显示收款后短期内转出/取现，支撑非法占有目的推断。"
+   "note": "言词证据（资金去向、逃匿供述）与客观行为证据（资金快速转出、换号失联、无履约支出）均具备，但签约时履约能力证据缺失。"
   },
   {
    "element_id": "elm3",
    "verdict": "covered",
    "search_log_ids": [
-    "L-A-1790311427-2",
-    "L-A-1790311427-3"
+    "L-A-1790510082-3"
    ],
    "linked_material_ids": [
     "A-05-001",
     "A-06-001",
     "A-06-002",
     "A-07-001",
+    "A-07-002",
     "A-04-001",
     "A-04-002",
     "A-02-003"
    ],
-   "note": "合同文本、银行流水、司法审计报告、被害人陈述、被告人供述均齐备；虚构项目部、伪造印章授权书的事实有供述与书证对应。损失金额（250500）与流水入账（250500）勾稽一致，与报案合计25万差额500元且审计已说明系按约定浮动缴纳，属正常情形。"
+   "note": "书证（合同）、资金证据（流水+审计）、言词证据（被害人询问笔录、讯问笔录）齐备，虚构事实（假授权书、私刻印章）有供述及书证对应。"
   },
   {
    "element_id": "elm4",
-   "verdict": "covered",
+   "verdict": "partial",
    "search_log_ids": [
-    "L-A-1790311427-3"
+    "L-A-1790510082-4"
    ],
    "linked_material_ids": [
-    "A-07-001",
-    "A-07-002"
+    "A-07-001"
    ],
-   "note": "司法审计认定损失金额约25万余元，远超2万元立案追诉标准；但审计机构资质材料缺失（已单独产出gap与procedure结论）。"
+   "note": "收款数额已审计认定且远超2万元标准，但缺少以被害人损失数额为对象的损失认定文书（价格认定结论书/专项损失审计），需逐类报缺。"
+  }
+ ],
+ "closure": {
+  "closure_score": 0.62,
+  "closure_level": "部分闭合",
+  "broken_elements": [
+   "elm1(partial)",
+   "elm2(partial)",
+   "elm4(partial)"
+  ],
+  "total_elements": 4
+ },
+ "corroboration": [
+  {
+   "element_id": "elm2",
+   "proposition": "银行流水×司法审计报告印证",
+   "material_a": "A-06-001",
+   "material_b": "A-07-001",
+   "cross_type": false,
+   "strength": "moderate",
+   "shared_entities": [
+    "2024-1-20",
+    "¥50000"
+   ]
+  },
+  {
+   "element_id": "elm2",
+   "proposition": "银行流水×司法审计报告印证",
+   "material_a": "A-06-002",
+   "material_b": "A-07-001",
+   "cross_type": false,
+   "strength": "moderate",
+   "shared_entities": [
+    "¥184000"
+   ]
+  },
+  {
+   "element_id": "elm3",
+   "proposition": "银行流水×司法审计报告印证",
+   "material_a": "A-06-001",
+   "material_b": "A-07-001",
+   "cross_type": false,
+   "strength": "moderate",
+   "shared_entities": [
+    "2024-1-20",
+    "¥50000"
+   ]
+  },
+  {
+   "element_id": "elm3",
+   "proposition": "银行流水×司法审计报告印证",
+   "material_a": "A-06-002",
+   "material_b": "A-07-001",
+   "cross_type": false,
+   "strength": "moderate",
+   "shared_entities": [
+    "¥184000"
+   ]
+  },
+  {
+   "element_id": "elm3",
+   "proposition": "银行流水×司法审计报告印证",
+   "material_a": "A-06-002",
+   "material_b": "A-07-002",
+   "cross_type": false,
+   "strength": "moderate",
+   "shared_entities": [
+    "¥184000"
+   ]
+  },
+  {
+   "element_id": "elm3",
+   "proposition": "银行流水×询问笔录印证",
+   "material_a": "A-06-001",
+   "material_b": "A-04-002",
+   "cross_type": true,
+   "strength": "strong",
+   "shared_entities": [
+    "¥50000"
+   ]
+  },
+  {
+   "element_id": "elm3",
+   "proposition": "司法审计报告×询问笔录印证",
+   "material_a": "A-07-001",
+   "material_b": "A-04-002",
+   "cross_type": true,
+   "strength": "strong",
+   "shared_entities": [
+    "¥50000"
+   ]
   }
  ],
  "events": [
@@ -264,7 +330,7 @@
     "zero_hit": true
    },
    "message": "要件 elm2 检索零命中（真实 BM25 结果）：elm2 非法占有目的 合同诈骗罪…",
-   "ts": "2026-09-25T12:43:48.215387"
+   "ts": "2026-09-27T19:54:42.783369"
   },
   {
    "seq": 1,
@@ -274,15 +340,27 @@
     "streaming": true
    },
    "message": "Builder 流式抽取开始（真实大模型，候选即出即审）",
-   "ts": "2026-09-25T12:43:48.216501"
+   "ts": "2026-09-27T19:54:42.787412"
   },
   {
    "seq": 2,
    "stage": "auditor",
    "event_type": "stage_started",
-   "payload": {},
+   "payload": {
+    "review_basis": {
+     "evidence_types": [
+      "物证",
+      "犯罪嫌疑人被告人供述和辩解",
+      "被害人陈述",
+      "书证",
+      "鉴定意见",
+      "视听资料电子数据"
+     ],
+     "context_chars": 825
+    }
+   },
    "message": "Auditor 随行复核：候选即出即审（引用定位与日志对账）",
-   "ts": "2026-09-25T12:43:48.216501"
+   "ts": "2026-09-27T19:54:42.787412"
   },
   {
    "seq": 3,
@@ -294,7 +372,7 @@
     "statement_head": "在已检索范围内未发现犯罪嫌疑人魏某的户籍信息/身"
    },
    "message": "流式抽取：第 1 条候选生成（[gap] 在已检索范围内未发现犯罪嫌疑人魏某的户籍信息/身…）",
-   "ts": "2026-09-25T12:44:05.015311"
+   "ts": "2026-09-27T19:55:10.888191"
   },
   {
    "seq": 4,
@@ -302,10 +380,12 @@
    "event_type": "finding_released",
    "payload": {
     "type": "gap",
-    "statement_head": "在已检索范围内未发现犯罪嫌疑人魏某的户籍信息/身"
+    "statement_head": "在已检索范围内未发现犯罪嫌疑人魏某的户籍信息/身",
+    "evidence_types": [],
+    "review_points": []
    },
    "message": "放行 [gap] 在已检索范围内未发现犯罪嫌疑人魏某的户籍信息/身…",
-   "ts": "2026-09-25T12:44:05.015311"
+   "ts": "2026-09-27T19:55:10.888191"
   },
   {
    "seq": 5,
@@ -314,10 +394,10 @@
    "payload": {
     "candidates": 2,
     "type": "gap",
-    "statement_head": "在已检索范围内未发现刑事责任能力认定材料（如无精"
+    "statement_head": "在已检索范围内未发现「责任能力」类证据，即刑事责"
    },
-   "message": "流式抽取：第 2 条候选生成（[gap] 在已检索范围内未发现刑事责任能力认定材料（如无精…）",
-   "ts": "2026-09-25T12:44:07.303395"
+   "message": "流式抽取：第 2 条候选生成（[gap] 在已检索范围内未发现「责任能力」类证据，即刑事责…）",
+   "ts": "2026-09-27T19:55:13.939658"
   },
   {
    "seq": 6,
@@ -325,10 +405,12 @@
    "event_type": "finding_released",
    "payload": {
     "type": "gap",
-    "statement_head": "在已检索范围内未发现刑事责任能力认定材料（如无精"
+    "statement_head": "在已检索范围内未发现「责任能力」类证据，即刑事责",
+    "evidence_types": [],
+    "review_points": []
    },
-   "message": "放行 [gap] 在已检索范围内未发现刑事责任能力认定材料（如无精…",
-   "ts": "2026-09-25T12:44:07.303395"
+   "message": "放行 [gap] 在已检索范围内未发现「责任能力」类证据，即刑事责…",
+   "ts": "2026-09-27T19:55:13.939658"
   },
   {
    "seq": 7,
@@ -336,22 +418,24 @@
    "event_type": "builder_progress",
    "payload": {
     "candidates": 3,
-    "type": "conflict",
-    "statement_head": "资金勾稽存在差额：银行流水显示2024年1月26"
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现签约时履约能力的证据，即合同"
    },
-   "message": "流式抽取：第 3 条候选生成（[conflict] 资金勾稽存在差额：银行流水显示2024年1月26…）",
-   "ts": "2026-09-25T12:44:12.890138"
+   "message": "流式抽取：第 3 条候选生成（[gap] 在已检索范围内未发现签约时履约能力的证据，即合同…）",
+   "ts": "2026-09-27T19:55:19.229461"
   },
   {
    "seq": 8,
    "stage": "auditor",
    "event_type": "finding_released",
    "payload": {
-    "type": "conflict",
-    "statement_head": "资金勾稽存在差额：银行流水显示2024年1月26"
+    "type": "gap",
+    "statement_head": "在已检索范围内未发现签约时履约能力的证据，即合同",
+    "evidence_types": [],
+    "review_points": []
    },
-   "message": "放行 [conflict] 资金勾稽存在差额：银行流水显示2024年1月26…",
-   "ts": "2026-09-25T12:44:12.890138"
+   "message": "放行 [gap] 在已检索范围内未发现签约时履约能力的证据，即合同…",
+   "ts": "2026-09-27T19:55:19.229461"
   },
   {
    "seq": 9,
@@ -360,10 +444,10 @@
    "payload": {
     "candidates": 4,
     "type": "gap",
-    "statement_head": "在已检索范围内未发现司法审计机构资质证明及审计人"
+    "statement_head": "在已检索范围内未发现价格认定结论书或载明被害人损"
    },
-   "message": "流式抽取：第 4 条候选生成（[gap] 在已检索范围内未发现司法审计机构资质证明及审计人…）",
-   "ts": "2026-09-25T12:44:15.178872"
+   "message": "流式抽取：第 4 条候选生成（[gap] 在已检索范围内未发现价格认定结论书或载明被害人损…）",
+   "ts": "2026-09-27T19:55:23.818485"
   },
   {
    "seq": 10,
@@ -371,10 +455,12 @@
    "event_type": "finding_released",
    "payload": {
     "type": "gap",
-    "statement_head": "在已检索范围内未发现司法审计机构资质证明及审计人"
+    "statement_head": "在已检索范围内未发现价格认定结论书或载明被害人损",
+    "evidence_types": [],
+    "review_points": []
    },
-   "message": "放行 [gap] 在已检索范围内未发现司法审计机构资质证明及审计人…",
-   "ts": "2026-09-25T12:44:15.178872"
+   "message": "放行 [gap] 在已检索范围内未发现价格认定结论书或载明被害人损…",
+   "ts": "2026-09-27T19:55:23.818485"
   },
   {
    "seq": 11,
@@ -382,22 +468,34 @@
    "event_type": "builder_progress",
    "payload": {
     "candidates": 5,
-    "type": "procedure",
-    "statement_head": "讯问笔录未显示侦查人员二人签名信息：卷内三份讯问"
+    "type": "conflict",
+    "statement_head": "金额勾稽存在无说明差额：A-06-002银行流水"
    },
-   "message": "流式抽取：第 5 条候选生成（[procedure] 讯问笔录未显示侦查人员二人签名信息：卷内三份讯问…）",
-   "ts": "2026-09-25T12:44:18.821996"
+   "message": "流式抽取：第 5 条候选生成（[conflict] 金额勾稽存在无说明差额：A-06-002银行流水…）",
+   "ts": "2026-09-27T19:55:30.593056"
   },
   {
    "seq": 12,
    "stage": "auditor",
    "event_type": "finding_released",
    "payload": {
-    "type": "procedure",
-    "statement_head": "讯问笔录未显示侦查人员二人签名信息：卷内三份讯问"
+    "type": "conflict",
+    "statement_head": "金额勾稽存在无说明差额：A-06-002银行流水",
+    "evidence_types": [
+     "书证",
+     "鉴定意见"
+    ],
+    "review_points": [
+     "来源：调取/提取是否有相应手续（调取证据通知书/提取笔录）",
+     "程序：复制件是否有原件持有人签章确认与提取说明",
+     "内容：是否为原件；复印件是否与原件核对无误",
+     "主体资质：鉴定机构资质证书、鉴定人资格（公通字10号第33条）",
+     "程序：委托手续是否完备（第11条五件套：委托书/证件/立案决定书/数据及完整性证明/其他）",
+     "文书：是否载明鉴定人签名、机构盖章、资质证明附随（第33条）"
+    ]
    },
-   "message": "放行 [procedure] 讯问笔录未显示侦查人员二人签名信息：卷内三份讯问…",
-   "ts": "2026-09-25T12:44:18.821996"
+   "message": "放行 [conflict] 金额勾稽存在无说明差额：A-06-002银行流水…",
+   "ts": "2026-09-27T19:55:30.593056"
   },
   {
    "seq": 13,
@@ -406,21 +504,32 @@
    "payload": {
     "candidates": 6,
     "type": "procedure",
-    "statement_head": "书证复制件提取程序不完备：提取笔录载明提取的是协"
+    "statement_head": "程序核对第1项：卷内讯问笔录（A-02-001、"
    },
-   "message": "流式抽取：第 6 条候选生成（[procedure] 书证复制件提取程序不完备：提取笔录载明提取的是协…）",
-   "ts": "2026-09-25T12:44:22.510476"
+   "message": "流式抽取：第 6 条候选生成（[procedure] 程序核对第1项：卷内讯问笔录（A-02-001、…）",
+   "ts": "2026-09-27T19:55:35.457782"
   },
   {
    "seq": 14,
    "stage": "auditor",
-   "event_type": "finding_released",
+   "event_type": "finding_intercepted",
    "payload": {
     "type": "procedure",
-    "statement_head": "书证复制件提取程序不完备：提取笔录载明提取的是协"
+    "statement_head": "程序核对第1项：卷内讯问笔录（A-02-001、",
+    "reasons": [
+     "引用未通过定位：问：我们是某某市公安局某某分局侦查人员（…"
+    ],
+    "evidence_types": [
+     "犯罪嫌疑人被告人供述和辩解"
+    ],
+    "review_points": [
+     "程序：讯问是否二人以上侦查人员；笔录是否有侦查人员二人签名",
+     "程序：有无传唤证/拘传证等手续；到案时间记载是否完整",
+     "内容：供述是否自然（有无诱供、指供痕迹）；是否如实记录辩解"
+    ]
    },
-   "message": "放行 [procedure] 书证复制件提取程序不完备：提取笔录载明提取的是协…",
-   "ts": "2026-09-25T12:44:22.510476"
+   "message": "拦截 [procedure] 程序核对第1项：卷内讯问笔录（A-02-001、… ← 引用未通过定位：问：我们是某某市公安局某某分局侦查人员（…",
+   "ts": "2026-09-27T19:55:35.457782"
   },
   {
    "seq": 15,
@@ -429,10 +538,10 @@
    "payload": {
     "candidates": 7,
     "type": "procedure",
-    "statement_head": "司法审计报告未显示出具日期与机构资质信息：A-0"
+    "statement_head": "程序核对第2项：A-08-001提取笔录显示提取"
    },
-   "message": "流式抽取：第 7 条候选生成（[procedure] 司法审计报告未显示出具日期与机构资质信息：A-0…）",
-   "ts": "2026-09-25T12:44:25.826487"
+   "message": "流式抽取：第 7 条候选生成（[procedure] 程序核对第2项：A-08-001提取笔录显示提取…）",
+   "ts": "2026-09-27T19:55:40.173251"
   },
   {
    "seq": 16,
@@ -440,45 +549,84 @@
    "event_type": "finding_released",
    "payload": {
     "type": "procedure",
-    "statement_head": "司法审计报告未显示出具日期与机构资质信息：A-0"
+    "statement_head": "程序核对第2项：A-08-001提取笔录显示提取",
+    "evidence_types": [
+     "视听资料电子数据"
+    ],
+    "review_points": [
+     "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+     "程序：是否由二名以上侦查人员收集提取（第7条）",
+     "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+    ]
    },
-   "message": "放行 [procedure] 司法审计报告未显示出具日期与机构资质信息：A-0…",
-   "ts": "2026-09-25T12:44:25.826487"
+   "message": "放行 [procedure] 程序核对第2项：A-08-001提取笔录显示提取…",
+   "ts": "2026-09-27T19:55:40.173251"
   },
   {
    "seq": 17,
    "stage": "builder",
-   "event_type": "stage_completed",
+   "event_type": "builder_progress",
    "payload": {
-    "candidates": 7,
-    "coverage": 4
+    "candidates": 8,
+    "type": "procedure",
+    "statement_head": "程序核对第3项：A-07-001、A-07-00"
    },
-   "message": "抽取完成：7 条候选结论，4 项要件覆盖判定",
-   "ts": "2026-09-25T12:44:40.291145"
+   "message": "流式抽取：第 8 条候选生成（[procedure] 程序核对第3项：A-07-001、A-07-00…）",
+   "ts": "2026-09-27T19:55:44.027669"
   },
   {
    "seq": 18,
    "stage": "auditor",
-   "event_type": "stage_completed",
+   "event_type": "finding_released",
    "payload": {
-    "released": 7,
-    "intercepted": 0
+    "type": "procedure",
+    "statement_head": "程序核对第3项：A-07-001、A-07-00",
+    "evidence_types": [
+     "鉴定意见"
+    ],
+    "review_points": [
+     "主体资质：鉴定机构资质证书、鉴定人资格（公通字10号第33条）",
+     "程序：委托手续是否完备（第11条五件套：委托书/证件/立案决定书/数据及完整性证明/其他）",
+     "文书：是否载明鉴定人签名、机构盖章、资质证明附随（第33条）"
+    ]
    },
-   "message": "复核完成：放行 7 条，拦截 0 条",
-   "ts": "2026-09-25T12:44:40.291145"
+   "message": "放行 [procedure] 程序核对第3项：A-07-001、A-07-00…",
+   "ts": "2026-09-27T19:55:44.027669"
   },
   {
    "seq": 19,
+   "stage": "builder",
+   "event_type": "stage_completed",
+   "payload": {
+    "candidates": 8,
+    "coverage": 4
+   },
+   "message": "抽取完成：8 条候选结论，4 项要件覆盖判定",
+   "ts": "2026-09-27T19:55:52.542217"
+  },
+  {
+   "seq": 20,
+   "stage": "auditor",
+   "event_type": "stage_completed",
+   "payload": {
+    "released": 7,
+    "intercepted": 1
+   },
+   "message": "复核完成：放行 7 条，拦截 1 条",
+   "ts": "2026-09-27T19:55:52.542217"
+  },
+  {
+   "seq": 21,
    "stage": "reconciler",
    "event_type": "stage_started",
    "payload": {
     "checks": 4
    },
    "message": "确定性核对器：金额勾稽/校验值/提取人数/冻结期限/词表缺口",
-   "ts": "2026-09-25T12:44:40.291145"
+   "ts": "2026-09-27T19:55:52.542217"
   },
   {
-   "seq": 20,
+   "seq": 22,
    "stage": "reconciler",
    "event_type": "stage_completed",
    "payload": {
@@ -486,18 +634,18 @@
     "passed": 0
    },
    "message": "核对完成：产出 0 条确定性候选，0 条通过门禁",
-   "ts": "2026-09-25T12:44:40.291145"
+   "ts": "2026-09-27T19:55:52.542217"
   },
   {
-   "seq": 21,
+   "seq": 23,
    "stage": "adjudicator",
    "event_type": "stage_started",
    "payload": {},
    "message": "Adjudicator 裁决：完整性门 / 去重 / 严重度排序",
-   "ts": "2026-09-25T12:44:40.291145"
+   "ts": "2026-09-27T19:55:52.542217"
   },
   {
-   "seq": 22,
+   "seq": 24,
    "stage": "done",
    "event_type": "run_completed",
    "payload": {
@@ -506,13 +654,415 @@
     "dedup_from": null
    },
    "message": "裁决完成：输出 7 条结论（按严重度排序）",
-   "ts": "2026-09-25T12:44:40.291145"
+   "ts": "2026-09-27T19:55:52.542217"
+  },
+  {
+   "seq": 25,
+   "stage": "corroboration",
+   "event_type": "stage_started",
+   "payload": {
+    "elements_with_evidence": 4
+   },
+   "message": "正向印证建模：4 个要件的关联证据两两比对（跨类印证 / 同类互证）",
+   "ts": "2026-09-27T19:55:52.543233"
+  },
+  {
+   "seq": 26,
+   "stage": "corroboration",
+   "event_type": "stage_completed",
+   "payload": {
+    "pairs": 7,
+    "strong_pairs": 2,
+    "closure_score": 0.62,
+    "closure_level": "部分闭合",
+    "broken_elements": [
+     "elm1(partial)",
+     "elm2(partial)",
+     "elm4(partial)"
+    ],
+    "total_elements": 4
+   },
+   "message": "印证完成：7 组印证对（强跨类 2 组），链闭合度 0.62（部分闭合）",
+   "ts": "2026-09-27T19:55:52.543233"
+  },
+  {
+   "seq": 27,
+   "stage": "jev",
+   "event_type": "stage_started",
+   "payload": {},
+   "message": "Jev 判断门：覆盖二意见 / 严重度评分 / 升级门（System 1 并行）",
+   "ts": "2026-09-27T19:55:52.543233"
+  },
+  {
+   "seq": 28,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "coverage",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（覆盖插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:55:56.542638"
+  },
+  {
+   "seq": 29,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "coverage",
+    "target": "elm1",
+    "model": "partial",
+    "jev": "partial",
+    "confidence": 0.85,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 一致：elm1 模型=partial / Jev=partial（conf 0.85）",
+   "ts": "2026-09-27T19:55:56.542638"
+  },
+  {
+   "seq": 30,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "coverage",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（覆盖插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:55:57.423025"
+  },
+  {
+   "seq": 31,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "coverage",
+    "target": "elm2",
+    "model": "partial",
+    "jev": "partial",
+    "confidence": 0.85,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 一致：elm2 模型=partial / Jev=partial（conf 0.85）",
+   "ts": "2026-09-27T19:55:57.423025"
+  },
+  {
+   "seq": 32,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "coverage",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（覆盖插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:55:58.558110"
+  },
+  {
+   "seq": 33,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "coverage",
+    "target": "elm3",
+    "model": "covered",
+    "jev": "covered",
+    "confidence": 0.9,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 一致：elm3 模型=covered / Jev=covered（conf 0.90）",
+   "ts": "2026-09-27T19:55:58.558110"
+  },
+  {
+   "seq": 34,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "coverage",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（覆盖插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:55:58.558110"
+  },
+  {
+   "seq": 35,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "coverage",
+    "target": "elm4",
+    "model": "partial",
+    "jev": "partial",
+    "confidence": 0.9,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 一致：elm4 模型=partial / Jev=partial（conf 0.90）",
+   "ts": "2026-09-27T19:55:58.558110"
+  },
+  {
+   "seq": 36,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "severity",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（严重度插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:55:59.142666"
+  },
+  {
+   "seq": 37,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "severity",
+    "target": "F-A-01",
+    "model": "high",
+    "jev": "medium",
+    "confidence": 0.85,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 不一致：F-A-01 模型=high / Jev=medium（conf 0.85）",
+   "ts": "2026-09-27T19:55:59.142666"
+  },
+  {
+   "seq": 38,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "severity",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（严重度插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:56:00.188638"
+  },
+  {
+   "seq": 39,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "severity",
+    "target": "F-A-02",
+    "model": "high",
+    "jev": "medium",
+    "confidence": 0.86,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 不一致：F-A-02 模型=high / Jev=medium（conf 0.86）",
+   "ts": "2026-09-27T19:56:00.188638"
+  },
+  {
+   "seq": 40,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "severity",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（严重度插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:56:00.817198"
+  },
+  {
+   "seq": 41,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "severity",
+    "target": "F-A-03",
+    "model": "medium",
+    "jev": "medium",
+    "confidence": 0.9,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 一致：F-A-03 模型=medium / Jev=medium（conf 0.90）",
+   "ts": "2026-09-27T19:56:00.817198"
+  },
+  {
+   "seq": 42,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "severity",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（严重度插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:56:11.480887"
+  },
+  {
+   "seq": 43,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "severity",
+    "target": "F-A-04",
+    "model": "medium",
+    "jev": "medium",
+    "confidence": 0.75,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 一致：F-A-04 模型=medium / Jev=medium（conf 0.75）",
+   "ts": "2026-09-27T19:56:11.480887"
+  },
+  {
+   "seq": 44,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "severity",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（严重度插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:56:11.480887"
+  },
+  {
+   "seq": 45,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "severity",
+    "target": "F-A-05",
+    "model": "medium",
+    "jev": "medium",
+    "confidence": 0.95,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 一致：F-A-05 模型=medium / Jev=medium（conf 0.95）",
+   "ts": "2026-09-27T19:56:11.482134"
+  },
+  {
+   "seq": 46,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "severity",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（严重度插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:56:11.482134"
+  },
+  {
+   "seq": 47,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "severity",
+    "target": "F-A-06",
+    "model": "medium",
+    "jev": "medium",
+    "confidence": 0.9,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 一致：F-A-06 模型=medium / Jev=medium（conf 0.90）",
+   "ts": "2026-09-27T19:56:11.482134"
+  },
+  {
+   "seq": 48,
+   "stage": "jev",
+   "event_type": "jev_degraded",
+   "payload": {
+    "slot": "severity",
+    "reason": "jev不可用:401 Client Error: Unauthorized for url: https://openrouter.a",
+    "engine": "llm_fallback"
+   },
+   "message": "Jev 不可用已降级 LLM（严重度插槽）：jev不可用:401 Client Error: Unauthorized fo",
+   "ts": "2026-09-27T19:56:15.345607"
+  },
+  {
+   "seq": 49,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "severity",
+    "target": "F-A-07",
+    "model": "low",
+    "jev": "medium",
+    "confidence": 0.82,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "Jev 不一致：F-A-07 模型=low / Jev=medium（conf 0.82）",
+   "ts": "2026-09-27T19:56:15.345607"
+  },
+  {
+   "seq": 50,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "escalate",
+    "target": "severity:F-A-01",
+    "jev": "escalate",
+    "confidence": 0.82,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "升级门：severity:F-A-01 → 建议升级旗舰复审（conf 0.82）",
+   "ts": "2026-09-27T19:56:21.993812"
+  },
+  {
+   "seq": 51,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "escalate",
+    "target": "severity:F-A-02",
+    "jev": "escalate",
+    "confidence": 0.8,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "升级门：severity:F-A-02 → 建议升级旗舰复审（conf 0.80）",
+   "ts": "2026-09-27T19:56:28.096471"
+  },
+  {
+   "seq": 52,
+   "stage": "jev",
+   "event_type": "jev_review",
+   "payload": {
+    "slot": "escalate",
+    "target": "severity:F-A-07",
+    "jev": "escalate",
+    "confidence": 0.85,
+    "engine": "llm_fallback",
+    "degraded": true
+   },
+   "message": "升级门：severity:F-A-07 → 建议升级旗舰复审（conf 0.85）",
+   "ts": "2026-09-27T19:56:33.273911"
+  },
+  {
+   "seq": 53,
+   "stage": "jev",
+   "event_type": "stage_completed",
+   "payload": {
+    "coverage_slots": 4,
+    "severity_slots": 7,
+    "escalations": 3
+   },
+   "message": "判断门完成：覆盖 4 项 / 严重度 7 条复核，升级建议 3 条",
+   "ts": "2026-09-27T19:56:33.273911"
   }
  ],
  "search_logs": [
   {
-   "log_id": "L-A-1790311427-1",
-   "run_id": "A-1790311427",
+   "log_id": "L-A-1790510082-1",
+   "run_id": "A-1790510082",
    "query": "elm1 达到刑事责任年龄、具有刑事责任能力的自然人或单位 合同诈骗罪",
    "hits": [
     {
@@ -536,18 +1086,18 @@
      "score": 0.2845
     }
    ],
-   "ts": "2026-09-25T12:43:48.215387"
+   "ts": "2026-09-27T19:54:42.783369"
   },
   {
-   "log_id": "L-A-1790311427-2",
-   "run_id": "A-1790311427",
+   "log_id": "L-A-1790510082-2",
+   "run_id": "A-1790510082",
    "query": "elm2 非法占有目的 合同诈骗罪",
    "hits": [],
-   "ts": "2026-09-25T12:43:48.215387"
+   "ts": "2026-09-27T19:54:42.783369"
   },
   {
-   "log_id": "L-A-1790311427-3",
-   "run_id": "A-1790311427",
+   "log_id": "L-A-1790510082-3",
+   "run_id": "A-1790510082",
    "query": "elm3 在签订、履行合同过程中，以虚构事实或隐瞒真相的方法骗取对方财物 合同诈骗罪",
    "hits": [
     {
@@ -571,11 +1121,11 @@
      "score": 1.8087
     }
    ],
-   "ts": "2026-09-25T12:43:48.215387"
+   "ts": "2026-09-27T19:54:42.783369"
   },
   {
-   "log_id": "L-A-1790311427-4",
-   "run_id": "A-1790311427",
+   "log_id": "L-A-1790510082-4",
+   "run_id": "A-1790510082",
    "query": "elm4 侵犯国家合同管理制度和公私财产所有权 合同诈骗罪",
    "hits": [
     {
@@ -591,11 +1141,11 @@
      "score": 1.1441
     }
    ],
-   "ts": "2026-09-25T12:43:48.216501"
+   "ts": "2026-09-27T19:54:42.783369"
   },
   {
-   "log_id": "L-A-1790311427-5",
-   "run_id": "A-1790311427",
+   "log_id": "L-A-1790510082-5",
+   "run_id": "A-1790510082",
    "query": "2024年1月26日至2月8日，该账户对外转出合计184000.00元，收款人包括张某忠、刘某平、魏某平（备注：还款/往来），另于2月5日柜面取现20000.00元。",
    "hits": [
     {
@@ -603,47 +1153,35 @@
      "score": 1.0
     }
    ],
-   "ts": "2026-09-25T12:44:12.890138"
+   "ts": "2026-09-27T19:55:30.593056"
   },
   {
-   "log_id": "L-A-1790311427-6",
-   "run_id": "A-1790311427",
-   "query": "其中可明确追踪去向的金额为184000.00元，均转至魏某个人债权人及亲属账户，未发现用于任何工程履约的支出记录。",
+   "log_id": "L-A-1790510082-6",
+   "run_id": "A-1790510082",
+   "query": "审计区间内可追踪流出金额184000.00元，另有账户历史留存及零星支出，未发现大额工程 related 支出。",
    "hits": [
     {
-     "material_id": "A-07-001",
+     "material_id": "A-07-002",
      "score": 1.0
     }
    ],
-   "ts": "2026-09-25T12:44:12.890138"
+   "ts": "2026-09-27T19:55:30.593056"
   },
   {
-   "log_id": "L-A-1790311427-7",
-   "run_id": "A-1790311427",
-   "query": "年代太久记不清了，都是现金和转账混着的，反正钱进来没多久就转走了。",
-   "hits": [
-    {
-     "material_id": "A-03-001",
-     "score": 1.0
-    }
-   ],
-   "ts": "2026-09-25T12:44:12.890138"
-  },
-  {
-   "log_id": "L-A-1790311427-8",
-   "run_id": "A-1790311427",
-   "query": "问：我们是某某市公安局某某分局侦查人员（出示工作证件），现依法就你涉嫌合同诈骗一案对你进行讯问。你有如实回答的义务，也有辩解的权利，你对我们的执法有何异议？答：没有异议。",
+   "log_id": "L-A-1790510082-7",
+   "run_id": "A-1790510082",
+   "query": "问：我们是某某市公安局某某分局侦查人员（出示工作证件），现依法就你涉嫌合同诈骗一案对你进行讯问。……答：没有异议。",
    "hits": [
     {
      "material_id": "A-02-001",
-     "score": 1.0
+     "score": 0.88
     }
    ],
-   "ts": "2026-09-25T12:44:18.821996"
+   "ts": "2026-09-27T19:55:35.457782"
   },
   {
-   "log_id": "L-A-1790311427-9",
-   "run_id": "A-1790311427",
+   "log_id": "L-A-1790510082-8",
+   "run_id": "A-1790510082",
    "query": "侦查人员从现场办公桌内提取《劳务承包协议》复印件五份（董某、周某、吴某、郑某、王某）、授权委托书复印件一份、某项目部印章一枚。提取人已在提取清单上签名。",
    "hits": [
     {
@@ -651,40 +1189,40 @@
      "score": 1.0
     }
    ],
-   "ts": "2026-09-25T12:44:22.510476"
+   "ts": "2026-09-27T19:55:40.173251"
   },
   {
-   "log_id": "L-A-1790311427-10",
-   "run_id": "A-1790311427",
-   "query": "其余款项去向：审计区间内可追踪流出金额184000.00元，另有账户历史留存及零星支出，未发现大额工程 related 支出。审计基准日为2024年3月10日。本报告仅对送审账户区间流水发表意见。",
+   "log_id": "L-A-1790510082-9",
+   "run_id": "A-1790510082",
+   "query": "审计意见：经对魏某名下银行账户专项审计，2024年1月20日至25日共收到董某、周某、吴某、郑某、王某五人款项合计人民币250500.00元",
    "hits": [
     {
-     "material_id": "A-07-002",
+     "material_id": "A-07-001",
      "score": 1.0
     }
    ],
-   "ts": "2026-09-25T12:44:25.826487"
+   "ts": "2026-09-27T19:55:44.027669"
   }
  ],
  "audit": {
   "case_id": "A",
-  "reviewed_at": "2026-09-25T12:44:40.291145",
+  "reviewed_at": "2026-09-27T19:56:33.274928",
   "models": {
    "builder": "zhipu/glm-5.3-flash",
    "auditor": "deepseek/deepseek-flash"
   },
   "prompt_versions": {
-   "builder": "builder-v0.6.1",
+   "builder": "builder-v0.7",
    "auditor": "auditor-v0.4"
   },
-  "conclusions_sha256": "7c046593bf424da7ed3107558763e206ba6468b559b14d62b87c4f631b1bd9bc",
+  "conclusions_sha256": "48a3890fc6a4dfc6c694232f0bc1e6a6553bba956cc359c38da128f8c98874d2",
   "finding_count": 7,
-  "intercepted": 0,
+  "intercepted": 1,
   "escalation_count": 0,
   "search_logs": [
    {
-    "log_id": "L-A-1790311427-1",
-    "run_id": "A-1790311427",
+    "log_id": "L-A-1790510082-1",
+    "run_id": "A-1790510082",
     "query": "elm1 达到刑事责任年龄、具有刑事责任能力的自然人或单位 合同诈骗罪",
     "hits": [
      {
@@ -708,18 +1246,18 @@
       "score": 0.2845
      }
     ],
-    "ts": "2026-09-25T12:43:48.215387"
+    "ts": "2026-09-27T19:54:42.783369"
    },
    {
-    "log_id": "L-A-1790311427-2",
-    "run_id": "A-1790311427",
+    "log_id": "L-A-1790510082-2",
+    "run_id": "A-1790510082",
     "query": "elm2 非法占有目的 合同诈骗罪",
     "hits": [],
-    "ts": "2026-09-25T12:43:48.215387"
+    "ts": "2026-09-27T19:54:42.783369"
    },
    {
-    "log_id": "L-A-1790311427-3",
-    "run_id": "A-1790311427",
+    "log_id": "L-A-1790510082-3",
+    "run_id": "A-1790510082",
     "query": "elm3 在签订、履行合同过程中，以虚构事实或隐瞒真相的方法骗取对方财物 合同诈骗罪",
     "hits": [
      {
@@ -743,11 +1281,11 @@
       "score": 1.8087
      }
     ],
-    "ts": "2026-09-25T12:43:48.215387"
+    "ts": "2026-09-27T19:54:42.783369"
    },
    {
-    "log_id": "L-A-1790311427-4",
-    "run_id": "A-1790311427",
+    "log_id": "L-A-1790510082-4",
+    "run_id": "A-1790510082",
     "query": "elm4 侵犯国家合同管理制度和公私财产所有权 合同诈骗罪",
     "hits": [
      {
@@ -763,11 +1301,11 @@
       "score": 1.1441
      }
     ],
-    "ts": "2026-09-25T12:43:48.216501"
+    "ts": "2026-09-27T19:54:42.783369"
    },
    {
-    "log_id": "L-A-1790311427-5",
-    "run_id": "A-1790311427",
+    "log_id": "L-A-1790510082-5",
+    "run_id": "A-1790510082",
     "query": "2024年1月26日至2月8日，该账户对外转出合计184000.00元，收款人包括张某忠、刘某平、魏某平（备注：还款/往来），另于2月5日柜面取现20000.00元。",
     "hits": [
      {
@@ -775,47 +1313,35 @@
       "score": 1.0
      }
     ],
-    "ts": "2026-09-25T12:44:12.890138"
+    "ts": "2026-09-27T19:55:30.593056"
    },
    {
-    "log_id": "L-A-1790311427-6",
-    "run_id": "A-1790311427",
-    "query": "其中可明确追踪去向的金额为184000.00元，均转至魏某个人债权人及亲属账户，未发现用于任何工程履约的支出记录。",
+    "log_id": "L-A-1790510082-6",
+    "run_id": "A-1790510082",
+    "query": "审计区间内可追踪流出金额184000.00元，另有账户历史留存及零星支出，未发现大额工程 related 支出。",
     "hits": [
      {
-      "material_id": "A-07-001",
+      "material_id": "A-07-002",
       "score": 1.0
      }
     ],
-    "ts": "2026-09-25T12:44:12.890138"
+    "ts": "2026-09-27T19:55:30.593056"
    },
    {
-    "log_id": "L-A-1790311427-7",
-    "run_id": "A-1790311427",
-    "query": "年代太久记不清了，都是现金和转账混着的，反正钱进来没多久就转走了。",
-    "hits": [
-     {
-      "material_id": "A-03-001",
-      "score": 1.0
-     }
-    ],
-    "ts": "2026-09-25T12:44:12.890138"
-   },
-   {
-    "log_id": "L-A-1790311427-8",
-    "run_id": "A-1790311427",
-    "query": "问：我们是某某市公安局某某分局侦查人员（出示工作证件），现依法就你涉嫌合同诈骗一案对你进行讯问。你有如实回答的义务，也有辩解的权利，你对我们的执法有何异议？答：没有异议。",
+    "log_id": "L-A-1790510082-7",
+    "run_id": "A-1790510082",
+    "query": "问：我们是某某市公安局某某分局侦查人员（出示工作证件），现依法就你涉嫌合同诈骗一案对你进行讯问。……答：没有异议。",
     "hits": [
      {
       "material_id": "A-02-001",
-      "score": 1.0
+      "score": 0.88
      }
     ],
-    "ts": "2026-09-25T12:44:18.821996"
+    "ts": "2026-09-27T19:55:35.457782"
    },
    {
-    "log_id": "L-A-1790311427-9",
-    "run_id": "A-1790311427",
+    "log_id": "L-A-1790510082-8",
+    "run_id": "A-1790510082",
     "query": "侦查人员从现场办公桌内提取《劳务承包协议》复印件五份（董某、周某、吴某、郑某、王某）、授权委托书复印件一份、某项目部印章一枚。提取人已在提取清单上签名。",
     "hits": [
      {
@@ -823,23 +1349,23 @@
       "score": 1.0
      }
     ],
-    "ts": "2026-09-25T12:44:22.510476"
+    "ts": "2026-09-27T19:55:40.173251"
    },
    {
-    "log_id": "L-A-1790311427-10",
-    "run_id": "A-1790311427",
-    "query": "其余款项去向：审计区间内可追踪流出金额184000.00元，另有账户历史留存及零星支出，未发现大额工程 related 支出。审计基准日为2024年3月10日。本报告仅对送审账户区间流水发表意见。",
+    "log_id": "L-A-1790510082-9",
+    "run_id": "A-1790510082",
+    "query": "审计意见：经对魏某名下银行账户专项审计，2024年1月20日至25日共收到董某、周某、吴某、郑某、王某五人款项合计人民币250500.00元",
     "hits": [
      {
-      "material_id": "A-07-002",
+      "material_id": "A-07-001",
       "score": 1.0
      }
     ],
-    "ts": "2026-09-25T12:44:25.826487"
+    "ts": "2026-09-27T19:55:44.027669"
    }
   ]
  },
- "elapsed_s": 53,
+ "elapsed_s": 111,
  "models": {
   "builder": "zhipu/glm-5.3-flash",
   "auditor": "deepseek/deepseek-flash"

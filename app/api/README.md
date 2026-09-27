@@ -12,13 +12,16 @@
 | 端点 | 状态 |
 |---|---|
 | `GET /api/v1/health`、`GET /api/v1/mock/enabled` | ✅（health 附模型就绪与 AI 申报数据） |
-| `POST /api/v1/cases`（docx 上传→解析→materials.json 落盘） | ✅ 暂仅 docx（P0-3 解析器范围），pdf 后续 |
-| `GET /api/v1/cases`、`GET /cases/{id}/materials`（分页）、`GET /materials/{id}` | ✅ |
+| `POST /api/v1/cases`（docx 上传→解析→materials.json 落盘） | ✅ 暂仅 docx（P0-3 解析器范围），pdf 后续；表单增 `crime_id`/`batch`，**case_id 接受 `BLIND` 动态槽**（D31） |
+| `DELETE /api/v1/cases/{id}`（清空动态卷宗槽） | ✅ **仅 BLIND 可清空**；正式案例 A/B/C 返回 400（数据红线） |
+| `GET /api/v1/cases`、`GET /cases/{id}/materials`（分页）、`GET /materials/{id}` | ✅（列表项含 is_dynamic/batch/uploaded_at） |
 | `POST /api/v1/cases/{id}/runs` → `{run_id, mock}` | ✅ |
 | `GET /api/v1/runs/{id}/events`（SSE，Last-Event-ID 断线重连，缓存 500 条） | ✅ |
-| `GET /api/v1/runs/{id}/findings`、`GET /api/v1/runs/{id}`（全量：coverage/审计记录/检索日志） | ✅（后者为契约新增项，待刘政仲裁入册） |
+| `GET /api/v1/runs/{id}/findings`、`GET /api/v1/runs/{id}`（全量：coverage/审计记录/检索日志/**链闭合度/印证对**） | ✅（后者为契约新增项，待刘政仲裁入册） |
+| `GET /api/v1/runs/{id}/corroboration`（正向印证关系图：closure + items） | ✅（D30 新增，待 AgentA 复审） |
 | `GET /api/v1/findings/{id}`、`GET /api/v1/rules/{crime_id}` | ✅ |
-| `POST /runs/{id}/document`、`GET /documents/{id}`、`GET /cases/{id}/timeline` | ⏳ 501 not_implemented（DeepSeek 文书线 / 时间线 P1） |
+| `POST /runs/{id}/document`、`GET /documents/{id}` | ✅（起诉意见书，锚点 Locator 验证） |
+| `GET /cases/{id}/timeline` | ⏳ 501 not_implemented（按运行取时间线用 `GET /runs/{id}/timeline`） |
 
 ## Mock 三通（与 Key 就绪状态无关的确定性演示）
 
