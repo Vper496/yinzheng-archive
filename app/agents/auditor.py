@@ -1,14 +1,44 @@
-"""印证 · Auditor（审计者）— 壁垒组件之二：幻觉护栏（刘政地盘）。
+"""印证 · Auditor（审计者）— 壁垒组件之二：幻觉护栏 + 证据分类审查知识层。
 
 对 Builder 产出的每条 Finding 执行（契约 v0.1 + AgentA 复审 Q4 修正 + 语义仲裁裁决 B）：
   gap 类   ：rule_ref 必须存在于规则表 + search_log_ids 必须真实存在于检索账本
              （hits 可空——零命中是 gap 的最强证据形式，D19）+ statement 口径开头校验
   其余类型 ：claim 态 Citation 必须全部定位成功（调用方经 Locator 替换为 verified）
 拦截是机制化的：任何一项不过 ⇒ 整条 Finding 不得输出（不信任模型自我声明）。
+
+D27（2026-09-25）：加载《八类法定证据审查细则》作为复核参照知识层——
+Auditor 按结论关联的证据类型（doc_type → 刑诉法50条八类），将对应审查要点
+作为 context 附加到拦截/放行事件的 payload 中，供前端展示"审了什么"。
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from ..schemas import Finding, PipelineEvent, SearchLog
+
+_REVIEW_RULES_PATH = Path(__file__).resolve().parents[2] / "data/standards/evidence_review_rules.yaml"
+
+_DOC_TYPE_TO_EVIDENCE = {
+    "讯问笔录": "犯罪嫌疑人被告人供述和辩解",
+    "询问笔录": "被害人陈述",
+    "司法审计报告": "鉴定意见",
+    "价格认定书": "鉴定意见",
+    "合同": "书证",
+    "发票": "书证",
+    "银行流水": "书证",
+    "提取笔录": "视听资料电子数据",
+    "其他": "物证",
+}
+
+
+def _load_review_rules() -> dict:
+    """加载八类法定证据审查细则（D27 分类审查层）。文件缺失返回空 dict。"""
+    try:
+        import yaml
+        return yaml.safe_load(_REVIEW_RULES_PATH.read_text(encoding="utf-8")) or {}
+    except Exception:
+        return {}
 
 
 class Auditor:
@@ -16,6 +46,21 @@ class Auditor:
         self.rules = rules
         self.crime_id = crime_id
         self.logs_by_id = {log.log_id: log for log in search_logs}
+        self.review_rules = _load_review_rules().get("evidence_types") or {}
+
+    def _review_context(self, materials: list[dict]) -> str:
+        """按卷宗 doc_type 返回对应八类审查要点（ Auditor 复核参照知识层）。"""
+        seen: list[str] = []
+        for m in materials:
+            ev = _DOC_TYPE_TO_EVIDENCE.get(m.get("doc_type", ""), "物证")
+            if ev not in seen:
+                seen.append(ev)
+        lines = []
+        for ev in seen:
+            spec = self.review_rules.get(ev)
+            if spec:
+                lines.append(f"【{ev}】{'；'.join(spec.get('review_points', []))}")
+        return "\n".join(lines)
 
     def _valid_rule_ref(self, rule_ref: str) -> bool:
         """rule_ref 形如 R-crime224-elm3：校验 crime 与 elm 均在规则表内。"""

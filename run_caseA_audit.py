@@ -1,11 +1,7 @@
 """案例A真实案审运行器：跑完整流水线并把结果落盘（含JSON序列化）。"""
-import json
-import sys
-import time
-
+import sys, json, time
 sys.path.insert(0, '.')
 from pathlib import Path
-
 from app.orchestrator import load_materials, load_rules, review
 
 t0 = time.time()
@@ -18,7 +14,7 @@ out = {
     'findings': [f.model_dump() for f in findings],
     'coverage': coverage,  # 已是 dict 列表
     'events': [e.model_dump(mode='json') for e in events],
-    'search_logs': [log.model_dump(mode='json') for log in logs],
+    'search_logs': [l.model_dump(mode='json') for l in logs],
     'audit': record.model_dump(mode='json'),
     'elapsed_s': round(dt),
     'models': record.models,

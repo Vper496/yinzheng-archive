@@ -1,0 +1,27 @@
+{
+ "A": {
+  "injection_off": {
+   "recall_mean": 0.8,
+   "recall_std": 0.0,
+   "union_hits": [
+    "D-conf-2",
+    "D-gap-1",
+    "D-proc-1",
+    "D-proc-2"
+   ],
+   "extra_total": 5,
+   "elapsed_mean": 93
+  },
+  "injection_on": {
+   "recall_mean": 0.6,
+   "recall_std": 0.0,
+   "union_hits": [
+    "D-gap-1",
+    "D-proc-1",
+    "D-proc-2"
+   ],
+   "extra_total": 4,
+   "elapsed_mean": 89
+  }
+ }
+}

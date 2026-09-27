@@ -107,7 +107,6 @@ def _user_prompt(materials: list[dict], rules: dict, crime_id: str,
     )
     logs_brief = "本次运行可引用的检索日志 id：" + "、".join(search_log_ids)
     return (f"== 规则表 ==\n{rule_brief}\n\n{_judicial_brief(crime_id)}\n\n"
-            f"{_evidence_review_brief(materials)}\n\n"
             f"== 卷宗材料清单（缺什么在此对照）==\n{inventory}\n\n"
             f"== 卷宗材料全文 ==\n{materials_brief}\n\n"
             f"== {logs_brief} ==\n\n{_JSON_INSTR}")
