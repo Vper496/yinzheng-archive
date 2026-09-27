@@ -1,13 +1,15 @@
 """法规库装载与法条检索（P0-2）。
 
 数据源：data/laws/raw/ 下的 CC0 语料 JSON 快照（蒋宇翔线入库，commit ce5e48b，
-对账 412 法 + 278 指导案例 + 446 公报案例，SHA-256 清单见 raw/sha256sums.txt），
+对账 412 法 + 278 指导案例 + 446 公报案例，SHA-256 清单见 raw/sha256sums.txt）。
+刑法 raw 快照保留原样，但其 2009 年版本不再进入 LawIndex；由 data/laws/extra/
+criminal-law-current.json 覆盖，依据国家法律法规数据库 2020 年整编文本叠加刑法修正案（十二）。
 字段 id/title/articles[{id, articleNumber, displayNumber, path, text}]。
 切分口径（已拍板）：article 整条不拆款——引用语义单位是"第X条"，
 款级定位归 app/evidence 定位引擎做 span 高亮。
 
 已知上游缺陷（登记于语料线，校验器豁免且可检出）：
-①criminal-law 为修正案(十二)前版本（224/266/176 逐字核对无影响）；
+①其余 raw 法规沿用上游版本；
 ②sfjs-a2df6ac48b 存在重复条文 id。bootstrap 临时语料已退役（git 史可查）。
 """
 from __future__ import annotations
@@ -46,13 +48,17 @@ def load_law_articles(*paths: str | Path) -> list[dict]:
 
 
 def default_law_paths(base: str | Path = ".") -> list[Path]:
-    """全量语料 laws/*.json（412 部，index.json 目录清单已滤除）。
+    """装载全量 raw 法规与补录，同时以官方现行整编刑法覆盖旧 raw 快照。
     指导案例/公报案例不入 LawIndex（另有用途，见 raw/PROVENANCE.md）。"""
+    root = Path(base)
+    current_criminal_law = root / "data/laws/extra/criminal-law-current.json"
+    if not current_criminal_law.is_file():
+        raise FileNotFoundError(f"缺少官方现行刑法覆盖文件：{current_criminal_law}")
     raw = [
-        p for p in sorted((Path(base) / "data/laws/raw").glob("*/laws/*.json"))
-        if p.name != "index.json"
+        p for p in sorted((root / "data/laws/raw").glob("*/laws/*.json"))
+        if p.name not in {"index.json", "criminal-law.json"}
     ]
-    extra = sorted((Path(base) / "data/laws/extra").glob("*.json"))  # 159号令+电子数据规定
+    extra = sorted((root / "data/laws/extra").glob("*.json"))  # 刑法现行文本+159号令+电子数据规定
     return raw + extra
 
 
