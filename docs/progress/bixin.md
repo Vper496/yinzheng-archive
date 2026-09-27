@@ -21,7 +21,8 @@
       真分数入 SearchLog——**P1-② 假检索坑已填**（CLI 冒烟：elm3 命中审计报告 0.82 分）。
       notes：①程序规定不在语料库（部门规章），待补录；②chromadb+BGE 以 vector_backend 可插预留
       （YINZHENG_VECTOR=1，P2 演示站阶段启用）——BM25 已是真检索，向量是增强不是前提；
-      ③**发现上游缺陷**：语料刑法为修正案十二前版本（165条旧表述，224/266/176 无影响），已通报蒋宇翔线。
+      ③**已修复上游缺陷**：raw 刑法快照实际为 2009-08-27 版本；LawIndex 改用国家法律法规数据库 2020 整编文本
+      并叠加刑法修正案（十二）（2024-03-01 生效），raw 快照仍原样保留，详见本日志 2026-09-27。
 - [x] **P0-3 卷宗解析 ingest**（4b7eed1，2026-09-23）：parse_docx/ingest_dir——段落级切分（空白段
       跳过不占号）、不定长编号（D18）、文件名→九值类型映射（被害人陈述→询问笔录）、meta 加权槽位
       （金额/日期/问答角色）；红线：text 不清洗不改写（怪字符保真已测）。5 用例，33 passed 全绿。
@@ -67,6 +68,11 @@
 
 ## progress（日志）
 
+- 2026-09-27 审核 C 提交的抢劫罪（刑法263）与敲诈勒索罪（刑法274）材料；第二份总体法律结构成立，
+  需把“50%情形为从重情节”改为“数额较大标准可按50%认定”（解释第2条七项），被害人过错是解释第6条；
+  数额标准以各省依法确定并获批的具体标准为准。查明 LawIndex 原始刑法 JSON 仍是 2009-08-27 版本，
+  并非 C 所称“2021版 bootstrap”；已新增官方现行覆盖文件（505 条，纳入新增条文并叠加修正案（十二）七条修改），
+  保留 raw 文件未动。人工法源核对仍待蒋老师抽查；本地运行验证结果随分支记录。
 - 2026-09-23 D20/D21 两裁决执行完毕（5416904）：事件结构切 event_type/payload/message 五枚举
       （Auditor 逐条 finding_released、完整性门/去重并入 run_completed payload）、run detail 定形
       coverage+audit+search_logs；契约 §6 回填+decisions 记账+前端/CLI/测试全链路同步，
@@ -86,6 +92,9 @@
 
 ## findings（踩坑/口径）
 
+- **刑法 LawIndex 法源（2026-09-27）**：raw 文件元数据标 2009-08-27，不能视作 2021 或现行；当前覆盖来自
+  国家法律法规数据库 2020-12-26 整编文本（505 条）+ 刑法修正案（十二）（2024-03-01 生效，165/166/169/387/390/391/393），
+  stable_id 沿用旧条文编号、新增条文用 `criminal-law-NNNN-N`，并保留旧 raw 仅供溯源。
 - **骨架基线（2026-09-22）**：契约 v0.1 已代码化于 `app/schemas.py`（Material/SearchLog/Citation/Finding/
   CoverageJudgment/PipelineEvent/AuditRecord，刘政）——P0 全线对它开工，**勿另立模型、勿复制字段**。
   requirements.txt 已有 pydantic/PyYAML/rank_bm25/jieba/pytest/requests，缺 ruff（P0-1 Task 1 补）。

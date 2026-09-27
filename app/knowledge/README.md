@@ -8,6 +8,9 @@
 2. **卷宗检索**：Material 的向量检索（供 Builder 相关材料召回、Locator fuzzy 路复用同一嵌入设施）；
 3. **检索日志落盘**：每次检索原样记录 SearchLog（query/hits/score/ts），**模型只能引用 log_id**——这是堵死"伪造 searched"的机制实现，不可妥协。
 
+刑法例外：`data/laws/raw/` 中的上游刑法快照保留作溯源，不进入 LawIndex；运行时改读
+`data/laws/extra/criminal-law-current.json`（国家法律法规数据库 2020 整编文本叠加刑法修正案（十二））。
+
 ## 内部结构规划
 
 ```
