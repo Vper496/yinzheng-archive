@@ -7,7 +7,7 @@ Auditor（拦截）→ Adjudicator（完整性门/去重/排序）→ 审计记�
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -17,11 +17,22 @@ from .agents.adjudicator import Adjudicator
 from .agents.auditor import Auditor
 from .audit import make_record
 from .config import MODEL_ROUTES
+from .corroboration import chain_closure_score, find_corroboration_pairs
 from .evidence.locator import Locator
 from .knowledge import BM25Index
 from .schemas import AuditRecord, PipelineEvent, SearchLog
 
 AUDITOR_PROMPT_VERSION = "auditor-v0.4"
+
+
+def AUDITOR_BASIS(auditor: Auditor, materials: list[dict]) -> dict:
+    """Auditor stage_started 载荷：本轮按哪些法定证据类型的审查要点复核。
+
+    D27 分类审查层的可见入口——前端据此展示"审了什么"，不再依赖模块内私有状态。
+    """
+    return {"review_basis": {
+        "evidence_types": auditor.evidence_types(materials),
+        "context_chars": len(auditor.review_context)}}
 
 
 @dataclass
@@ -31,6 +42,8 @@ class RunOutcome:
     coverage: list
     record: AuditRecord
     search_logs: list[SearchLog]
+    corroboration: list = field(default_factory=list)   # 正向印证对（D28）
+    closure: dict = field(default_factory=dict)         # 证据链闭合度（D28）
 
 
 def load_materials(path: str | Path) -> list[dict]:
@@ -102,10 +115,12 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
         for f in findings:
             locate_one(f)
         # Stage 2/3 · Locator + Auditor 批量（原逻辑）
+        auditor = Auditor(rules, crime_id, locator.search_logs, materials=materials)
         yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
-                            message="Auditor 幻觉护栏复核：引用定位与日志对账")
+                            payload=AUDITOR_BASIS(auditor, materials),
+                            message="Auditor 幻觉护栏复核：引用定位与日志对账"
+                                    f"（分类审查依据 {len(auditor.review_context)} 字符）")
         seq += 1
-        auditor = Auditor(rules, crime_id, locator.search_logs)
         passed, intercepted, a_events = auditor.review(findings)
         for e in a_events:
             e.seq = seq          # 子模块内部 seq 重编为全局递增（SSE Last-Event-ID 语义要求）
@@ -113,7 +128,7 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
             seq += 1
     else:
         # ---- 真实路径 ----
-        auditor = Auditor(rules, crime_id, locator.search_logs)
+        auditor = Auditor(rules, crime_id, locator.search_logs, materials=materials)
         passed: list = []
         intercepted = 0
         audited_stmts: set[str] = set()
@@ -142,6 +157,7 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
                                 message=f"大卷宗分块抽取（{len(materials)} 段材料 > {builder.AUTO_CHUNK_THRESHOLD} 阈值，map-reduce）")
             seq += 1
             yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
+                                payload=AUDITOR_BASIS(auditor, materials),
                                 message="Auditor 幻觉护栏复核：引用定位与日志对账")
             seq += 1
             findings, coverage, b_events, b_meta = builder.build_chunked(
@@ -168,6 +184,7 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
                                 message="Builder 流式抽取开始（真实大模型，候选即出即审）")
             seq += 1
             yield PipelineEvent(seq=seq, stage="auditor", event_type="stage_started",
+                                payload=AUDITOR_BASIS(auditor, materials),
                                 message="Auditor 随行复核：候选即出即审（引用定位与日志对账）")
             seq += 1
             gen = builder.build_stream(
@@ -257,6 +274,25 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
         seq += 1
     for i, f in enumerate(final, 1):
         f.finding_id = f"F-{case_id}-{i:02d}"
+
+    # Stage 4.2 · 正向印证 + 链闭合度（D28）——从"只查矛盾"到"也看相互支撑"。
+    # 此前 corroboration 模块只有测试在调、不在运行链路上（与 #1 同类缺陷），
+    # 现由流水线直出：印证对 + 闭合度随事件流外发，并进 RunOutcome 与 API 详情。
+    element_evidence_map = {cv.get("element_id"): cv.get("linked_material_ids") or []
+                            for cv in coverage if cv.get("linked_material_ids")}
+    corr_pairs = find_corroboration_pairs(materials, element_evidence_map)
+    strong_pairs = sum(1 for p in corr_pairs if p.strength == "strong")
+    closure = chain_closure_score(coverage, corr_pairs)
+    yield PipelineEvent(seq=seq, stage="corroboration", event_type="stage_started",
+                        payload={"elements_with_evidence": len(element_evidence_map)},
+                        message=f"正向印证建模：{len(element_evidence_map)} 个要件的关联证据两两比对"
+                                "（跨类印证 / 同类互证）")
+    seq += 1
+    yield PipelineEvent(seq=seq, stage="corroboration", event_type="stage_completed",
+                        payload={"pairs": len(corr_pairs), "strong_pairs": strong_pairs, **closure},
+                        message=(f"印证完成：{len(corr_pairs)} 组印证对（强跨类 {strong_pairs} 组），"
+                                 f"链闭合度 {closure['closure_score']}（{closure['closure_level']}）"))
+    seq += 1
 
     # Stage 4.5 · Jev 判断门（System 1 二意见：覆盖复核/严重度评分/升级门）。
     # 仅真实模式（Mock=零成本纪律）；并行调用、异常不阻断；结果记录进事件流，不改结论本体。
@@ -357,7 +393,8 @@ def review_iter(materials: list[dict], rules: dict, crime_id: str, case_id: str,
         search_logs=locator.search_logs,
     )
     yield RunOutcome(findings=final, coverage=coverage, record=record,
-                     search_logs=locator.search_logs)
+                     search_logs=locator.search_logs,
+                     corroboration=[p.to_dict() for p in corr_pairs], closure=closure)
 
 
 def review(materials: list[dict], rules: dict, crime_id: str, case_id: str,

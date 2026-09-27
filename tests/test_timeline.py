@@ -37,3 +37,18 @@ def test_kind_classification_and_dedup():
     assert len(events) == 1
     assert events[0]["kind"] == "报案"
     assert events[0]["significance"] == "🟡"
+
+
+def test_amount_unit_converted_to_yuan():
+    """AgentA 复审 #2 同源缺陷：46万元 曾读成 46，与 46元 同形。"""
+    mats = [_mat("X-01-001", "2024年5月12日，其向对方支付46万元保证金。"),
+            _mat("X-02-001", "2024年6月01日，退还46元手续费。")]
+    events = {e["date"]: e for e in extract(mats)}
+    assert events["2024-05-12"]["amounts"] == [460000.0]
+    assert events["2024-06-01"]["amounts"] == [46.0]
+
+
+def test_amount_thousand_separator_and_decimal():
+    mats = [_mat("X-01-001", "2024年5月12日，收到转账1,234,567.89元。")]
+    ev = extract(mats)[0]
+    assert ev["amounts"] == [1234567.89]

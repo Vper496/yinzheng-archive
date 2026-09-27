@@ -180,3 +180,77 @@ def test_upload_case_docx(tmp_path, monkeypatch):
         mats = c.get("/api/v1/cases/A/materials").json()
         assert mats["total"] == body["total"]
         assert mats["items"][0]["source_file"] == "data/cases/A/01_受案登记表.docx"
+
+
+# ---- D24 动态卷宗槽（BLIND）：盲测/评委自带卷宗随时上传即跑 --------------------
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def _upload_blind(c, tmp_path, batch: str = "blind-2026-10"):
+    src = ROOT / "data" / "cases" / "A" / "docx" / "01_受案登记表.docx"
+    with open(src, "rb") as fh:
+        return c.post("/api/v1/cases",
+                      data={"case_id": "BLIND", "crime_id": "crime266", "batch": batch},
+                      files={"files": ("01_受案登记表.docx", fh, DOCX_MIME)})
+
+
+def test_dynamic_blind_slot_upload_list_run_reset(tmp_path, monkeypatch):
+    """盲测卷宗上传 → 列表可见（隔离于 A/B/C）→ 可跑 → 可清空复位。"""
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    monkeypatch.setenv("YINZHENG_RULES", str(ROOT / "data/standards/element_rules.yaml"))
+    # 放一份正式案例进去，验证动态槽与正式案例共存且互不影响
+    a_dir = tmp_path / "cases" / "A"
+    a_dir.mkdir(parents=True)
+    (a_dir / "materials.json").write_text(
+        (ROOT / "data/cases/A/materials.json").read_text(encoding="utf-8"), encoding="utf-8")
+
+    with _client() as c:
+        r = _upload_blind(c, tmp_path)
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["case_id"] == "BLIND" and body["dynamic"] is True
+        assert body["batch"] == "blind-2026-10" and body["crime_id"] == "crime266"
+        assert body["materials"][0]["material_id"].startswith("BLIND-")
+        # 元数据落盘：批次与犯罪类型（动态卷宗没有 ground_truth.json）
+        meta = json.loads((tmp_path / "cases" / "BLIND" / "case_meta.json").read_text(encoding="utf-8"))
+        assert meta["batch"] == "blind-2026-10" and meta["crime_id"] == "crime266"
+
+        items = {x["case_id"]: x for x in c.get("/api/v1/cases").json()["items"]}
+        assert "BLIND" in items and items["BLIND"]["is_dynamic"] is True
+        assert items["BLIND"]["crime_id"] == "crime266"   # 元数据优先于 ground_truth
+        assert items["A"]["is_dynamic"] is False          # 正式案例不受影响
+
+        run = c.post("/api/v1/cases/BLIND/runs",
+                     json={"crime_id": "crime266", "mock": True})
+        assert run.status_code == 200, run.text
+        run_id = run.json()["run_id"]
+        sse = c.get(f"/api/v1/runs/{run_id}/events").text
+        assert "event: done" in sse                        # 动态卷宗同样能跑完整流水线
+
+        assert c.delete("/api/v1/cases/BLIND").json()["removed_files"] >= 2
+        assert not (tmp_path / "cases" / "BLIND" / "materials.json").exists()
+        assert "BLIND" not in {x["case_id"] for x in c.get("/api/v1/cases").json()["items"]}
+
+
+def test_builtin_cases_are_not_deletable(tmp_path, monkeypatch):
+    """清空端点只管动态槽——正式案例 A/B/C 拒删（数据红线）。"""
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    with _client() as c:
+        r = c.delete("/api/v1/cases/A")
+        assert r.status_code == 400 and r.json()["code"] == "bad_input"
+
+
+def test_upload_rejects_unknown_case_and_crime(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    monkeypatch.setenv("YINZHENG_RULES", str(ROOT / "data/standards/element_rules.yaml"))
+    src = ROOT / "data" / "cases" / "A" / "docx" / "01_受案登记表.docx"
+    with _client() as c, open(src, "rb") as fh:
+        bad_case = c.post("/api/v1/cases", data={"case_id": "X"},
+                          files={"files": ("a.docx", fh, DOCX_MIME)})
+    assert bad_case.status_code == 400 and bad_case.json()["code"] == "bad_input"
+    with _client() as c, open(src, "rb") as fh:
+        bad_crime = c.post("/api/v1/cases",
+                           data={"case_id": "BLIND", "crime_id": "crime999"},
+                           files={"files": ("a.docx", fh, DOCX_MIME)})
+    assert bad_crime.status_code == 400

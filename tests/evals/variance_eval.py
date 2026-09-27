@@ -1,10 +1,11 @@
 """多轮方差评测：每案例 n 轮真实案审 → 检出率均值±标准差 + 并集检出 + 分缺陷命中率。
 
 用途：答辩"100%是不是运气"的硬答案——单轮 LLM 方差实证（2026-09-24 定版复跑
-发现同配置检出浮动 ±1~2 条），本脚本产出多轮统计量作为评测终版口径。
+发现同配置检出浮动 ±1~2 条），本脚本产出多轮统计量作为评测口径之一。
 
 用法：python tests/evals/variance_eval.py [n=3] [cases=A,B,C]
-前置：app/.env 含真实 Key；输出 tests/evals/variance_results.json + 控制台报告。
+前置：app/.env 含真实 Key；输出 tests/evals/results/（追加式留档，永不覆盖）
+      + 控制台报告。历史各次结果与其口径、来源见 tests/evals/results/README.md。
 """
 import json
 import statistics
@@ -17,6 +18,7 @@ sys.path.insert(0, str(BASE / "tests/evals"))
 
 from app.orchestrator import load_materials, load_rules, review  # noqa: E402
 from eval_case import CASE_KEYWORDS, match_gt, TRAP_KEYWORDS  # noqa: E402
+from result_store import write_result  # noqa: E402
 
 
 def recall_once(case: str, rules: dict, materials: list[dict], gt: dict) -> dict:
@@ -96,9 +98,13 @@ def main() -> int:
               f"并集 {c['union_recall']} 陷阱误报 {c['trap_false_positive_runs']}次 "
               f"溯源 {c['traceability']} 均耗时 {c['elapsed_mean_s']}s\n", flush=True)
 
-    out = BASE / "tests/evals/variance_results.json"
-    out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    from app.agents.builder import PROMPT_VERSION
+    out = write_result("variance", report, prompt_version=PROMPT_VERSION,
+                       cases=cases, n_rounds=n,
+                       note=("多轮方差口径（检出率均值±标准差/并集/分缺陷命中/陷阱误报）；"
+                             "答辩口径待毕鑫拍板，不得据此单一结果宣称终版指标。"))
     print(f"→ {out}")
+    print(f"（追加式留档：本次结果不覆盖历史，各次口径与来源见 {out.parent / 'README.md'}）")
     return 0
 
 

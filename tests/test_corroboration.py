@@ -65,3 +65,57 @@ def test_chain_closure_with_corroboration_boost():
     assert r["closure_score"] == 0.67   # (2+1+1)/(3*2)：仅elm1有跨类印证对
     assert r["closure_level"] == "部分闭合"
     assert r["broken_elements"] == []
+
+
+# ---- AgentA 复审 #2：金额单位换算（万元 ≠ 元）----------------------------
+
+def test_moderate_pair_does_not_earn_full_score():
+    """复审 #3：同类互证(moderate)只是"同源印证"，不合规地顶格加分必须被挡下。
+
+    修正前 eid in strong_elms or eid in corr_elms 对所有印证对一律给 2 分，
+    三个要件全 covered 时会算出 1.0"已闭合"——而实际只有单证支撑。
+    """
+    cov = [{"element_id": f"elm{i}", "verdict": "covered"} for i in (1, 2, 3)]
+    moderate = [CorroborationPair(
+        element_id="elm1", proposition="银行流水×银行流水", material_a="A",
+        material_b="B", cross_type=False, strength="moderate")]
+    r = chain_closure_score(cov, moderate)
+    assert r["closure_score"] == 0.5, "仅同类互证时不得按跨类印证顶格计分"
+    assert r["closure_level"] == "部分闭合"
+
+    strong = [CorroborationPair(
+        element_id="elm1", proposition="书证×言词", material_a="A", material_b="B",
+        cross_type=True, strength="strong")]
+    assert chain_closure_score(cov, strong)["closure_score"] == 0.67
+
+
+def test_amount_unit_conversion_distinguishes_wan_from_yuan():
+    """复审 #2：100万元 与 100元 曾被解析成同一个 ¥100，凑出假印证。"""
+    mats = [
+        _mat("X-01-001", "讯问笔录", "2024年5月12日我向对方支付了100万元保证金。"),
+        _mat("X-02-001", "合同", "合同约定保证金100元，2024年5月12日签订。"),
+    ]
+    pairs = find_corroboration_pairs(
+        mats, {"elm3": ["X-01-001", "X-02-001"]}, min_shared_entities=3)
+    assert pairs == [], "百万元与百元不是同一笔钱，日期相同也不得判为印证"
+
+
+def test_amount_unit_conversion_matches_equivalent_forms():
+    """同一笔钱的不同写法应判为同一实体：46万元 == 460000元，千位符/小数一并处理。"""
+    mats = [
+        _mat("X-01-001", "讯问笔录", "2024年5月12日转账46万元给对方。"),
+        _mat("X-02-001", "银行流水", "2024年5月12日收到转账460,000.00元。"),
+    ]
+    pairs = find_corroboration_pairs(
+        mats, {"elm3": ["X-01-001", "X-02-001"]}, min_shared_entities=2)
+    assert len(pairs) == 1, "46万元 与 460,000.00元 是同一笔款，应构成印证"
+    assert "¥460000" in pairs[0].shared_entities
+
+
+def test_amount_format_avoids_scientific_notation():
+    """万元以上金额不得退化成科学计数法（%g 会把 1000000 写成 1e+06）。"""
+    from app.corroboration import _entities
+
+    ents = _entities("共支付100万元。")
+    assert "¥1000000" in ents
+    assert not any("e+" in e for e in ents)

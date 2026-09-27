@@ -19,7 +19,13 @@ DocType = Literal[
     "提取笔录", "价格认定书", "其他",
 ]
 
-CaseId = Literal["A", "B", "C"]
+CaseId = Literal["A", "B", "C", "BLIND"]
+"""案例编号。A/B/C = 正式案例；BLIND = 盲测/动态卷宗槽。
+
+BLIND 依 D24（2026-09-24，裁定人刘政）——盲测卷宗与正式案例数据空间隔离
+（data/cases/BLIND/），报告文件名携带盲测批次。契约 §1.1 规则 1 的冻结集
+据此由三值扩为四值（正式案例三值不变，新增的是盲测专用槽）。
+"""
 
 
 class Material(BaseModel):
@@ -142,12 +148,15 @@ class PipelineEvent(BaseModel):
     - event_type 枚举（D21「不够再加」预授权，D22 增补 builder_progress——仅真实模式
       流式构建过程出现，Mock 复放路径不发射）：stage_started / finding_intercepted /
       finding_released / stage_completed / run_completed / builder_progress；
+    - stage 枚举同为「不够再加」：D26 后增 corroboration（正向印证与链闭合度，
+      stage_started/stage_completed 两事件，payload 带 pairs/closure）；
     - message 承载人类可读文本（原 action/detail 合并）——CLI 打印与前端兜底显示用，
       **任何消费方禁止解析 message 内容**（语义只看 event_type + payload）；
     - seq 语义与取值不变：全局递增 0..n，SSE Last-Event-ID 断线续传依赖（红线）。
     """
     seq: int
-    stage: Literal["builder", "reconciler", "auditor", "adjudicator", "jev", "done"]
+    stage: Literal["builder", "reconciler", "auditor", "adjudicator",
+                   "corroboration", "jev", "done"]
     event_type: Literal["stage_started", "finding_intercepted", "finding_released",
                         "stage_completed", "run_completed", "builder_progress",
                         "jev_review", "jev_degraded"]

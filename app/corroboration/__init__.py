@@ -26,16 +26,35 @@ _TYPE_STRENGTH = {
 }
 
 # 实体抽取：金额/日期/人名代称/账号
-_AMOUNT_RE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(?:万?元)")
+# 金额必须捕获单位：写成"万?元"会把 100万元 与 100元 都取成 100，
+# 于是两笔差一万倍的款项被判为同一实体、凑成假印证（AgentA 复审 #2）。
+_AMOUNT_RE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(万元|元)")
+_UNIT_FACTOR = {"万元": 10000.0, "元": 1.0}
 _DATE_RE = re.compile(r"20\d{2}[-/年]\d{1,2}[-/月]\d{1,2}")
 _ENTITY_RE = re.compile(r"[\u4e00-\u9fa5]{1,3}(?:某|××|\*\*)[\u4e00-\u9fa5]{0,4}")
+
+
+def _norm_amount(num: str, unit: str) -> float:
+    """金额统一换算为元：千位符与小数一并处理。"""
+    return float(num.replace(",", "")) * _UNIT_FACTOR.get(unit, 1.0)
+
+
+def _fmt_amount(v: float) -> str:
+    """金额规范化文本：整数不带小数位，小数保留有效两位。
+
+    不用 %g——万元以上会退化为科学计数法（1000000 → 1e+06），
+    同一笔钱在比对两侧可能算出不同文本。
+    """
+    if abs(v - round(v)) < 1e-9:
+        return str(int(round(v)))
+    return f"{v:.2f}".rstrip("0").rstrip(".")
 
 
 def _entities(text: str) -> set[str]:
     """抽取关键实体（金额规范化数字/日期/代称实体）。"""
     ents: set[str] = set()
-    for a in _AMOUNT_RE.findall(text):
-        ents.add(f"¥{float(a.replace(',', '')):.0f}")
+    for num, unit in _AMOUNT_RE.findall(text):
+        ents.add(f"¥{_fmt_amount(_norm_amount(num, unit))}")
     for d in _DATE_RE.findall(text):
         ents.add(re.sub(r"[年月]", "-", d).rstrip("-"))
     for e in _ENTITY_RE.findall(text):
@@ -122,14 +141,14 @@ def chain_closure_score(
     """证据链闭合度评估（D27 第三层：排除合理怀疑的数字化近似）。
 
     评分规则：
-      covered + 有跨类印证对     = 闭合 (2 分/要件)
-      covered 无印证对           = 单证支撑 (1 分)
+      covered + 强跨类印证对     = 闭合 (2 分/要件)
+      covered 无强印证对         = 单证支撑 (1 分)——含仅有同类互证(moderate)的情形，
+                                  同类互证只表示"同源印证"，不产生独立支撑力，不加分
       partial                    = 部分闭合 (1 分)
       missing                    = 断裂 (0 分)
       disputed / not_applicable  = 不计入
     """
     total, score, broken = 0, 0, []
-    corr_elms = {p.element_id for p in corroboration_pairs}
     strong_elms = {p.element_id for p in corroboration_pairs if p.strength == "strong"}
     for cv in element_coverage:
         eid = cv.get("element_id", "")
@@ -138,10 +157,7 @@ def chain_closure_score(
             continue
         total += 1
         if v == "covered":
-            if eid in strong_elms or eid in corr_elms:
-                score += 2
-            else:
-                score += 1
+            score += 2 if eid in strong_elms else 1
         elif v == "partial":
             score += 1
             broken.append(f"{eid}(partial)")

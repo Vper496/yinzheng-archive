@@ -16,6 +16,7 @@ import os
 import yaml
 import threading
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -42,7 +43,19 @@ def rules_cache() -> dict:
     if _rules_cache is None:
         _rules_cache = yaml.safe_load(_rules_path().read_text(encoding="utf-8"))
     return _rules_cache
-CASE_IDS = ("A", "B", "C")
+
+
+def _known_crime_ids() -> set[str]:
+    """规则表可读时的犯罪类型集合；规则表不可读（如隔离数据目录）则不拦截。"""
+    try:
+        return set(rules_cache().keys())
+    except Exception:
+        return set()
+BUILTIN_CASE_IDS = ("A", "B", "C")
+# D24 盲测/动态卷宗槽：与正式案例数据空间隔离在 data/cases/BLIND/。
+# 盲测卷宗随时上传即跑（蒋老师盲测、评委自带卷宗演示），跑完可清空重跑。
+DYNAMIC_CASE_IDS = ("BLIND",)
+CASE_IDS = BUILTIN_CASE_IDS + DYNAMIC_CASE_IDS
 
 
 class RunRequest(BaseModel):
@@ -89,6 +102,32 @@ def _load_case_materials(case_id: str) -> list[dict] | None:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _case_meta(case_id: str) -> dict:
+    """卷宗元数据：crime_id / 盲测批次 / 上传时间。
+
+    动态卷宗（BLIND）没有 ground_truth.json，犯罪类型与批次全靠这份元数据；
+    正式案例仍以 ground_truth.json 为准，元数据只做补充。
+    """
+    path = _data_dir() / "cases" / case_id / "case_meta.json"
+    if path.exists():
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+    return {}
+
+
+def _case_crime_id(case_id: str) -> str:
+    """犯罪类型解析顺序：case_meta.json > ground_truth.json > crime224 兜底。"""
+    meta_crime = _case_meta(case_id).get("crime_id")
+    if meta_crime:
+        return meta_crime
+    gt = _data_dir() / "cases" / case_id / "ground_truth.json"
+    if gt.exists():
+        return json.loads(gt.read_text(encoding="utf-8")).get("crime_id", "crime224")
+    return "crime224"
+
+
 def _auth(request: Request) -> None:
     token = os.environ.get("YINZHENG_API_TOKEN")
     if token and request.headers.get("authorization") != f"Bearer {token}":
@@ -108,6 +147,8 @@ def _run_worker(store: RunStore, run_id: str, case_id: str, materials: list[dict
                 store.finish(run_id, {
                     "findings": [f.model_dump(mode="json") for f in item.findings],
                     "coverage": item.coverage,
+                    "corroboration": item.corroboration,
+                    "closure": item.closure,
                     "record": item.record.model_dump(mode="json"),
                     "search_logs": [log.model_dump(mode="json") for log in item.search_logs],
                 })
@@ -148,21 +189,32 @@ def create_app() -> FastAPI:
             doc_types: dict[str, int] = {}
             for m in mats:
                 doc_types[m["doc_type"]] = doc_types.get(m["doc_type"], 0) + 1
-            crime_id = "crime224"
-            gt = _data_dir() / "cases" / cid / "ground_truth.json"
-            if gt.exists():
-                crime_id = json.loads(gt.read_text(encoding="utf-8")).get("crime_id", crime_id)
-            cases.append({"case_id": cid, "crime_id": crime_id,
+            meta = _case_meta(cid)
+            cases.append({"case_id": cid, "crime_id": _case_crime_id(cid),
                           "material_count": len(mats),
                           "doc_types": doc_types,
+                          "is_dynamic": cid in DYNAMIC_CASE_IDS,
+                          "batch": meta.get("batch", ""),
+                          "uploaded_at": meta.get("uploaded_at", ""),
                           "has_mock_fixture": (_data_dir() / "cases" / cid / "mock_reply.json").exists()})
         return {"items": cases, "total": len(cases)}
 
     @app.post("/api/v1/cases", dependencies=[Depends(_auth)])
     async def upload_case(case_id: Annotated[str, Form()],
-                          files: Annotated[list[UploadFile], File()]) -> dict:
+                          files: Annotated[list[UploadFile], File()],
+                          crime_id: Annotated[str, Form()] = "crime224",
+                          batch: Annotated[str, Form()] = "") -> dict:
+        """上传卷宗 → 解析 → 落盘 materials.json（A/B/C 更新 / BLIND 动态槽）。
+
+        BLIND（D24）：盲测与"评委自带卷宗"演示用——数据与正式案例完全隔离，
+        批次名 batch 记入 case_meta.json，报告文件名据此区分。
+        """
         if case_id not in CASE_IDS:
-            raise ApiError(400, "bad_input", f"case_id 须为 A/B/C，收到：{case_id}")
+            raise ApiError(400, "bad_input",
+                           f"case_id 须为 {'/'.join(CASE_IDS)}，收到：{case_id}")
+        known = _known_crime_ids()
+        if known and crime_id not in known:
+            raise ApiError(400, "bad_input", f"规则表 {crime_id} 不存在")
         case_dir = _data_dir() / "cases" / case_id
         case_dir.mkdir(parents=True, exist_ok=True)
         all_materials = []
@@ -181,12 +233,37 @@ def create_app() -> FastAPI:
             (case_dir / "materials.json").write_text(
                 json.dumps([m.model_dump(mode="json") for m in all_materials],
                            ensure_ascii=False, indent=2), encoding="utf-8")
+            meta = {"case_id": case_id, "crime_id": crime_id,
+                    "batch": batch or ("动态卷宗" if case_id in DYNAMIC_CASE_IDS else ""),
+                    "uploaded_at": datetime.now().isoformat(timespec="seconds"),
+                    "source_files": [p.name for p in sorted(case_dir.glob("*.docx"))],
+                    "dynamic": case_id in DYNAMIC_CASE_IDS}
+            (case_dir / "case_meta.json").write_text(
+                json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
         except ApiError:
             raise
         except Exception as e:
             raise ApiError(422, "parse_failed", f"卷宗解析失败：{e}") from e
-        return {"case_id": case_id, "materials": previews,
+        return {"case_id": case_id, "crime_id": crime_id, "batch": meta["batch"],
+                "dynamic": meta["dynamic"], "materials": previews,
                 "total": len(all_materials)}
+
+    @app.delete("/api/v1/cases/{case_id}", dependencies=[Depends(_auth)])
+    def delete_dynamic_case(case_id: str) -> dict:
+        """清空动态卷宗槽（仅 BLIND）——盲测批次跑完可复位，正式案例 A/B/C 不可删。"""
+        if case_id not in DYNAMIC_CASE_IDS:
+            raise ApiError(400, "bad_input",
+                           f"仅动态卷宗槽可清空（{'/'.join(DYNAMIC_CASE_IDS)}）；"
+                           f"正式案例 {case_id} 不可删除")
+        case_dir = _data_dir() / "cases" / case_id
+        if not case_dir.exists():
+            raise ApiError(404, "not_found", f"动态卷宗槽 {case_id} 当前为空")
+        removed = 0
+        for p in case_dir.iterdir():
+            if p.is_file() and p.suffix.lower() in (".docx", ".json", ".md"):
+                p.unlink()
+                removed += 1
+        return {"case_id": case_id, "removed_files": removed}
 
     @app.get("/api/v1/cases/{case_id}/materials", dependencies=[Depends(_auth)])
     def case_materials(case_id: str, offset: int = 0, limit: int = 100) -> dict:
@@ -288,7 +365,17 @@ def create_app() -> FastAPI:
         state = store.get(run_id)
         return {"run_id": run_id, "case_id": state.case_id, "mock": state.mock,
                 "coverage": result["coverage"], "audit": result["record"],
+                "closure": result.get("closure", {}),
+                "corroboration": result.get("corroboration", []),
                 "search_logs": result["search_logs"]}
+
+    @app.get("/api/v1/runs/{run_id}/corroboration", dependencies=[Depends(_auth)])
+    def run_corroboration(run_id: str) -> dict:
+        """正向印证关系图数据源（D28）：证据间相互支撑的对 + 链闭合度。"""
+        result = _finished_result(run_id)
+        return {"run_id": run_id,
+                "closure": result.get("closure", {}),
+                "items": result.get("corroboration", [])}
 
     @app.get("/api/v1/runs/{run_id}/findings", dependencies=[Depends(_auth)])
     def run_findings(run_id: str) -> dict:

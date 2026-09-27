@@ -1,0 +1,90 @@
+"""盲测一键通道测试（D24 BLIND 命名空间）。
+
+覆盖：卷宗目录 → BLIND 命名空间落盘（隔离于 A/B/C）→ 流水线跑通 →
+报告含全部必备章节与实跑数字 → 批次名进文件名（同目录多次盲测不互相覆盖）。
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import blindtest  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC_DOCX = ROOT / "data" / "cases" / "A" / "docx" / "01_受案登记表.docx"
+
+
+@pytest.fixture
+def blind_env(tmp_path, monkeypatch):
+    """隔离数据目录：盲测产物落 tmp，仓库数据零触碰。"""
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    monkeypatch.setenv("YINZHENG_RULES", str(ROOT / "data" / "standards" / "element_rules.yaml"))
+    dossier = tmp_path / "卷宗"
+    dossier.mkdir()
+    (dossier / SRC_DOCX.name).write_bytes(SRC_DOCX.read_bytes())
+    return tmp_path, dossier
+
+
+def test_ingest_lands_in_blind_namespace_and_isolated(blind_env):
+    tmp_path, dossier = blind_env
+    materials, previews, meta = blindtest.ingest_dossier(dossier, "crime224", "2026-10-05-蒋老师")
+
+    case_dir = tmp_path / "cases" / "BLIND"
+    assert (case_dir / "materials.json").exists()
+    assert meta["batch"] == "2026-10-05-蒋老师" and meta["dynamic"] is True
+    assert meta["crime_id"] == "crime224"
+    assert all(m["case_id"] == "BLIND" for m in materials)
+    assert all(m["material_id"].startswith("BLIND-") for m in materials)
+    assert all(m["source_file"].startswith("data/cases/BLIND/") for m in materials)
+    assert previews and previews[0]["segments"] >= 1
+    # 隔离：正式案例目录一份都没动
+    assert not (tmp_path / "cases" / "A").exists()
+
+
+def test_report_contains_required_sections(blind_env):
+    tmp_path, dossier = blind_env
+    materials, previews, meta = blindtest.ingest_dossier(dossier, "crime224", "冒烟")
+    outcome, events, elapsed = blindtest.run_pipeline(materials, "crime224", mock=True)
+    report = blindtest.render_report("冒烟", meta, previews, outcome, events, elapsed, True)
+
+    # 必备章节：声明 / 解析 / 总览 / 闭合度 / 三类结论 / 审计可复核
+    for section in ("数据与结论声明", "卷宗解析结果", "结论总览",
+                    "证据链闭合度", "要件证据缺口", "材料间事实冲突",
+                    "取证程序瑕疵", "审计与可复核性"):
+        assert section in report, f"报告缺少章节：{section}"
+    # 实跑数字与隔离口径在场
+    assert "data/cases/BLIND/" in report
+    assert outcome.record.conclusions_sha256[:16] in report
+    assert "拦截" in report and "引注溯源" in report
+    # 没有复放数据的卷宗：Mock 如实空，报告必须如实写 0 而不是编结论
+    assert f"放行 {len(outcome.findings)} 条" in report
+    assert "必须经办案人员" in report          # 人工复核声明不可省
+
+
+def test_batch_name_keeps_reports_apart(blind_env):
+    """批次名进文件名——同目录回流多次盲测互不覆盖。"""
+    tmp_path, dossier = blind_env
+    materials, previews, meta = blindtest.ingest_dossier(dossier, "crime224", "批次一")
+    outcome, events, elapsed = blindtest.run_pipeline(materials, "crime224", mock=True)
+    case_dir = tmp_path / "cases" / "BLIND"
+    for batch in ("批次一", "批次二"):
+        (case_dir / f"blindtest_report_{batch}.md").write_text(
+            blindtest.render_report(batch, meta, previews, outcome, events, elapsed, True),
+            encoding="utf-8")
+    assert (case_dir / "blindtest_report_批次一.md").exists()
+    assert (case_dir / "blindtest_report_批次二.md").exists()
+
+    # 原始结果留档可复演：事件流完整在册
+    run = json.loads(json.dumps({"events": [e.model_dump(mode="json") for e in events]}))
+    stages = {e["stage"] for e in run["events"]}
+    assert {"builder", "auditor", "adjudicator", "corroboration"} <= stages
+
+
+def test_slug_makes_batch_filename_safe():
+    assert blindtest._slug("蒋老师 盲测/第一批") == "蒋老师-盲测-第一批"
+    assert blindtest._slug("   ") .startswith("batch-")

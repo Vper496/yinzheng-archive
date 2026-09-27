@@ -41,7 +41,16 @@ KIND_KEYWORDS = [
     ('转出', '资金流动'), ('汇款', '资金流动'), ('提取', '取证'),
     ('扣押', '取证'), ('冻结', '取证'), ('鉴定', '鉴定审计'), ('审计', '鉴定审计'),
 ]
-AMOUNT_RE = re.compile(r'(\d[\d,]*(?:\.\d+)?)\s*(?:万?元)')
+AMOUNT_RE = re.compile(r'(\d[\d,]*(?:\.\d+)?)\s*(万元|元)')
+_UNIT_FACTOR = {'万元': 10000.0, '元': 1.0}
+
+
+def _to_yuan(num: str, unit: str) -> float:
+    """金额统一换算为元——与 corroboration 同一口径（AgentA 复审 #2 同源缺陷）。
+
+    此前 `万?元` 把"46万元"读成 46，时间线视图上百万级与个位级金额同形。
+    """
+    return float(num.replace(',', '')) * _UNIT_FACTOR.get(unit, 1.0)
 
 
 def _parse_date(m: re.Match, has_year: bool, last_year: str | None) -> tuple[str | None, bool]:
@@ -107,7 +116,7 @@ def extract(materials: list[dict]) -> list[dict]:
                 'significance': _significance(_classify(sentence)),
                 'material_id': m['material_id'],
                 'quoted_text': sentence[:160],
-                'amounts': [float(a.replace(',', '')) for a in amounts][:4],
+                'amounts': [_to_yuan(n, u) for n, u in amounts][:4],
             }
             key = (ev['date'], ev['kind'], ev['material_id'], ev['quoted_text'][:40])
             if key not in seen:

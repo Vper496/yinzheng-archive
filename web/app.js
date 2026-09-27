@@ -9,10 +9,13 @@ const { createApp, ref, reactive, computed, nextTick } = Vue;
 const API = "/api/v1";
 const TYPE_ZH = { gap: "要件证据缺口", conflict: "材料间事实冲突", procedure: "取证程序瑕疵" };
 const SEV_ZH = { high: "高", medium: "中", low: "低" };
-const STAGE_ZH = { builder: "构建", auditor: "审计", adjudicator: "裁决", done: "完成" };
-const VERDICT_ZH = { covered: "已覆盖", partial: "部分覆盖", missing: "未覆盖" };
+const STAGE_ZH = { builder: "构建", auditor: "审计", reconciler: "核对",
+                   adjudicator: "裁决", corroboration: "印证", jev: "判断门", done: "完成" };
+const VERDICT_ZH = { covered: "已覆盖", partial: "部分覆盖", missing: "未覆盖",
+                     not_applicable: "无需考察", disputed: "存在争议" };
 const EVT_ZH = { stage_started: "开始", finding_intercepted: "拦截", finding_released: "放行",
-                 stage_completed: "完成", run_completed: "终局" };
+                 stage_completed: "完成", run_completed: "终局", builder_progress: "生成中",
+                 jev_review: "判断门复核", jev_degraded: "判断门降级" };
 
 createApp({
   setup() {

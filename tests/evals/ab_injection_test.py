@@ -5,7 +5,8 @@
 对比检出率均值与分缺陷命中。
 
 用法：python tests/evals/ab_injection_test.py [n=2] [cases=A,B]
-输出：tests/evals/ab_injection_results.json + 控制台对照表。
+输出：tests/evals/results/（追加式留档，永不覆盖）+ 控制台对照表。
+      历史各次结果与其口径、来源见 tests/evals/results/README.md。
 """
 import json
 import statistics
@@ -18,6 +19,7 @@ sys.path.insert(0, str(BASE / "tests/evals"))
 
 from app.orchestrator import load_materials, load_rules, review  # noqa: E402
 from eval_case import CASE_KEYWORDS, match_gt  # noqa: E402
+from result_store import write_result  # noqa: E402
 
 
 def recall_once(case, rules, materials, gt):
@@ -96,8 +98,11 @@ def main() -> int:
     finally:
         builder_mod._evidence_review_brief = real_brief
 
-    out = BASE / "tests/evals/ab_injection_results.json"
-    out.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
+    from app.agents.builder import PROMPT_VERSION
+    out = write_result("ab_injection", results, prompt_version=PROMPT_VERSION,
+                       cases=cases, n_rounds=n,
+                       note=("A/B 对照：证据审查细则注入开关对检出率的影响（同卷宗同版本各 n 轮）。"
+                             "结论只用于工程决策，不作为答辩检出率指标。"))
 
     print("\n===== 对照结论 =====")
     for case, r in results.items():
