@@ -34,16 +34,30 @@ def test_ingest_lands_in_blind_namespace_and_isolated(blind_env):
     tmp_path, dossier = blind_env
     materials, previews, meta = blindtest.ingest_dossier(dossier, "crime224", "2026-10-05-蒋老师")
 
-    case_dir = tmp_path / "cases" / "BLIND"
-    assert (case_dir / "materials.json").exists()
-    assert meta["batch"] == "2026-10-05-蒋老师" and meta["dynamic"] is True
+    sid = meta["session_id"]
+    session_dir = tmp_path / "cases" / "BLIND" / "sessions" / sid
+    assert (session_dir / "materials.json").exists()
+    assert meta["label"] == "2026-10-05-蒋老师" and meta["anonymous"] is True
     assert meta["crime_id"] == "crime224"
     assert all(m["case_id"] == "BLIND" for m in materials)
     assert all(m["material_id"].startswith("BLIND-") for m in materials)
-    assert all(m["source_file"].startswith("data/cases/BLIND/") for m in materials)
+    assert all(m["source_file"] == f"data/cases/BLIND/sessions/{sid}/{SRC_DOCX.name}"
+               for m in materials)
+    assert (session_dir / SRC_DOCX.name).exists()      # 卷宗原件留档进会话目录
     assert previews and previews[0]["segments"] >= 1
     # 隔离：正式案例目录一份都没动
     assert not (tmp_path / "cases" / "A").exists()
+
+
+def test_two_batches_do_not_overwrite_each_other(blind_env):
+    """两次盲测各成会话、互不覆盖——与 API /sessions 同一布局（共享槽的老毛病）。"""
+    tmp_path, dossier = blind_env
+    _, _, m1 = blindtest.ingest_dossier(dossier, "crime224", "第一批")
+    _, _, m2 = blindtest.ingest_dossier(dossier, "crime224", "第二批")
+    assert m1["session_id"] != m2["session_id"]
+    root = tmp_path / "cases" / "BLIND" / "sessions"
+    assert (root / m1["session_id"] / "materials.json").exists()
+    assert (root / m2["session_id"] / "materials.json").exists()
 
 
 def test_report_contains_required_sections(blind_env):
@@ -100,18 +114,18 @@ def test_coverage_board_renders_element_labels_and_five_states():
     assert "完全缺失要件：elm2" in report                   # partial 与 missing 分开表述
 
 
-def test_batch_name_keeps_reports_apart(blind_env):
-    """批次名进文件名——同目录回流多次盲测互不覆盖。"""
+def test_session_name_keeps_reports_apart(blind_env):
+    """批次名进会话目录与文件名——多次盲测回流互不覆盖。"""
     tmp_path, dossier = blind_env
     materials, previews, meta = blindtest.ingest_dossier(dossier, "crime224", "批次一")
     outcome, events, elapsed = blindtest.run_pipeline(materials, "crime224", mock=True)
-    case_dir = tmp_path / "cases" / "BLIND"
+    session_dir = tmp_path / "cases" / "BLIND" / "sessions" / meta["session_id"]
     for batch in ("批次一", "批次二"):
-        (case_dir / f"blindtest_report_{batch}.md").write_text(
+        (session_dir / f"blindtest_report_{batch}.md").write_text(
             blindtest.render_report(batch, meta, previews, outcome, events, elapsed, True),
             encoding="utf-8")
-    assert (case_dir / "blindtest_report_批次一.md").exists()
-    assert (case_dir / "blindtest_report_批次二.md").exists()
+    assert (session_dir / "blindtest_report_批次一.md").exists()
+    assert (session_dir / "blindtest_report_批次二.md").exists()
 
     # 原始结果留档可复演：事件流完整在册
     run = json.loads(json.dumps({"events": [e.model_dump(mode="json") for e in events]}))

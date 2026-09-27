@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 
 import yaml
 import threading
@@ -51,11 +52,13 @@ def _known_crime_ids() -> set[str]:
         return set(rules_cache().keys())
     except Exception:
         return set()
-BUILTIN_CASE_IDS = ("A", "B", "C")
-# D24 盲测/动态卷宗槽：与正式案例数据空间隔离在 data/cases/BLIND/。
-# 盲测卷宗随时上传即跑（蒋老师盲测、评委自带卷宗演示），跑完可清空重跑。
-DYNAMIC_CASE_IDS = ("BLIND",)
-CASE_IDS = BUILTIN_CASE_IDS + DYNAMIC_CASE_IDS
+CASE_IDS = ("A", "B", "C")
+"""正式案例三值（契约 §1.1 规则 1 冻结集）。
+
+动态上传的卷宗**不进正式案例命名空间**——走匿名会话（见 /sessions 端点组）：
+每个会话独立落盘 data/cases/BLIND/sessions/<sid>/，互不覆盖；
+Material.case_id 取盲测命名空间 BLIND（D24），会话隔离体现在目录与运行上。
+"""
 
 
 class RunRequest(BaseModel):
@@ -103,11 +106,7 @@ def _load_case_materials(case_id: str) -> list[dict] | None:
 
 
 def _case_meta(case_id: str) -> dict:
-    """卷宗元数据：crime_id / 盲测批次 / 上传时间。
-
-    动态卷宗（BLIND）没有 ground_truth.json，犯罪类型与批次全靠这份元数据；
-    正式案例仍以 ground_truth.json 为准，元数据只做补充。
-    """
+    """卷宗元数据（犯罪类型等）。正式案例仍以 ground_truth.json 为准，元数据只做补充。"""
     path = _data_dir() / "cases" / case_id / "case_meta.json"
     if path.exists():
         try:
@@ -126,6 +125,74 @@ def _case_crime_id(case_id: str) -> str:
     if gt.exists():
         return json.loads(gt.read_text(encoding="utf-8")).get("crime_id", "crime224")
     return "crime224"
+
+
+# ---- 匿名会话（动态案例）------------------------------------------------------
+# 需求口径：动态案例「匿名会话」——上传者无需命名案例、无需登录，上传即得一个
+# 自己的会话；各会话的卷宗与运行相互隔离。
+# 为什么不是"一个共享槽"：此前把动态卷宗都塞进 data/cases/BLIND/materials.json，
+# 两个上传者会互相覆盖（实证：甲上传 1 段材料，乙再上传后甲的材料消失、
+# case_meta 只剩乙）。会话化后每个上传落自己的目录，互不可见。
+
+SESSION_CASE_ID = "BLIND"          # Material.case_id 取值（D24 盲测命名空间）
+_SID_RE = re.compile(r"[A-Za-z0-9]{6,32}")
+_run_sources: dict[str, str] = {}   # run_id → 会话 side（timeline 等按运行取材料用）
+
+
+def _sessions_root() -> Path:
+    return _data_dir() / "cases" / SESSION_CASE_ID / "sessions"
+
+
+def _safe_sid(sid: str) -> str:
+    """会话 ID 只允许字母数字——它是目录名的一部分，必须防路径穿越。"""
+    if not sid or not _SID_RE.fullmatch(sid):
+        raise ApiError(400, "bad_input", f"会话 ID 非法：{sid!r}")
+    return sid
+
+
+def _session_dir(sid: str) -> Path:
+    return _sessions_root() / _safe_sid(sid)
+
+
+def _session_meta(sid: str) -> dict:
+    path = _session_dir(sid) / "case_meta.json"
+    if not path.exists():
+        raise ApiError(404, "not_found", f"会话 {sid} 不存在")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ApiError(500, "internal", f"会话元数据损坏：{e}") from e
+
+
+def _load_session_materials(sid: str) -> list[dict]:
+    path = _session_dir(sid) / "materials.json"
+    if not path.exists():
+        raise ApiError(404, "not_found", f"会话 {sid} 无卷宗材料")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _all_sessions() -> list[dict]:
+    """全部会话（新→旧）。只回元数据，不回卷宗正文——匿名会话之间互不可见内容。"""
+    root = _sessions_root()
+    if not root.exists():
+        return []
+    items = []
+    for d in root.iterdir():
+        if d.is_dir() and (d / "case_meta.json").exists():
+            try:
+                items.append(json.loads((d / "case_meta.json").read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                continue
+    items.sort(key=lambda m: m.get("created_at", ""), reverse=True)
+    return items
+
+
+def _materials_for_run(state, run_id: str) -> list[dict] | None:
+    """按运行取卷宗材料：会话运行取会话目录，正式案例取案例目录。"""
+    sid = _run_sources.get(run_id)
+    if sid:
+        return _load_session_materials(sid)
+    return _load_case_materials(state.case_id)
 
 
 def _auth(request: Request) -> None:
@@ -189,32 +256,30 @@ def create_app() -> FastAPI:
             doc_types: dict[str, int] = {}
             for m in mats:
                 doc_types[m["doc_type"]] = doc_types.get(m["doc_type"], 0) + 1
-            meta = _case_meta(cid)
             cases.append({"case_id": cid, "crime_id": _case_crime_id(cid),
                           "material_count": len(mats),
                           "doc_types": doc_types,
-                          "is_dynamic": cid in DYNAMIC_CASE_IDS,
-                          "batch": meta.get("batch", ""),
-                          "uploaded_at": meta.get("uploaded_at", ""),
                           "has_mock_fixture": (_data_dir() / "cases" / cid / "mock_reply.json").exists()})
         return {"items": cases, "total": len(cases)}
 
+    @app.get("/api/v1/rules", dependencies=[Depends(_auth)])
+    def list_rules() -> dict:
+        """规则表罪名清单（前端罪名下拉动态化——加罪名只改 YAML，前端零改动）。"""
+        all_rules = rules_cache()
+        return {"items": [{"crime_id": cid, "crime_name": r.get("crime_name", cid),
+                           "element_count": len(r.get("elements", []))}
+                          for cid, r in all_rules.items()],
+                "total": len(all_rules)}
+
     @app.post("/api/v1/cases", dependencies=[Depends(_auth)])
     async def upload_case(case_id: Annotated[str, Form()],
-                          files: Annotated[list[UploadFile], File()],
-                          crime_id: Annotated[str, Form()] = "crime224",
-                          batch: Annotated[str, Form()] = "") -> dict:
-        """上传卷宗 → 解析 → 落盘 materials.json（A/B/C 更新 / BLIND 动态槽）。
+                          files: Annotated[list[UploadFile], File()]) -> dict:
+        """正式案例 A/B/C 的 docx 上传（更新内置卷宗）。
 
-        BLIND（D24）：盲测与"评委自带卷宗"演示用——数据与正式案例完全隔离，
-        批次名 batch 记入 case_meta.json，报告文件名据此区分。
+        动态/匿名上传走 `POST /sessions`——不占用正式案例命名空间。
         """
         if case_id not in CASE_IDS:
-            raise ApiError(400, "bad_input",
-                           f"case_id 须为 {'/'.join(CASE_IDS)}，收到：{case_id}")
-        known = _known_crime_ids()
-        if known and crime_id not in known:
-            raise ApiError(400, "bad_input", f"规则表 {crime_id} 不存在")
+            raise ApiError(400, "bad_input", f"case_id 须为 A/B/C，收到：{case_id}")
         case_dir = _data_dir() / "cases" / case_id
         case_dir.mkdir(parents=True, exist_ok=True)
         all_materials = []
@@ -233,37 +298,87 @@ def create_app() -> FastAPI:
             (case_dir / "materials.json").write_text(
                 json.dumps([m.model_dump(mode="json") for m in all_materials],
                            ensure_ascii=False, indent=2), encoding="utf-8")
-            meta = {"case_id": case_id, "crime_id": crime_id,
-                    "batch": batch or ("动态卷宗" if case_id in DYNAMIC_CASE_IDS else ""),
-                    "uploaded_at": datetime.now().isoformat(timespec="seconds"),
-                    "source_files": [p.name for p in sorted(case_dir.glob("*.docx"))],
-                    "dynamic": case_id in DYNAMIC_CASE_IDS}
-            (case_dir / "case_meta.json").write_text(
+        except ApiError:
+            raise
+        except Exception as e:
+            raise ApiError(422, "parse_failed", f"卷宗解析失败：{e}") from e
+        return {"case_id": case_id, "materials": previews,
+                "total": len(all_materials)}
+
+    # ---- 匿名会话（动态案例）----
+    @app.post("/api/v1/sessions", dependencies=[Depends(_auth)])
+    async def create_session(files: Annotated[list[UploadFile], File()],
+                             crime_id: Annotated[str, Form()] = "crime224",
+                             label: Annotated[str, Form()] = "") -> dict:
+        """匿名会话：上传卷宗即得一个独立会话（无需登录、无需命名案例）。
+
+        各会话落自己的目录 data/cases/BLIND/sessions/<sid>/，**互不覆盖、互不可见**；
+        label 仅供上传者自己识别（如"蒋老师第一批"），留空即纯匿名。
+        """
+        known = _known_crime_ids()
+        if known and crime_id not in known:
+            raise ApiError(400, "bad_input", f"规则表 {crime_id} 不存在")
+        sid = uuid.uuid4().hex[:12]
+        session_dir = _session_dir(sid)
+        session_dir.mkdir(parents=True, exist_ok=False)   # uuid 唯一，已存在即异常
+        all_materials, previews = [], []
+        try:
+            for doc_seq, f in enumerate(files, 1):
+                if not f.filename or not f.filename.lower().endswith(".docx"):
+                    raise ApiError(415, "unsupported_file",
+                                   f"暂仅支持 docx（P0-3 解析器范围），收到：{f.filename}")
+                target = session_dir / Path(f.filename).name
+                target.write_bytes(await f.read())
+                for m in parse_docx(str(target), SESSION_CASE_ID, doc_seq):
+                    # source_file 指向会话目录内的真实位置（契约 §1.1 规则 4 只要求
+                    # data/cases/{case_id}/ 前缀，此处更精确）；重建 Material 走一次校验
+                    fixed = m.model_dump(mode="json")
+                    fixed["source_file"] = f"data/cases/{SESSION_CASE_ID}/sessions/{sid}/{target.name}"
+                    m = type(m)(**fixed)
+                    all_materials.append(m)
+                    previews.append({"material_id": m.material_id, "doc_type": m.doc_type,
+                                     "seq": m.seq, "preview": m.text[:50]})
+            (session_dir / "materials.json").write_text(
+                json.dumps([m.model_dump(mode="json") for m in all_materials],
+                           ensure_ascii=False, indent=2), encoding="utf-8")
+            meta = {"session_id": sid, "case_id": SESSION_CASE_ID, "crime_id": crime_id,
+                    "label": label, "anonymous": True,
+                    "created_at": datetime.now().isoformat(timespec="seconds"),
+                    "source_files": [p.name for p in sorted(session_dir.glob("*.docx"))]}
+            (session_dir / "case_meta.json").write_text(
                 json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
         except ApiError:
             raise
         except Exception as e:
             raise ApiError(422, "parse_failed", f"卷宗解析失败：{e}") from e
-        return {"case_id": case_id, "crime_id": crime_id, "batch": meta["batch"],
-                "dynamic": meta["dynamic"], "materials": previews,
-                "total": len(all_materials)}
+        return {"session_id": sid, "case_id": SESSION_CASE_ID, "crime_id": crime_id,
+                "label": label, "materials": previews, "total": len(all_materials)}
 
-    @app.delete("/api/v1/cases/{case_id}", dependencies=[Depends(_auth)])
-    def delete_dynamic_case(case_id: str) -> dict:
-        """清空动态卷宗槽（仅 BLIND）——盲测批次跑完可复位，正式案例 A/B/C 不可删。"""
-        if case_id not in DYNAMIC_CASE_IDS:
-            raise ApiError(400, "bad_input",
-                           f"仅动态卷宗槽可清空（{'/'.join(DYNAMIC_CASE_IDS)}）；"
-                           f"正式案例 {case_id} 不可删除")
-        case_dir = _data_dir() / "cases" / case_id
-        if not case_dir.exists():
-            raise ApiError(404, "not_found", f"动态卷宗槽 {case_id} 当前为空")
+    @app.get("/api/v1/sessions", dependencies=[Depends(_auth)])
+    def list_sessions() -> dict:
+        items = _all_sessions()
+        return {"items": items, "total": len(items)}
+
+    @app.get("/api/v1/sessions/{sid}", dependencies=[Depends(_auth)])
+    def session_detail(sid: str) -> dict:
+        meta = _session_meta(sid)
+        mats = _load_session_materials(sid)
+        runs = [s.run_id for s in store.latest_first() if _run_sources.get(s.run_id) == sid]
+        return {"session": meta, "material_count": len(mats), "run_ids": runs}
+
+    @app.delete("/api/v1/sessions/{sid}", dependencies=[Depends(_auth)])
+    def delete_session(sid: str) -> dict:
+        """清空该会话（只影响自己那一个会话；正式案例与其它会话不受影响）。"""
+        session_dir = _session_dir(sid)
+        if not session_dir.exists():
+            raise ApiError(404, "not_found", f"会话 {sid} 不存在")
         removed = 0
-        for p in case_dir.iterdir():
-            if p.is_file() and p.suffix.lower() in (".docx", ".json", ".md"):
+        for p in session_dir.iterdir():
+            if p.is_file():
                 p.unlink()
                 removed += 1
-        return {"case_id": case_id, "removed_files": removed}
+        session_dir.rmdir()
+        return {"session_id": sid, "removed_files": removed}
 
     @app.get("/api/v1/cases/{case_id}/materials", dependencies=[Depends(_auth)])
     def case_materials(case_id: str, offset: int = 0, limit: int = 100) -> dict:
@@ -313,6 +428,27 @@ def create_app() -> FastAPI:
             args=(store, run_id, case_id, materials, rules_all, req.crime_id, fixture, mock),
             daemon=True, name=f"run-{run_id}").start()
         return {"run_id": run_id, "mock": mock, "case_id": case_id, "crime_id": req.crime_id}
+
+    @app.post("/api/v1/sessions/{sid}/runs", dependencies=[Depends(_auth)])
+    def start_session_run(sid: str, req: RunRequest | None = None) -> dict:
+        """在匿名会话里起跑（卷宗取该会话自己的材料，不碰正式案例）。"""
+        meta = _session_meta(sid)
+        materials = _load_session_materials(sid)
+        rules_all = load_rules(_rules_path())
+        crime_id = (req.crime_id if req and req.crime_id else meta.get("crime_id", "crime224"))
+        if crime_id not in rules_all:
+            raise ApiError(400, "bad_input", f"规则表 {crime_id} 不存在")
+        mock = req.mock if (req and req.mock is not None) else _mock_enabled()
+
+        run_id = f"{SESSION_CASE_ID}-{sid[:6]}-{uuid.uuid4().hex[:6]}"
+        store.create(run_id, SESSION_CASE_ID, mock)
+        _run_sources[run_id] = sid
+        threading.Thread(
+            target=_run_worker,
+            args=(store, run_id, SESSION_CASE_ID, materials, rules_all, crime_id, None, mock),
+            daemon=True, name=f"run-{run_id}").start()
+        return {"run_id": run_id, "mock": mock, "session_id": sid,
+                "case_id": SESSION_CASE_ID, "crime_id": crime_id}
 
     @app.get("/api/v1/runs/{run_id}/events", dependencies=[Depends(_auth)])
     async def run_events(run_id: str, request: Request) -> StreamingResponse:
@@ -390,9 +526,9 @@ def create_app() -> FastAPI:
         """时间线视图数据源（chronology 范式，纯确定性抽取，零 LLM）。"""
         result = _finished_result(run_id)
         state = store.get(run_id)
-        materials = _load_case_materials(state.case_id)
+        materials = _materials_for_run(state, run_id)
         if not materials:
-            raise ApiError(404, "not_found", f"案例 {state.case_id} 无材料")
+            raise ApiError(404, "not_found", f"运行 {run_id} 无关联材料")
         events = timeline.extract(materials)
         # 🔴 升级：结论（conflict）涉及的材料时间点反标关键
         red_mats = {c.get("material_id") for f in result["findings"]

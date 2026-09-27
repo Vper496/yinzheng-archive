@@ -2,7 +2,8 @@
 
 对齐 docs/contracts/data-contracts.md §1：
   material_id 格式 {case_id}-{doc_seq}-{para_seq}（如 A-03-012），前缀须与 case_id 一致
-  case_id ∈ {A, B, C}；doc_type 九值（Literal 已冻结）
+  case_id ∈ {A, B, C} ∪ {BLIND}（§1.1 规则 1 + §1.2：BLIND 为盲测/匿名会话专用，D24）
+  doc_type 九值（Literal 已冻结）
   source_file 位于 data/cases/{case_id}/ 下；page ≥ 0（docx 记 0）；seq ≥ 1
   text 非空——原文不清洗不改写，校验只拒收、绝不自动修补
 位数上限契约未定（仲裁项），此处不硬编码。
@@ -51,6 +52,18 @@ def test_doc_type_restricted_to_nine_values():
 def test_case_id_restricted_to_abc():
     with pytest.raises(ValidationError):
         _ok(case_id="T", material_id="T-01-001", source_file="data/cases/T/01.docx")
+
+
+def test_case_id_blind_allowed_for_sessions():
+    """§1.2：BLIND 是第四值（盲测/匿名会话专用，D24）——合法。
+    会话材料的 source_file 落在 data/cases/BLIND/sessions/<sid>/ 下。"""
+    m = _ok(case_id="BLIND", material_id="BLIND-1-1",
+            source_file="data/cases/BLIND/sessions/abc123/01_受案登记表.docx")
+    assert m.case_id == "BLIND" and m.material_id == "BLIND-1-1"
+    # 四值之外仍一律拒收（拒收制，不自动修补）
+    with pytest.raises(ValidationError):
+        _ok(case_id="BLIND2", material_id="BLIND2-1-1",
+            source_file="data/cases/BLIND2/01.docx")
 
 
 def test_material_id_prefix_must_match_case_id():
