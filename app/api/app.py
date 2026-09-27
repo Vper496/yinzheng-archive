@@ -12,14 +12,13 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-
-import yaml
 import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
+import yaml
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -27,10 +26,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from ..config import export_disclosure, llm_ready
+from ..documents import indictment
 from ..ingest.parser import parse_docx
 from ..orchestrator import RunOutcome, load_rules, review_iter
 from ..schemas import PipelineEvent
-from ..documents import indictment
 from ..timeline import extractor as timeline
 from .runstore import RunStore
 
@@ -60,7 +59,8 @@ CASE_IDS = BUILTIN_CASE_IDS + DYNAMIC_CASE_IDS
 
 class RunRequest(BaseModel):
     """POST /cases/{id}/runs 请求体。mock=None 随全局（有 Key 真实/无 Key Mock）。"""
-    crime_id: str = "crime224"
+    # 动态卷宗上传时已在 case_meta.json 记录罪名；省略时继承卷宗罪名。
+    crime_id: str | None = None
     mock: bool | None = None
 
 
@@ -295,9 +295,10 @@ def create_app() -> FastAPI:
         materials = _load_case_materials(case_id)
         if materials is None:
             raise ApiError(404, "not_found", f"案例 {case_id} 不存在")
+        crime_id = req.crime_id or _case_crime_id(case_id)
         rules_all = load_rules(_rules_path())
-        if req.crime_id not in rules_all:
-            raise ApiError(400, "bad_input", f"规则表 {req.crime_id} 不存在")
+        if crime_id not in rules_all:
+            raise ApiError(400, "bad_input", f"规则表 {crime_id} 不存在")
         mock = req.mock if req.mock is not None else _mock_enabled()
 
         fixture = None
@@ -310,9 +311,9 @@ def create_app() -> FastAPI:
         store.create(run_id, case_id, mock)
         threading.Thread(
             target=_run_worker,
-            args=(store, run_id, case_id, materials, rules_all, req.crime_id, fixture, mock),
+            args=(store, run_id, case_id, materials, rules_all, crime_id, fixture, mock),
             daemon=True, name=f"run-{run_id}").start()
-        return {"run_id": run_id, "mock": mock, "case_id": case_id, "crime_id": req.crime_id}
+        return {"run_id": run_id, "mock": mock, "case_id": case_id, "crime_id": crime_id}
 
     @app.get("/api/v1/runs/{run_id}/events", dependencies=[Depends(_auth)])
     async def run_events(run_id: str, request: Request) -> StreamingResponse:

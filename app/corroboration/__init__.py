@@ -32,6 +32,13 @@ _AMOUNT_RE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(万元|元)")
 _UNIT_FACTOR = {"万元": 10000.0, "元": 1.0}
 _DATE_RE = re.compile(r"20\d{2}[-/年]\d{1,2}[-/月]\d{1,2}")
 _ENTITY_RE = re.compile(r"[\u4e00-\u9fa5]{1,3}(?:某|××|\*\*)[\u4e00-\u9fa5]{0,4}")
+_FACT_SPLIT_RE = re.compile(r"[。！？；;\n]+")
+_CLAUSE_SPLIT_RE = re.compile(r"[，,]+")
+_NEGATION_RE = re.compile(
+    r"没有|并非|并不是|并未|并无|否认|尚未|从未|不曾|不予|不存在|"
+    r"未(?:曾|能|收到|入账|支付|付款|转账|签订|签署|发生|完成|提供|提交|发现|查明|证明)|"
+    r"无(?:入账|交易|收款|付款|转账|证据|此|相关)"
+)
 
 
 def _norm_amount(num: str, unit: str) -> float:
@@ -61,6 +68,29 @@ def _entities(text: str) -> set[str]:
         if len(e) >= 2:
             ents.add(e)
     return ents
+
+
+def _fact_segments(text: str) -> list[tuple[set[str], bool]]:
+    """按短句抽取实体和否定极性，避免把不同时间的事实揉成一个实体集合。"""
+    facts = []
+    for segment in _FACT_SPLIT_RE.split(text):
+        # 单日期句中的逗号常连接同一事实的主体、金额等成分；多日期句才按逗号
+        # 拆开，避免把不同交易的日期与金额拼成一个事实。
+        clauses = (_CLAUSE_SPLIT_RE.split(segment)
+                   if len(_DATE_RE.findall(segment)) > 1 else [segment])
+        for clause in clauses:
+            entities = _entities(clause)
+            if entities:
+                facts.append((entities, bool(_NEGATION_RE.search(clause))))
+    return facts
+
+
+def _is_fact_anchor(entity: str) -> bool:
+    return (
+        entity.startswith("¥")
+        or bool(re.fullmatch(r"20\d{2}-\d{1,2}-\d{1,2}", entity))
+        or bool(_ENTITY_RE.search(entity))
+    )
 
 
 @dataclass
@@ -108,10 +138,25 @@ def find_corroboration_pairs(
                 if ma.get("doc_type") == mb.get("doc_type") and \
                    ma.get("doc_type") not in ("其他",):
                     continue   # 同类材料互证弱，跳过（避免流水×流水凑数）
-                ea, eb = _entities(ma["text"]), _entities(mb["text"])
-                shared = ea & eb - {""}
-                if len(shared) < min_shared_entities:
+                facts_a = _fact_segments(ma["text"])
+                facts_b = _fact_segments(mb["text"])
+                aligned = []
+                polarity_conflict = False
+                for entities_a, negative_a in facts_a:
+                    for entities_b, negative_b in facts_b:
+                        shared_fact = entities_a & entities_b - {""}
+                        anchors = {e for e in shared_fact if _is_fact_anchor(e)}
+                        # 单个实体只说明材料提到了同一对象，不足以证明同一事实。
+                        if len(anchors) < max(2, min_shared_entities):
+                            continue
+                        if negative_a != negative_b:
+                            polarity_conflict = True
+                        else:
+                            aligned.append(anchors)
+                # 任一对齐事实出现肯定/否定相反，整对材料不得当作正向印证。
+                if polarity_conflict or not aligned:
                     continue
+                shared = max(aligned, key=lambda values: (len(values), tuple(sorted(values))))
                 ta, tb = ma.get("doc_type", ""), mb.get("doc_type", "")
                 sa, sb = _TYPE_STRENGTH.get(ta, 1), _TYPE_STRENGTH.get(tb, 1)
                 cross = (sa >= 2) != (sb >= 2)   # 一边客观一边言词 = 强
