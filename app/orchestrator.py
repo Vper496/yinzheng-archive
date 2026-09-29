@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from .agents import builder, reconciler, semantic_audit
+from .agents import builder, reconciler, scoped_review, semantic_audit
 from .agents.adjudicator import Adjudicator
 from .agents.auditor import Auditor
 from .audit import make_record
@@ -46,6 +46,7 @@ class RunOutcome:
     search_logs: list[SearchLog]
     corroboration: list = field(default_factory=list)  # 正向印证对（D28）
     closure: dict = field(default_factory=dict)  # 证据链闭合度（D28）
+    pending_review: list = field(default_factory=list)  # 收窄建议；尚未形成已确认结论
 
 
 def load_materials(path: str | Path) -> list[dict]:
@@ -65,6 +66,7 @@ def review_iter(
     fixture: dict | None = None,
     mock: bool = False,
     run_id: str | None = None,
+    scoped_review_enabled: bool = False,
 ):
     """生成器版案审（P0.5）：逐个 yield PipelineEvent，最后 yield RunOutcome。
 
@@ -412,6 +414,55 @@ def review_iter(
         e.seq = seq
         yield e
         seq += 1
+    scoped_result = None
+    if not mock and final and scoped_review_enabled:
+        yield PipelineEvent(
+            seq=seq,
+            stage="auditor",
+            event_type="stage_started",
+            payload={"mode": "scoped", "candidates": len(final)},
+            message="分层复核：逐条核对材料、结论和重复争点",
+        )
+        seq += 1
+        scoped_result = scoped_review.review(final, materials, rules, crime_id)
+        if scoped_result.performed:
+            final = scoped_result.findings
+            intercepted += len(scoped_result.rejected)
+            for finding, reason in scoped_result.rejected:
+                yield PipelineEvent(
+                    seq=seq,
+                    stage="auditor",
+                    event_type="finding_intercepted",
+                    payload={
+                        "reason": "scoped_review",
+                        "type": finding.type,
+                        "statement_head": finding.statement[:40],
+                        "detail": reason,
+                    },
+                    message=f"分层复核转待核或去重 [{finding.type}] {finding.statement[:24]}…",
+                )
+                seq += 1
+        yield PipelineEvent(
+            seq=seq,
+            stage="auditor",
+            event_type="stage_completed",
+            payload={
+                "mode": "scoped",
+                "performed": scoped_result.performed,
+                "confirmed": len(scoped_result.findings),
+                "pending": len(scoped_result.pending),
+                "duplicate_groups": scoped_result.duplicate_groups,
+                "calls": scoped_result.calls,
+                "error": scoped_result.error,
+            },
+            message=(
+                f"分层复核完成：确认 {len(scoped_result.findings)} 条，"
+                f"待人工核验 {len(scoped_result.pending)} 条"
+                if scoped_result.performed
+                else "分层复核不可用：保留上一层结果并记录错误"
+            ),
+        )
+        seq += 1
     for i, f in enumerate(final, 1):
         f.finding_id = f"F-{case_id}-{i:02d}"
 
@@ -614,9 +665,13 @@ def review_iter(
 
     # Stage 5 · 审计记录
     auditor_model = (
-        f"{semantic_result.provider}/{semantic_result.model}"
-        if semantic_result and semantic_result.performed
-        else "python/structural-only"
+        f"{scoped_result.provider}/{scoped_result.model}"
+        if scoped_result and scoped_result.performed
+        else (
+            f"{semantic_result.provider}/{semantic_result.model}"
+            if semantic_result and semantic_result.performed
+            else "python/structural-only"
+        )
     )
     models = {
         "builder": f"{b_meta['provider']}/{b_meta['model']}",
@@ -628,9 +683,13 @@ def review_iter(
         prompt_versions={
             "builder": b_meta["prompt_version"],
             "auditor": (
-                semantic_result.prompt_version
-                if semantic_result and semantic_result.performed
-                else "none"
+                scoped_result.prompt_version
+                if scoped_result and scoped_result.performed
+                else (
+                    semantic_result.prompt_version
+                    if semantic_result and semantic_result.performed
+                    else "none"
+                )
             ),
         },
         conclusions=final,
@@ -645,6 +704,7 @@ def review_iter(
         search_logs=locator.search_logs,
         corroboration=[p.to_dict() for p in corr_pairs],
         closure=closure,
+        pending_review=(scoped_result.pending if scoped_result and scoped_result.performed else []),
     )
 
 

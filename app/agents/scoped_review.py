@@ -1,0 +1,320 @@
+"""Task-scoped second opinion for findings that survived structural review.
+
+Each candidate gets a source check and then a conclusion check. Suggested
+narrower issues are kept as pending notes, never promoted to confirmed findings.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from ..schemas import Finding
+from . import llm
+
+PROMPT_VERSION = "scoped-review-v2"
+
+SOURCE_SYSTEM = (
+    "你只负责核对卷内事实，不判断罪名、证据排除或最终结论。"
+    "每个 material_id 是一段材料；同一个 source_file 的多个编号属于同一文书。"
+    "文书目录覆盖本次输入的全部文书，摘录只覆盖所选段落。"
+    "不能把摘录没显示的内容说成全卷不存在；明确记载'尚无/未附/未查实'时，"
+    "须同时保留卷内已经存在的线索。"
+    "明确标注仅供模拟、演示或测试的字段，须标记其用途；不能仅凭占位内容推断真实取证缺陷。"
+    "把候选结论拆成可核对的事实主张，逐项给 supported/contradicted/not_shown。"
+    "仅使用提供的 material_id；不要自报页码。"
+    '只输出 JSON：{"facts":[{"claim":"...","status":"supported|contradicted|not_shown",'
+    '"source_ids":["..."]}],"source_limit":"一句话说明摘录边界"}。'
+)
+REASON_SYSTEM = (
+    "你只负责审查这一条候选结论是否能按原有类型和措辞发布。"
+    "依据材料核对结果、当前少量原文和规则摘要；不要推定未展示材料全卷不存在。"
+    "若一句话混有正确线索和错误推断，原结论判 unsupported 或 uncertain，"
+    "在 preserve_point 中保留有据线索。"
+    "conflict 要区分不能并存的事实与统计分类口径错误；收到款项不等于知道付款人具体遭遇。"
+    "procedure 不能从同文书其他段落未重复签名或哈希推定违规。"
+    "明确仅供测试字段抽取的模拟校验值属于演示占位，不是待核的真实哈希缺失；"
+    "不得在 preserve_point 或 narrow_issue 中把这种占位继续写成取证疑点。"
+    "如果同条候选还包含独立的设备时钟、校时记录等线索，应单独保留那些线索。"
+    "gap 要区分完全没有材料与已有初步线索但关键环节仍待核实。"
+    "不自行断言定罪、证据排除或补正的确定法律后果。"
+    '只输出 JSON：{"verdict":"supported|unsupported|uncertain","reason":"...",'
+    '"preserve_point":"有据部分或空串","narrow_issue":"可核对的收窄表述或空串"}。'
+)
+DEDUP_SYSTEM = (
+    "你只负责比较这些已单独核对的候选结论是否针对同一事实核心。"
+    "不同金额、时间、资金方向、取证步骤或法律争点不得合并；"
+    "同一问题换说法可以合并，即使引用段落不完全相同。"
+    '只输出 JSON：{"groups":[{"ids":["...","..."],"reason":"..."}]}。'
+    "未分组的结论即保持独立。"
+)
+
+
+@dataclass
+class ScopedReviewResult:
+    findings: list[Finding]
+    pending: list[dict] = field(default_factory=list)
+    rejected: list[tuple[Finding, str]] = field(default_factory=list)
+    duplicate_groups: list[dict] = field(default_factory=list)
+    provider: str = ""
+    model: str = ""
+    performed: bool = False
+    error: str = ""
+    prompt_version: str = PROMPT_VERSION
+    calls: int = 0
+
+
+def _bigrams(value: str) -> set[str]:
+    normalized = re.sub(r"[\W_]+", "", value.casefold())
+    return {normalized[index : index + 2] for index in range(len(normalized) - 1)}
+
+
+def _inventory(materials: list[dict]) -> list[dict]:
+    documents: dict[str, dict] = {}
+    for material in materials:
+        source = str(material.get("source_file", ""))
+        item = documents.setdefault(
+            source,
+            {
+                "source_file": Path(source).name,
+                "doc_type": material.get("doc_type", ""),
+                "title": material.get("title", ""),
+                "paragraph_count": 0,
+            },
+        )
+        item["paragraph_count"] += 1
+    return list(documents.values())
+
+
+def _sources(finding: Finding, materials: list[dict]) -> list[dict]:
+    by_id = {material["material_id"]: material for material in materials}
+    cited = [citation.material_id for citation in finding.citations]
+    query = _bigrams(finding.statement)
+
+    def rank(material: dict) -> int:
+        value = " ".join(str(material.get(key, "")) for key in ("title", "doc_type", "text"))
+        return len(query & _bigrams(value))
+
+    ranked = sorted(materials, key=rank, reverse=True)
+    best_score = rank(ranked[0]) if ranked else 0
+    related = [material for material in ranked if rank(material) >= max(1, best_score // 3)]
+    selected_ids = list(dict.fromkeys(cited + [item["material_id"] for item in related]))
+    return [
+        {
+            "material_id": mid,
+            "source_file": Path(str(by_id[mid].get("source_file", ""))).name,
+            "text": str(by_id[mid].get("text", "")),
+        }
+        for mid in selected_ids
+        if mid in by_id
+    ]
+
+
+def _rule_brief(rules: dict, crime_id: str, finding: Finding) -> dict:
+    element_id = finding.rule_ref.rsplit("-", 1)[-1]
+    element = next(
+        (
+            item
+            for item in rules.get(crime_id, {}).get("elements", [])
+            if item.get("element_id") == element_id
+        ),
+        {},
+    )
+    return {
+        "element_id": element_id,
+        "desc": element.get("desc", ""),
+        "required_evidence": element.get("required_evidence", []),
+    }
+
+
+def _json_object(content: str) -> dict:
+    body = content.strip()
+    if body.startswith("```"):
+        body = body.split("\n", 1)[-1]
+        if body.rstrip().endswith("```"):
+            body = body.rstrip()[:-3]
+    result = json.loads(body.strip())
+    if not isinstance(result, dict):
+        raise ValueError("scoped review returned a non-object JSON value")
+    return result
+
+
+def _source_check(content: str, allowed_ids: set[str]) -> dict:
+    result = _json_object(content)
+    facts = result.get("facts")
+    if not isinstance(facts, list) or not isinstance(result.get("source_limit"), str):
+        raise ValueError("scoped source check has invalid structure")
+    for fact in facts:
+        if (
+            not isinstance(fact, dict)
+            or not isinstance(fact.get("claim"), str)
+            or fact.get("status") not in {"supported", "contradicted", "not_shown"}
+            or not isinstance(fact.get("source_ids"), list)
+            or any(mid not in allowed_ids for mid in fact["source_ids"])
+        ):
+            raise ValueError("scoped source check contains invalid fact or source")
+    return result
+
+
+def _reason_check(content: str) -> dict:
+    result = _json_object(content)
+    if result.get("verdict") not in {"supported", "unsupported", "uncertain"} or any(
+        not isinstance(result.get(key), str) for key in ("reason", "preserve_point", "narrow_issue")
+    ):
+        raise ValueError("scoped reason check has invalid structure")
+    if result["verdict"] != "supported" and not result["reason"].strip():
+        raise ValueError("scoped reason check has no explanation")
+    return result
+
+
+def _dedup_check(content: str, allowed_ids: set[str]) -> list[dict]:
+    groups = _json_object(content).get("groups")
+    if not isinstance(groups, list):
+        raise ValueError("scoped dedup has invalid structure")
+    seen: set[str] = set()
+    for group in groups:
+        if not isinstance(group, dict) or not isinstance(group.get("ids"), list):
+            raise ValueError("scoped dedup has invalid group")
+        ids = group["ids"]
+        if (
+            len(ids) < 2
+            or len(ids) != len(set(ids))
+            or any(not isinstance(mid, str) or mid not in allowed_ids or mid in seen for mid in ids)
+        ):
+            raise ValueError("scoped dedup has invalid ids")
+        seen.update(ids)
+    return groups
+
+
+def review(
+    findings: list[Finding],
+    materials: list[dict],
+    rules: dict,
+    crime_id: str,
+    *,
+    chat_fn: Callable | None = None,
+) -> ScopedReviewResult:
+    """Review each finding; a failed call leaves the previous findings untouched."""
+    if not findings:
+        return ScopedReviewResult(findings=[])
+    model_chat = chat_fn or llm.chat
+    inventory = _inventory(materials)
+    results: list[dict] = []
+    provider = model = ""
+    calls = 0
+    try:
+        for index, finding in enumerate(findings):
+            item_id = f"q{index}"
+            sources = _sources(finding, materials)
+            candidate = {"id": item_id, "type": finding.type, "statement": finding.statement}
+            source_user = json.dumps(
+                {
+                    "candidate": candidate,
+                    "document_inventory": inventory,
+                    "selected_excerpts": sources,
+                },
+                ensure_ascii=False,
+            )
+            reply = model_chat("auditor", SOURCE_SYSTEM, source_user)
+            calls += 1
+            if reply.mock:
+                raise RuntimeError("scoped review unexpectedly used a Mock response")
+            evidence = _source_check(reply.content, {source["material_id"] for source in sources})
+            reasoning_user = json.dumps(
+                {
+                    "candidate": {**candidate, "remediation": finding.remediation},
+                    "rule": _rule_brief(rules, crime_id, finding),
+                    "source_check": evidence,
+                    "key_excerpts": sources,
+                },
+                ensure_ascii=False,
+            )
+            reply = model_chat("auditor", REASON_SYSTEM, reasoning_user)
+            calls += 1
+            if reply.mock:
+                raise RuntimeError("scoped review unexpectedly used a Mock response")
+            judgment = _reason_check(reply.content)
+            provider, model = reply.provider, reply.model
+            results.append(
+                {"id": item_id, "finding": finding, "sources": sources, "reason_check": judgment}
+            )
+
+        groups: list[dict] = []
+        if len(results) > 1:
+            dedup_user = json.dumps(
+                {
+                    "issues": [
+                        {
+                            "id": item["id"],
+                            "type": item["finding"].type,
+                            "rule_ref": item["finding"].rule_ref,
+                            "statement": item["finding"].statement,
+                            "reason_check": item["reason_check"],
+                        }
+                        for item in results
+                    ]
+                },
+                ensure_ascii=False,
+            )
+            reply = model_chat("auditor", DEDUP_SYSTEM, dedup_user)
+            calls += 1
+            if reply.mock:
+                raise RuntimeError("scoped review unexpectedly used a Mock response")
+            groups = _dedup_check(reply.content, {item["id"] for item in results})
+            provider, model = reply.provider, reply.model
+    except Exception as exc:
+        return ScopedReviewResult(
+            findings=list(findings), error=f"{type(exc).__name__}: {str(exc)[:160]}", calls=calls
+        )
+
+    by_result_id = {item["id"]: item for item in results}
+    duplicate_of: dict[str, str] = {}
+    for group in groups:
+        members = [by_result_id[item_id] for item_id in group["ids"]]
+        # Adjudicator already handled confirmed findings. A second opinion may
+        # collapse only pending proposals with the same type and rule.
+        if any(item["reason_check"]["verdict"] == "supported" for item in members):
+            continue
+        if len({(item["finding"].type, item["finding"].rule_ref) for item in members}) != 1:
+            continue
+        duplicate_of.update({item["id"]: members[0]["id"] for item in members[1:]})
+    kept: list[Finding] = []
+    pending: list[dict] = []
+    rejected: list[tuple[Finding, str]] = []
+    for item in results:
+        finding = item["finding"]
+        judgment = item["reason_check"]
+        item_id = item["id"]
+        if item_id in duplicate_of:
+            rejected.append((finding, f"duplicate of {duplicate_of[item_id]}"))
+            continue
+        if judgment["verdict"] == "supported":
+            kept.append(finding)
+            continue
+        rejected.append((finding, judgment["reason"]))
+        if not (judgment["preserve_point"].strip() or judgment["narrow_issue"].strip()):
+            continue
+        pending.append(
+            {
+                "candidate_id": item_id,
+                "original_finding": finding.model_dump(mode="json"),
+                "verdict": judgment["verdict"],
+                "reason": judgment["reason"],
+                "preserve_point": judgment["preserve_point"],
+                "narrow_issue": judgment["narrow_issue"],
+                "source_ids": [source["material_id"] for source in item["sources"]],
+            }
+        )
+    return ScopedReviewResult(
+        findings=kept,
+        pending=pending,
+        rejected=rejected,
+        duplicate_groups=groups,
+        provider=provider,
+        model=model,
+        performed=True,
+        calls=calls,
+    )

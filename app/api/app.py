@@ -254,7 +254,14 @@ def _run_worker(
     try:
         item: PipelineEvent | RunOutcome
         for item in review_iter(
-            materials, rules, crime_id, case_id, fixture=fixture, mock=mock, run_id=run_id
+            materials,
+            rules,
+            crime_id,
+            case_id,
+            fixture=fixture,
+            mock=mock,
+            run_id=run_id,
+            scoped_review_enabled=True,
         ):
             if isinstance(item, PipelineEvent):
                 store.push_event(run_id, item.model_dump(mode="json"))
@@ -266,6 +273,7 @@ def _run_worker(
                         "coverage": item.coverage,
                         "corroboration": item.corroboration,
                         "closure": item.closure,
+                        "pending_review": item.pending_review,
                         "record": item.record.model_dump(mode="json"),
                         "search_logs": [log.model_dump(mode="json") for log in item.search_logs],
                     },
@@ -654,6 +662,7 @@ def create_app() -> FastAPI:
             "audit": result["record"],
             "closure": result.get("closure", {}),
             "corroboration": result.get("corroboration", []),
+            "pending_review": result.get("pending_review", []),
             "search_logs": result["search_logs"],
         }
 
@@ -675,7 +684,11 @@ def create_app() -> FastAPI:
         counts = {"gap": 0, "conflict": 0, "procedure": 0}
         for f in result["findings"]:
             counts[f["type"]] += 1
-        return {"items": result["findings"], "counts": counts}
+        return {
+            "items": result["findings"],
+            "counts": counts,
+            "pending_review": result.get("pending_review", []),
+        }
 
     @app.get("/api/v1/runs/{run_id}/timeline", dependencies=[Depends(_auth)])
     def run_timeline(run_id: str, request: Request) -> dict:

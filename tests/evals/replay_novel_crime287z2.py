@@ -71,6 +71,7 @@ def main() -> None:
     cache.add_argument("--live-cache", type=Path)
     cache.add_argument("--replay-cache", type=Path)
     parser.add_argument("--skip-jev-advisory", action="store_true")
+    parser.add_argument("--scoped-review", action="store_true")
     args = parser.parse_args()
 
     materials, digest = _load_input()
@@ -169,6 +170,7 @@ def main() -> None:
             "BLIND",
             mock=False,
             run_id="novel287z2-20260929",
+            scoped_review_enabled=args.scoped_review,
         ):
             if isinstance(item, PipelineEvent):
                 events.append(item)
@@ -199,11 +201,13 @@ def main() -> None:
                 "app/agents/auditor.py",
                 "app/agents/adjudicator.py",
                 "app/agents/semantic_audit.py",
+                "app/agents/scoped_review.py",
                 "app/orchestrator.py",
             )
         },
         "input": {"materials": len(materials), "documents": 10, "sha256": digest},
         "crime_id": "crime287z2",
+        "scoped_review_enabled": args.scoped_review,
         "model_calls": model_calls,
         "jev_advisory": "skipped" if args.skip_jev_advisory else "live",
         "elapsed_s": round(time.monotonic() - started, 2),
@@ -211,6 +215,7 @@ def main() -> None:
         "summary": (
             {
                 "released": len(outcome.findings),
+                "pending_review": len(outcome.pending_review),
                 "intercepted": outcome.record.intercepted,
                 "types": dict(Counter(finding.type for finding in outcome.findings)),
                 "coverage": {item["element_id"]: item["verdict"] for item in outcome.coverage},
@@ -223,6 +228,7 @@ def main() -> None:
         "findings": [finding.model_dump(mode="json") for finding in outcome.findings]
         if outcome
         else [],
+        "pending_review": outcome.pending_review if outcome else [],
         "coverage": outcome.coverage if outcome else [],
         "audit": outcome.record.model_dump(mode="json") if outcome else {},
         "events": [event.model_dump(mode="json") for event in events],
