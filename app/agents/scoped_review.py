@@ -15,7 +15,7 @@ from pathlib import Path
 from ..schemas import Finding
 from . import llm
 
-PROMPT_VERSION = "scoped-review-v2"
+PROMPT_VERSION = "scoped-review-v3"
 
 SOURCE_SYSTEM = (
     "你只负责核对卷内事实，不判断罪名、证据排除或最终结论。"
@@ -46,6 +46,18 @@ REASON_SYSTEM = (
     "不自行断言定罪、证据排除或补正的确定法律后果。"
     '只输出 JSON：{"verdict":"supported|unsupported|uncertain","reason":"...",'
     '"preserve_point":"有据部分或空串","narrow_issue":"可核对的收窄表述或空串"}。'
+)
+TRIAGE_SYSTEM = (
+    "你只判断上一层收窄建议是否含有值得进入待人工核验列表的具体问题。"
+    "保留条件：所给材料明确支持两项不能并存的记载、同一对象的编号/数值不一致，"
+    "或材料明确记载关键事实尚未查清且与当前要件直接相关。"
+    "演示编号的内部记载仍可互相核对，但不能据此推定真实证据被调包或违法。"
+    "只有正常流程、已有手续、泛称'本块未见'、摘录不完整、假设性违法、"
+    "需要进一步核对才能知道是否有问题的空泛建议，均不保留。"
+    "如果原结论含有错误部分，但有另一项独立、具体且有原文支持的异常，只保留后者。"
+    "issue 只写需要核查的事实差异或明确待查环节，不写定罪、排除或补正的确定后果。"
+    '只输出 JSON：{"keep_pending":true|false,"issue":"具体待核问题或空串",'
+    '"source_ids":["所给material_id"],"reason":"简短理由"}。'
 )
 DEDUP_SYSTEM = (
     "你只负责比较这些已单独核对的候选结论是否针对同一事实核心。"
@@ -184,6 +196,20 @@ def _reason_check(content: str) -> dict:
     return result
 
 
+def _triage_check(content: str, allowed_ids: set[str]) -> dict:
+    result = _json_object(content)
+    if (
+        not isinstance(result.get("keep_pending"), bool)
+        or not isinstance(result.get("issue"), str)
+        or not isinstance(result.get("source_ids"), list)
+        or not isinstance(result.get("reason"), str)
+        or any(mid not in allowed_ids for mid in result["source_ids"])
+        or (result["keep_pending"] and not result["issue"].strip())
+    ):
+        raise ValueError("scoped triage has invalid structure or sources")
+    return result
+
+
 def _dedup_check(content: str, allowed_ids: set[str]) -> list[dict]:
     groups = _json_object(content).get("groups")
     if not isinstance(groups, list):
@@ -252,12 +278,41 @@ def review(
                 raise RuntimeError("scoped review unexpectedly used a Mock response")
             judgment = _reason_check(reply.content)
             provider, model = reply.provider, reply.model
+            triage = None
+            if judgment["verdict"] != "supported":
+                triage_user = json.dumps(
+                    {
+                        "candidate": candidate,
+                        "source_check": evidence,
+                        "reason_check": judgment,
+                        "selected_source_ids": [source["material_id"] for source in sources],
+                    },
+                    ensure_ascii=False,
+                )
+                reply = model_chat("auditor", TRIAGE_SYSTEM, triage_user)
+                calls += 1
+                if reply.mock:
+                    raise RuntimeError("scoped review unexpectedly used a Mock response")
+                triage = _triage_check(reply.content, {source["material_id"] for source in sources})
+                provider, model = reply.provider, reply.model
             results.append(
-                {"id": item_id, "finding": finding, "sources": sources, "reason_check": judgment}
+                {
+                    "id": item_id,
+                    "finding": finding,
+                    "sources": sources,
+                    "reason_check": judgment,
+                    "triage": triage,
+                }
             )
 
         groups: list[dict] = []
-        if len(results) > 1:
+        eligible = [
+            item
+            for item in results
+            if item["reason_check"]["verdict"] == "supported"
+            or (item["triage"] and item["triage"]["keep_pending"])
+        ]
+        if len(eligible) > 1:
             dedup_user = json.dumps(
                 {
                     "issues": [
@@ -267,8 +322,9 @@ def review(
                             "rule_ref": item["finding"].rule_ref,
                             "statement": item["finding"].statement,
                             "reason_check": item["reason_check"],
+                            "triage": item["triage"],
                         }
-                        for item in results
+                        for item in eligible
                     ]
                 },
                 ensure_ascii=False,
@@ -277,7 +333,7 @@ def review(
             calls += 1
             if reply.mock:
                 raise RuntimeError("scoped review unexpectedly used a Mock response")
-            groups = _dedup_check(reply.content, {item["id"] for item in results})
+            groups = _dedup_check(reply.content, {item["id"] for item in eligible})
             provider, model = reply.provider, reply.model
     except Exception as exc:
         return ScopedReviewResult(
@@ -309,7 +365,8 @@ def review(
             kept.append(finding)
             continue
         rejected.append((finding, judgment["reason"]))
-        if not (judgment["preserve_point"].strip() or judgment["narrow_issue"].strip()):
+        triage = item["triage"]
+        if not triage or not triage["keep_pending"]:
             continue
         pending.append(
             {
@@ -318,8 +375,9 @@ def review(
                 "verdict": judgment["verdict"],
                 "reason": judgment["reason"],
                 "preserve_point": judgment["preserve_point"],
-                "narrow_issue": judgment["narrow_issue"],
-                "source_ids": [source["material_id"] for source in item["sources"]],
+                "narrow_issue": triage["issue"],
+                "source_ids": triage["source_ids"],
+                "triage_reason": triage["reason"],
             }
         )
     return ScopedReviewResult(

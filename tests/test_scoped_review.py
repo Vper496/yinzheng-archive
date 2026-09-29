@@ -58,6 +58,14 @@ def test_mixed_claim_moves_to_pending_without_losing_independent_clue():
                     "narrow_issue": "核对设备时间基准",
                 }
             ),
+            _reply(
+                {
+                    "keep_pending": True,
+                    "issue": "设备时间慢6分钟且无自动校时日志，核对时间基准",
+                    "source_ids": ["M-1"],
+                    "reason": "材料明确记载时间基准待核",
+                }
+            ),
         ]
     )
 
@@ -90,6 +98,53 @@ def test_invalid_model_source_id_does_not_partially_change_findings():
     assert result.findings == [finding]
     assert result.pending == []
     assert "invalid fact or source" in result.error
+
+
+def test_rejected_positive_facts_do_not_become_pending_issues():
+    finding = _finding("本块未见提取登记，因此程序违法")
+    replies = iter(
+        [
+            _reply(
+                {
+                    "facts": [
+                        {
+                            "claim": "同文书已记载提取登记",
+                            "status": "contradicted",
+                            "source_ids": ["M-1"],
+                        }
+                    ],
+                    "source_limit": "同文书段落已核对",
+                }
+            ),
+            _reply(
+                {
+                    "verdict": "unsupported",
+                    "reason": "提取登记实际存在",
+                    "preserve_point": "有提取登记",
+                    "narrow_issue": "结合已有登记再核查",
+                }
+            ),
+            _reply(
+                {
+                    "keep_pending": False,
+                    "issue": "",
+                    "source_ids": [],
+                    "reason": "只有已存在的正常登记，没有具体异常",
+                }
+            ),
+        ]
+    )
+    result = review(
+        [finding],
+        [{"material_id": "M-1", "source_file": "同份登记.txt", "text": "提取登记已记载"}],
+        {},
+        "crime264",
+        chat_fn=lambda *_: next(replies),
+    )
+
+    assert result.performed and result.findings == []
+    assert result.pending == []
+    assert len(result.rejected) == 1
 
 
 def test_retrieval_includes_other_paragraphs_of_the_cited_document():
