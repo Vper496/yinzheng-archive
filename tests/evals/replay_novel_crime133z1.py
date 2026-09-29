@@ -18,6 +18,7 @@ EXPECTED_SHA256 = "1b64a3e5d21c210b108dd65ded780d77b9615c25b8a0ef7442ab84051e8db
 sys.path.insert(0, str(ROOT))
 
 from app.agents import llm  # noqa: E402
+from app.agents.llm import LLMReply  # noqa: E402
 from app.config import llm_ready  # noqa: E402
 from app.orchestrator import RunOutcome, load_rules, review_iter  # noqa: E402
 from app.schemas import Material, PipelineEvent  # noqa: E402
@@ -55,6 +56,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--prereg-commit", required=True)
+    parser.add_argument("--replay-builder-from", type=Path)
     parser.add_argument("--skip-jev-advisory", action="store_true")
     args = parser.parse_args()
     materials, digest = _load_input(args.prereg_commit)
@@ -67,12 +69,30 @@ def main() -> None:
 
     calls: list[dict] = []
     original_chat = llm.chat
+    saved_builder = (
+        [
+            entry
+            for line in args.replay_builder_from.read_text(encoding="utf-8").splitlines()
+            if (entry := json.loads(line))["role"] == "builder"
+        ]
+        if args.replay_builder_from
+        else []
+    )
+    builder_iter = iter(saved_builder)
 
     def measured_chat(role: str, system: str, user: str, **kwargs):
         print(f"LLM call {len(calls) + 1} ({role}) start", flush=True)
         started = time.monotonic()
         prompt_sha256 = hashlib.sha256((system + "\n" + user).encode()).hexdigest()
-        reply = original_chat(role, system, user, **kwargs)
+        cached = False
+        if role == "builder" and args.replay_builder_from:
+            saved = next(builder_iter)
+            if saved["prompt_sha256"] != prompt_sha256:
+                raise ValueError("Cached Builder prompt differs from this run")
+            reply = LLMReply(**saved["reply"])
+            cached = True
+        else:
+            reply = original_chat(role, system, user, **kwargs)
         if reply.mock:
             raise RuntimeError("Real diagnostic unexpectedly used a Mock model")
         with args.cache.open("a", encoding="utf-8") as handle:
@@ -98,6 +118,7 @@ def main() -> None:
                 "provider": reply.provider,
                 "model": reply.model,
                 "mock": reply.mock,
+                "cached": cached,
                 "prompt_sha256": prompt_sha256,
                 "prompt_chars": len(system) + len(user),
                 "elapsed_s": round(time.monotonic() - started, 2),
@@ -139,6 +160,10 @@ def main() -> None:
                 outcome = item
         if outcome is None:
             raise RuntimeError("Review ended without an outcome")
+        if args.replay_builder_from and sum(call["role"] == "builder" for call in calls) != len(
+            saved_builder
+        ):
+            raise ValueError("Builder replay cache has unused calls")
     except Exception as exc:
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
     finally:
@@ -161,6 +186,7 @@ def main() -> None:
         },
         "input": {"materials": 24, "documents": 8, "sha256": digest},
         "crime_id": "crime133z1",
+        "builder_replay_source": str(args.replay_builder_from) if args.replay_builder_from else "",
         "model_calls": calls,
         "jev_advisory": "skipped" if args.skip_jev_advisory else "live",
         "elapsed_s": round(time.monotonic() - started, 2),

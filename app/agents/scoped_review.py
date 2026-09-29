@@ -21,6 +21,7 @@ SOURCE_SYSTEM = (
     "你只负责核对卷内事实，不判断罪名、证据排除或最终结论。"
     "每个 material_id 是一段材料；同一个 source_file 的多个编号属于同一文书。"
     "文书目录覆盖本次输入的全部文书，摘录只覆盖所选段落。"
+    "同一个 source_file 的相邻段落也可能记载候选声称缺失的手续，须逐段核对。"
     "不能把摘录没显示的内容说成全卷不存在；明确记载'尚无/未附/未查实'时，"
     "须同时保留卷内已经存在的线索。"
     "明确标注仅供模拟、演示或测试的字段，须标记其用途；不能仅凭占位内容推断真实取证缺陷。"
@@ -36,6 +37,8 @@ REASON_SYSTEM = (
     "在 preserve_point 中保留有据线索。"
     "conflict 要区分不能并存的事实与统计分类口径错误；收到款项不等于知道付款人具体遭遇。"
     "procedure 不能从同文书其他段落未重复签名或哈希推定违规。"
+    "若候选只是说'本块未见'，而同一文书另一段已记载该手续，原结论不成立；"
+    "不能把这个已查明的假缺口继续放进 preserve_point 或 narrow_issue。"
     "明确仅供测试字段抽取的模拟校验值属于演示占位，不是待核的真实哈希缺失；"
     "不得在 preserve_point 或 narrow_issue 中把这种占位继续写成取证疑点。"
     "如果同条候选还包含独立的设备时钟、校时记录等线索，应单独保留那些线索。"
@@ -101,7 +104,18 @@ def _sources(finding: Finding, materials: list[dict]) -> list[dict]:
     ranked = sorted(materials, key=rank, reverse=True)
     best_score = rank(ranked[0]) if ranked else 0
     related = [material for material in ranked if rank(material) >= max(1, best_score // 3)]
-    selected_ids = list(dict.fromkeys(cited + [item["material_id"] for item in related]))
+    seeds = list(dict.fromkeys(cited + [item["material_id"] for item in related]))
+    source_files = {by_id[mid].get("source_file", "") for mid in seeds if mid in by_id}
+    selected_ids = list(
+        dict.fromkeys(
+            seeds
+            + [
+                material["material_id"]
+                for material in materials
+                if material.get("source_file", "") in source_files
+            ]
+        )
+    )
     return [
         {
             "material_id": mid,

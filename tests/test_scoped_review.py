@@ -3,7 +3,7 @@
 import json
 
 from app.agents.llm import LLMReply
-from app.agents.scoped_review import review
+from app.agents.scoped_review import _sources, review
 from app.schemas import Citation, Finding
 
 
@@ -90,3 +90,24 @@ def test_invalid_model_source_id_does_not_partially_change_findings():
     assert result.findings == [finding]
     assert result.pending == []
     assert "invalid fact or source" in result.error
+
+
+def test_retrieval_includes_other_paragraphs_of_the_cited_document():
+    finding = _finding("本块未见血样提取登记")
+    materials = [
+        {
+            "material_id": "M-1",
+            "source_file": "同份登记.txt",
+            "text": "呼气测试结果108mg/100ml",
+        },
+        {
+            "material_id": "M-2",
+            "source_file": "同份登记.txt",
+            "text": "23时12分提取血样，周某和在场人员签名",
+        },
+        {"material_id": "M-3", "source_file": "另一文书.txt", "text": "其他事项"},
+    ]
+
+    selected = _sources(finding, materials)
+
+    assert {item["material_id"] for item in selected} >= {"M-1", "M-2"}
