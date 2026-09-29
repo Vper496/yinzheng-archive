@@ -15,13 +15,16 @@ from ..schemas import Finding
 from . import llm
 
 PROMPT_VERSION = "semantic-audit-v2"
+GENERAL_PROMPT_VERSION = "semantic-audit-v2-general"
 # Each finding repeats its document excerpt, so keep the model payload bounded.
 MAX_BATCH = 7
 
-SYSTEM = (
+_SYSTEM_PREFIX = (
     "你是独立案审复核员。只能根据输入的候选结论、所引卷宗原文和该罪名规则判断，"
     "不能假定未提供的事实已被检查。逐条核对结论中的每个独立理由，不要把一条结论中的"
     "占位标签、事实主张和法律后果捆成一个判断。"
+)
+_SYNTHETIC_POLICY = (
     "【全合成材料标签】本卷是全合成测试材料。『模拟』『虚构』『测试』『演示』以及"
     "SIM、SHA256-SIM 等字样表示安全演示占位字段；它们本身不能证明真实证据被非法制作、"
     "篡改或污染，也不能单独证明材料内部存在事实冲突、当然不可靠或应予排除。"
@@ -30,6 +33,15 @@ SYSTEM = (
     "如果结论唯一依据是这类占位值/安全标签，并据此声称存在上述缺陷，判 unsupported。"
     "但不要因为材料出现合成标签就一概否定其他事实：有具体、独立且不能并存的事实陈述时，"
     "仍须按其内容和来源判断；占位标签不抹去真实的内部矛盾。"
+)
+_GENERAL_POLICY = (
+    "【材料来源】不得预设本卷是全合成测试材料。『模拟』『虚构』『测试』『演示』"
+    "以及 SIM、SHA256-SIM 等字样只有在所引原文明确说明其为安全演示占位时，"
+    "才按该限定用途理解；字样本身也可能属于案件事实，须结合来源和上下文审查。"
+    "确属安全占位的字段不能单独证明真实证据被非法制作、篡改或污染；"
+    "但不能因此忽略其他文书明确记载的取证缺项或相互矛盾的事实。"
+)
+_SYSTEM_SUFFIX = (
     "【摘录边界】quoted_text 是局部引文；document_context 只是本次输入中可用材料段落的"
     "拼接摘录，完整性未经确认，并可能被截断，不代表已核查原文书全文或签章页。"
     "未在引文/上下文看到签名、资质、附件或其他要素，不等于原文书不存在该要素。"
@@ -44,6 +56,12 @@ SYSTEM = (
     '{"decisions":[{"id":"q0","verdict":"supported|unsupported|uncertain",'
     '"reason":"简短、具体的依据"}]}。每个输入 id 必须恰好出现一次。'
 )
+SYSTEM = _SYSTEM_PREFIX + _SYNTHETIC_POLICY + _SYSTEM_SUFFIX
+GENERAL_SYSTEM = (
+    _SYSTEM_PREFIX
+    + _GENERAL_POLICY
+    + _SYSTEM_SUFFIX.replace("或把合成占位标签当缺陷", "或把已核实的合成占位标签当缺陷")
+)
 
 
 @dataclass
@@ -55,6 +73,7 @@ class SemanticAuditResult:
     model: str = ""
     performed: bool = False
     error: str = ""
+    prompt_version: str = PROMPT_VERSION
 
 
 def _item(
@@ -129,6 +148,19 @@ def _read_decisions(content: str, expected_ids: set[str]) -> dict[str, tuple[str
     return decisions
 
 
+def _all_documents_marked_synthetic(materials: list[dict]) -> bool:
+    """Only explicit labels in every supplied document support a dossier-wide premise."""
+    by_document: dict[str, list[str]] = {}
+    for material in materials:
+        source_file = str(material.get("source_file", ""))
+        if not source_file:
+            return False
+        by_document.setdefault(source_file, []).append(str(material.get("text", "")))
+    return bool(by_document) and all(
+        any("全合成测试材料" in text for text in paragraphs) for paragraphs in by_document.values()
+    )
+
+
 def review(
     findings: list[Finding],
     materials: list[dict],
@@ -150,6 +182,9 @@ def review(
         return SemanticAuditResult(findings=list(findings), error="no cited findings to review")
 
     model_chat = chat_fn or llm.chat
+    all_synthetic = _all_documents_marked_synthetic(materials)
+    system = SYSTEM if all_synthetic else GENERAL_SYSTEM
+    prompt_version = PROMPT_VERSION if all_synthetic else GENERAL_PROMPT_VERSION
     by_id = {m.get("material_id"): m for m in materials}
     by_document: dict[str, list[str]] = {}
     for material in materials:
@@ -172,7 +207,7 @@ def review(
             expected_ids = {item["id"] for item in items}
             reply = model_chat(
                 "auditor",
-                SYSTEM,
+                system,
                 json.dumps({"crime_id": crime_id, "findings": items}, ensure_ascii=False),
             )
             if reply.mock:
@@ -204,4 +239,5 @@ def review(
         provider=provider,
         model=model,
         performed=True,
+        prompt_version=prompt_version,
     )

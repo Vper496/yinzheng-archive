@@ -628,7 +628,7 @@ def review_iter(
         prompt_versions={
             "builder": b_meta["prompt_version"],
             "auditor": (
-                semantic_audit.PROMPT_VERSION
+                semantic_result.prompt_version
                 if semantic_result and semantic_result.performed
                 else "none"
             ),

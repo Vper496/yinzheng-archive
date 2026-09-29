@@ -1,0 +1,1713 @@
+{
+  "purpose": "diagnostic replay only; not contest evaluation score",
+  "timestamp_utc": "2026-09-29T09:03:22.834774+00:00",
+  "commit": "eda42f9fac5bf568245be5e900dfcabb6a677eac",
+  "code_sha256": {
+    "app/agents/builder.py": "b350d3f7a3cfb1e4f27003b60e6fd71f160e0bee4a4bb2c52a86d16e6d7e9d76",
+    "app/agents/auditor.py": "e002fb622e4acfad32b3f9fb733fcbb8d00745b167f935e6fcc155757d75f70c",
+    "app/agents/adjudicator.py": "fd6f5ead2cd3b709dbbb6f48a07e5e8b3ce24c3c8250e03a6aa6e6a97eea6269",
+    "app/agents/semantic_audit.py": "c833648c97b6b82ee1d139971499c65c5ba37c457b2fe107f42789a93ddd3e3e",
+    "app/ingest/parser.py": "4d254cc278ef2b09ad04ac9c80f8c4b1fb00ff91b3e00a3e7c710a8e5d4ccce6",
+    "app/orchestrator.py": "ee76f033dda6fa9b567219903e2703168f946c5b83591ba97c7cf194ddbbc75e"
+  },
+  "input": {
+    "files": [
+      "01_被害人陈述_全合成.docx",
+      "02_证人询问笔录_全合成.docx",
+      "03_犯罪嫌疑人讯问笔录_全合成.docx",
+      "04_电子数据提取笔录_全合成.docx",
+      "05_银行流水_全合成.docx",
+      "06_价格认定书_全合成.docx"
+    ],
+    "materials": 69,
+    "sha256": "3e13719535716661ba2899c38d09f53cd2c6e621c91c7bbf21a005409d7ef42c"
+  },
+  "crime_id": "crime264",
+  "jev_advisory": "skipped",
+  "elapsed_s": 0.47,
+  "model_calls": [
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7782,
+      "prompt_sha256": "d1255e83322bb1490a17d5a007723988cd09fc69f8d3272c2e007971c496f44e",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7875,
+      "prompt_sha256": "720db2e4c8ab40eca45820acada28406dea4dc6e4f196e3d3d1c6095174f7f15",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7796,
+      "prompt_sha256": "4ecc8b76cf3a36be4f9a12012cfdaa9993523d548b2cd721d6f5841e0cb6a248",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7826,
+      "prompt_sha256": "b68c91aa7c0f94f6dfd406b150e0f5bd36b04d259f455a346df0c2f43db1235c",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7829,
+      "prompt_sha256": "71ab4df64aee58be7d1e39df631ddefc2af2f6b60557847e7b3766547d1b20ba",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7773,
+      "prompt_sha256": "29b7f421851ba44a27d73f62075dc521a59c854633e9c412c9fe62563c47907e",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7823,
+      "prompt_sha256": "5b7a26388b8bf9cc85c20f44f33ed16623bd45cf5a21c60c3a2f61e1ddd39671",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7866,
+      "prompt_sha256": "7f8524f129a537e81b11808698fe2734d1eebda55fcb60707427a77f918dd92a",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7768,
+      "prompt_sha256": "aa480751e62250eb7f02b6a3346de5240ba2aa7119ddd1cabd1b913bf66a47df",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7967,
+      "prompt_sha256": "0057c5b4ead51b6ae7412fc09126d29405cc7c9026f022d9c865ffa130b26271",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7825,
+      "prompt_sha256": "ecd5be84329b4711d2574fe28248d1977328b0fe21cd8ffdff7e2665b5215dcb",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7902,
+      "prompt_sha256": "b4c42f8b87238d594bed13a8c10bd83b825f2ac440537433774587b56d417e04",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7801,
+      "prompt_sha256": "87d86c7d67d33cbd03bc378b1ab086c3e434417a294d73889904d3648c2fc440",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 7831,
+      "prompt_sha256": "28043fca218e8eadae7fb4a4573785952b736895461453ec21f26103abcec069",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 19739,
+      "prompt_sha256": "c3ddbaeeec3c5b66c1ee63d56b72c8803a325711eddd6c08423fbc0551f3a68d",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 16133,
+      "prompt_sha256": "366055408766724c209efad60141936afd92c1a844bc07e10e5cafe71e4f441d",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 19354,
+      "prompt_sha256": "23611d8d894f9acac159620be2a9ffffdc2f633894860a5f2fba49645d56073e",
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_chars": 3349,
+      "prompt_sha256": "e25d9e5e61638ea3e69aa274cfb4d9354c3fa6ea43c8bb89ec4dd089ecd633a7",
+      "elapsed_s": 0.0
+    }
+  ],
+  "summary": {
+    "released": 10,
+    "intercepted": 9,
+    "types": {
+      "procedure": 5,
+      "conflict": 2,
+      "gap": 3
+    },
+    "coverage": {
+      "elm1": "missing",
+      "elm2": "partial",
+      "elm3": "partial",
+      "elm4": "partial"
+    },
+    "corroboration_pairs": 0,
+    "closure_score": 0.38
+  },
+  "findings": [
+    {
+      "finding_id": "F-BLIND-01",
+      "type": "procedure",
+      "dimension": "legality",
+      "severity": "high",
+      "statement": "电子数据提取程序存在瑕疵：提取过程未制作现场照片，且未附设备原始日志和第三方校时证明，电子数据完整性无法验证，依补正规则应当补正或作出合理解释，不能补正的该提取笔录所载内容证据能力存疑甚至应予排除。",
+      "rule_ref": "R-crime264-elm3",
+      "evidence_refs": [],
+      "citations": [
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-4-11",
+          "quoted_text": "提取过程没有制作现场照片；本段材料未附设备原始日志和第三方校时证明。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              32
+            ],
+            "score": 1.0,
+            "seq": 11
+          }
+        }
+      ],
+      "search_log_ids": [
+        "L-replay69-20260929-2"
+      ],
+      "remediation": "依刑诉法第56条补正规则，要求侦查机关补充现场照片、原始日志与第三方校时证明或作出合理解释。",
+      "audit_hash": ""
+    },
+    {
+      "finding_id": "F-BLIND-02",
+      "type": "conflict",
+      "dimension": "authenticity",
+      "severity": "high",
+      "statement": "电子数据提取记录中的校验标识与真实电子数据固定要求冲突：『提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取』，监控画面（17时46分进入、17时55分携物离开）与供述『大约18时左右把一台灰色平板拿出了共享办公区』之间的时间对应关系因设备时间慢6分钟且无校时证明而无法精确核对，数据同一性与时间基准均无法确认。",
+      "rule_ref": "R-crime264-elm3",
+      "evidence_refs": [],
+      "citations": [
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-4-10",
+          "quoted_text": "提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              44
+            ],
+            "score": 1.0,
+            "seq": 10
+          }
+        },
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-4-7",
+          "quoted_text": "经设备设置页面核对，摄像设备显示时间比记录人员使用的标准时钟慢6分钟；尚未发现自动校时日志。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              43
+            ],
+            "score": 1.0,
+            "seq": 7
+          }
+        }
+      ],
+      "search_log_ids": [
+        "L-replay69-20260929-3"
+      ],
+      "remediation": "重新提取监控电子数据，计算真实哈希值，附设备原始日志与第三方校时证明，补正时间基准。",
+      "audit_hash": ""
+    },
+    {
+      "finding_id": "F-BLIND-03",
+      "type": "procedure",
+      "dimension": "legality",
+      "severity": "high",
+      "statement": "银行流水材料自述『本材料未附平台出具的原始电子数据包、账户实名核验材料或提取过程记录』，且标注为全合成测试数据，1650元回收款流水作为赃物去向印证线索的取证基础缺失，证据能力待定。",
+      "rule_ref": "R-crime264-elm2",
+      "evidence_refs": [],
+      "citations": [
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-5-8",
+          "quoted_text": "本材料未附平台出具的原始电子数据包、账户实名核验材料或提取过程记录。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              32
+            ],
+            "score": 1.0,
+            "seq": 8
+          }
+        },
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-5-2",
+          "quoted_text": "全合成测试材料",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              7
+            ],
+            "score": 1.0,
+            "seq": 2
+          }
+        }
+      ],
+      "search_log_ids": [
+        "L-replay69-20260929-2"
+      ],
+      "remediation": "调取支付平台真实原始数据包、实名核验材料及提取过程记录予以补正；不能补正的应予排除。",
+      "audit_hash": ""
+    },
+    {
+      "finding_id": "F-BLIND-04",
+      "type": "gap",
+      "dimension": "relevance",
+      "severity": "high",
+      "statement": "在已检索范围内未发现犯罪嫌疑人户籍信息等身份证明材料（核验已满十六周岁、具有刑事责任能力所需），全卷各块覆盖观察均未见该类证据，主体要件缺少证据支持。",
+      "rule_ref": "R-crime264-elm1",
+      "evidence_refs": [],
+      "citations": [],
+      "search_log_ids": [
+        "L-replay69-20260929-1"
+      ],
+      "remediation": "调取犯罪嫌疑人户籍信息/常住人口登记表等身份证明材料附卷。",
+      "audit_hash": ""
+    },
+    {
+      "finding_id": "F-BLIND-05",
+      "type": "gap",
+      "dimension": "relevance",
+      "severity": "high",
+      "statement": "在已检索范围内未发现收赃人线索或赃物去向查扣证据等与供述交叉印证的材料，犯罪嫌疑人虽供述交由二手回收点并收款1650元，但流水材料系模拟数据且『没有独立证明付款对应的具体设备编号』，非法占有目的的客观印证不足。",
+      "rule_ref": "R-crime264-elm2",
+      "evidence_refs": [],
+      "citations": [],
+      "search_log_ids": [
+        "L-replay69-20260929-2"
+      ],
+      "remediation": "查找并询问二手回收点经办人，调取真实回收交易记录、扣押赃物或追缴材料。",
+      "audit_hash": ""
+    },
+    {
+      "finding_id": "F-BLIND-06",
+      "type": "gap",
+      "dimension": "relevance",
+      "severity": "high",
+      "statement": "在已检索范围内未发现价格认定结论书与购买凭证、被害人陈述的三方交叉核对材料：被害人陈述『我记得购入价约为3000元，但具体价格要以购买凭证或专业认定为准』，而价格认定书自认2450元为虚构测试数据且未附原始购买凭证，数额档（较大/巨大/特别巨大）认定依据不完整。",
+      "rule_ref": "R-crime264-elm4",
+      "evidence_refs": [],
+      "citations": [],
+      "search_log_ids": [
+        "L-replay69-20260929-4"
+      ],
+      "remediation": "调取真实购买凭证，由有资质机构重新作出价格认定结论，并与被害人陈述三方交叉核对。",
+      "audit_hash": ""
+    },
+    {
+      "finding_id": "F-BLIND-07",
+      "type": "conflict",
+      "dimension": "authenticity",
+      "severity": "medium",
+      "statement": "犯罪嫌疑人供述「我大约18时左右把一台灰色平板拿出了共享办公区……我当时以为那是别人不要的旧设备」与「我当时想着先带走看看能不能卖，之后没有主动归还」之间存在占有目的表述上的内在矛盾（以为无主旧物 vs 试图出售且不归还），需结合其他证据核实其主观故意。",
+      "rule_ref": "R-crime264-elm2",
+      "evidence_refs": [],
+      "citations": [
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-3-8",
+          "quoted_text": "答：我大约18时左右把一台灰色平板拿出了共享办公区，后来交给二手设备回收点。我承认拿走了，但我当时以为那是别人不要的旧设备。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              1,
+              57
+            ],
+            "score": 1.0,
+            "seq": 8
+          }
+        },
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-3-10",
+          "quoted_text": "答：我没有确认设备是否属于谁，也没有询问前台。我当时想着先带走看看能不能卖，之后没有主动归还。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              42
+            ],
+            "score": 1.0,
+            "seq": 10
+          }
+        }
+      ],
+      "search_log_ids": [
+        "L-replay69-20260929-4"
+      ],
+      "remediation": "通过后续讯问核实非法占有目的，结合收赃交易记录印证。",
+      "audit_hash": ""
+    },
+    {
+      "finding_id": "F-BLIND-08",
+      "type": "procedure",
+      "dimension": "legality",
+      "severity": "medium",
+      "statement": "提取笔录显示摄像设备时间比标准时钟慢6分钟且尚未发现自动校时日志，时间基准存疑；电子数据提取程序存在瑕疵，应当补正或作出合理解释，不能补正的可能影响相关证据的证据能力（依据刑诉法及电子数据取证规范，需补正或排除）。",
+      "rule_ref": "R-crime264-elm3",
+      "evidence_refs": [],
+      "citations": [
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-4-7",
+          "quoted_text": "经设备设置页面核对，摄像设备显示时间比记录人员使用的标准时钟慢6分钟；尚未发现自动校时日志。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              43
+            ],
+            "score": 1.0,
+            "seq": 7
+          }
+        }
+      ],
+      "search_log_ids": [
+        "L-replay69-20260929-4"
+      ],
+      "remediation": "调取自动校时日志或以标准时钟校准换算时间基准，补正或作出合理解释（刑诉法第56条）；不能补正的相关画面证据应予排除。",
+      "audit_hash": ""
+    },
+    {
+      "finding_id": "F-BLIND-09",
+      "type": "procedure",
+      "dimension": "legality",
+      "severity": "medium",
+      "statement": "本块提取笔录未见提取人员二人签名及资质信息的记载（本块仅呈现局部文本），需全卷核验；如确无侦查/提取人员二人签章，属取证程序违法，应当补正或作出合理解释，不能补正的应当排除。",
+      "rule_ref": "R-crime264-elm3",
+      "evidence_refs": [],
+      "citations": [
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-4-6",
+          "quoted_text": "提取人员将2026年8月14日17时40分至18时10分的画面复制至模拟介质，并记录文件名为SIM-CAM-20260814-01.mp4。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              67
+            ],
+            "score": 1.0,
+            "seq": 6
+          }
+        }
+      ],
+      "search_log_ids": [
+        "L-replay69-20260929-4"
+      ],
+      "remediation": "核对提取笔录全文签章页；依据刑诉法第56条，不能补正的排除相关电子数据。",
+      "audit_hash": ""
+    },
+    {
+      "finding_id": "F-BLIND-10",
+      "type": "procedure",
+      "dimension": "legality",
+      "severity": "medium",
+      "statement": "银行流水材料自述「本材料未附平台出具的原始电子数据包、账户实名核验材料或提取过程记录」，电子数据提取过程记录缺失，证据来源与提取合法性无法核验，属于应当补正或作出合理解释、不能补正的可能排除情形。",
+      "rule_ref": "R-crime264-elm3",
+      "evidence_refs": [],
+      "citations": [
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-5-8",
+          "quoted_text": "本材料未附平台出具的原始电子数据包、账户实名核验材料或提取过程记录。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              32
+            ],
+            "score": 1.0,
+            "seq": 8
+          }
+        }
+      ],
+      "search_log_ids": [
+        "L-replay69-20260929-4"
+      ],
+      "remediation": "依据刑诉法第56条要求补正或作出合理解释，补充提取过程记录与账户实名核验材料。",
+      "audit_hash": ""
+    }
+  ],
+  "coverage": [
+    {
+      "element_id": "elm1",
+      "verdict": "missing",
+      "search_log_ids": [
+        "L-replay69-20260929-1"
+      ],
+      "linked_material_ids": [
+        "BLIND-9db8ecca152a-3-3",
+        "BLIND-9db8ecca152a-3-4",
+        "BLIND-9db8ecca152a-3-5",
+        "BLIND-9db8ecca152a-3-6",
+        "BLIND-9db8ecca152a-3-7",
+        "BLIND-9db8ecca152a-3-8"
+      ],
+      "note": "身份证明（户籍信息核年龄）缺失：全卷14个块的覆盖观察均为missing或仅局部partial（块12、14基于流水/价格认定书的『partial』观察仅表示材料类型存在，均明确未见户籍信息），讯问笔录（-3-1至-3-14）、询问笔录、提取笔录、流水、价格认定书各块均无身份证明材料，全卷均无支持材料，判missing。"
+    },
+    {
+      "element_id": "elm2",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L-replay69-20260929-2",
+        "L-replay69-20260929-3",
+        "L-replay69-20260929-1",
+        "L-replay69-20260929-4"
+      ],
+      "linked_material_ids": [
+        "BLIND-9db8ecca152a-3-1",
+        "BLIND-9db8ecca152a-3-2",
+        "BLIND-9db8ecca152a-3-3",
+        "BLIND-9db8ecca152a-3-4",
+        "BLIND-9db8ecca152a-3-5",
+        "BLIND-9db8ecca152a-3-6",
+        "BLIND-9db8ecca152a-3-7",
+        "BLIND-9db8ecca152a-3-8",
+        "BLIND-9db8ecca152a-3-10",
+        "BLIND-9db8ecca152a-3-12",
+        "BLIND-9db8ecca152a-3-13",
+        "BLIND-9db8ecca152a-3-14",
+        "BLIND-9db8ecca152a-5-6",
+        "BLIND-9db8ecca152a-5-7",
+        "BLIND-9db8ecca152a-5-5"
+      ],
+      "note": "言词证据有支持：讯问笔录载『我大约18时左右把一台灰色平板拿出了共享办公区，后来交给二手设备回收点』（-3-8）及收款1650元供述（-3-12）；印证线索有部分支持：流水显示『付款方显示名：模拟回收点甲；收款方显示名：顾言舟（虚构姓名）；交易备注：平板设备回收款』（-5-6）、入账1650元（-5-5），与供述金额、时间一致，但流水自认全合成数据且未证明对应具体设备，收赃人线索缺失，故判partial。"
+    },
+    {
+      "element_id": "elm3",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L-replay69-20260929-3",
+        "L-replay69-20260929-2",
+        "L-replay69-20260929-4",
+        "L-replay69-20260929-1"
+      ],
+      "linked_material_ids": [
+        "BLIND-9db8ecca152a-1-6",
+        "BLIND-9db8ecca152a-1-8",
+        "BLIND-9db8ecca152a-1-10",
+        "BLIND-9db8ecca152a-1-11",
+        "BLIND-9db8ecca152a-1-12",
+        "BLIND-9db8ecca152a-1-13",
+        "BLIND-9db8ecca152a-1-14",
+        "BLIND-9db8ecca152a-2-8",
+        "BLIND-9db8ecca152a-2-10",
+        "BLIND-9db8ecca152a-2-12",
+        "BLIND-9db8ecca152a-2-13",
+        "BLIND-9db8ecca152a-2-14",
+        "BLIND-9db8ecca152a-3-7",
+        "BLIND-9db8ecca152a-3-8",
+        "BLIND-9db8ecca152a-3-13",
+        "BLIND-9db8ecca152a-3-14",
+        "BLIND-9db8ecca152a-4-1",
+        "BLIND-9db8ecca152a-4-2",
+        "BLIND-9db8ecca152a-4-3",
+        "BLIND-9db8ecca152a-4-5",
+        "BLIND-9db8ecca152a-4-6",
+        "BLIND-9db8ecca152a-4-7",
+        "BLIND-9db8ecca152a-4-8",
+        "BLIND-9db8ecca152a-4-9",
+        "BLIND-9db8ecca152a-4-10",
+        "BLIND-9db8ecca152a-4-11",
+        "BLIND-9db8ecca152a-5-5",
+        "BLIND-9db8ecca152a-5-6",
+        "BLIND-9db8ecca152a-5-8",
+        "BLIND-9db8ecca152a-6-5"
+      ],
+      "note": "盗窃行为路径有部分证据支持：被害人时线陈述（-1-6、-1-8）、证人目击『手里拿着一个灰色长方形物品』（-2-8）、监控画面『设备时间17时55分，该人携带灰色长方形物品离开』（-4-8）、行为供述（-3-8），指向数额较大路径；但价格认定结论书自认虚构（-6-5『该金额为虚构测试数据，不是正式价格认定结论』），数额较大路径未有效覆盖，前科时间线、现场勘验、器械证据全卷未见，故判partial。"
+    },
+    {
+      "element_id": "elm4",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L-replay69-20260929-4",
+        "L-replay69-20260929-2",
+        "L-replay69-20260929-3",
+        "L-replay69-20260929-1"
+      ],
+      "linked_material_ids": [
+        "BLIND-9db8ecca152a-1-14",
+        "BLIND-9db8ecca152a-5-5",
+        "BLIND-9db8ecca152a-6-1",
+        "BLIND-9db8ecca152a-6-2",
+        "BLIND-9db8ecca152a-6-3",
+        "BLIND-9db8ecca152a-6-4",
+        "BLIND-9db8ecca152a-6-6",
+        "BLIND-9db8ecca152a-6-7",
+        "BLIND-9db8ecca152a-6-5"
+      ],
+      "note": "价格认定类材料存在（-6-4载明认定日期与标的『灰色测试平板；测试编号SIM-TAB-001』，-6-5载模拟认定金额2450元），被害人陈述购入价约3000元（-1-14），有支持材料故不判missing；但价格认定自认虚构数据且未附购买凭证，三方交叉核对无法完成，数额档认定依据不足，判partial。"
+    }
+  ],
+  "audit": {
+    "case_id": "BLIND",
+    "reviewed_at": "2026-09-29T17:03:22.834774",
+    "models": {
+      "builder": "chunked-map-reduce/14map+1reduce",
+      "auditor": "deepseek/deepseek-flash"
+    },
+    "prompt_versions": {
+      "builder": "builder-v0.7+chunked",
+      "auditor": "semantic-audit-v2"
+    },
+    "conclusions_sha256": "d73b9a2acf8d11a3dca34550e5270ac31a89e64183d7078d273c82e75df7fe83",
+    "finding_count": 10,
+    "intercepted": 9,
+    "escalation_count": 0,
+    "search_logs": [
+      {
+        "log_id": "L-replay69-20260929-1",
+        "run_id": "replay69-20260929",
+        "query": "elm1 已满十六周岁、具有刑事责任能力的自然人（本罪无单位犯罪） 盗窃罪",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-3-1",
+            "score": 5.9101
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-6-8",
+            "score": 3.9998
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-1-3",
+            "score": 3.6636
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-2-3",
+            "score": 3.6636
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-3-3",
+            "score": 3.6636
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.817020"
+      },
+      {
+        "log_id": "L-replay69-20260929-2",
+        "run_id": "replay69-20260929",
+        "query": "elm2 非法占有目的 盗窃罪",
+        "hits": [],
+        "ts": "2026-09-29T17:03:22.817020"
+      },
+      {
+        "log_id": "L-replay69-20260929-3",
+        "run_id": "replay69-20260929",
+        "query": "elm3 盗窃行为五路径之一：数额较大／多次盗窃／入户盗窃／携带凶器盗窃／扒窃（后四类不规件数额较大） 盗窃罪",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-1-3",
+            "score": 4.6036
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-2-3",
+            "score": 4.6036
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-3-3",
+            "score": 4.6036
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-4-3",
+            "score": 4.6036
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-5-3",
+            "score": 4.6036
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.817020"
+      },
+      {
+        "log_id": "L-replay69-20260929-4",
+        "run_id": "replay69-20260929",
+        "query": "elm4 数额档认定（较大/巨大/特别巨大三档） 盗窃罪",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-5",
+            "score": 3.9186
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-1-3",
+            "score": 3.6636
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-2-3",
+            "score": 3.6636
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-3-3",
+            "score": 3.6636
+          },
+          {
+            "material_id": "BLIND-9db8ecca152a-4-3",
+            "score": 3.6636
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.817020"
+      },
+      {
+        "log_id": "L-replay69-20260929-5",
+        "run_id": "replay69-20260929",
+        "query": "我大约18时左右把一台灰色平板拿出了共享办公区，后来交给二手设备回收点。我承认拿走了，但我当时以为那是别人不要的旧设备。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-3-8",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-6",
+        "run_id": "replay69-20260929",
+        "query": "答：我没有确认设备是否属于谁，也没有询问前台。我当时想着先带走看看能不能卖，之后没有主动归还。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-3-10",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-7",
+        "run_id": "replay69-20260929",
+        "query": "经设备设置页面核对，摄像设备显示时间比记录人员使用的标准时钟慢6分钟；尚未发现自动校时日志。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-4-7",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-8",
+        "run_id": "replay69-20260929",
+        "query": "提取人员将2026年8月14日17时40分至18时10分的画面复制至模拟介质，并记录文件名为SIM-CAM-20260814-01.mp4。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-4-6",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-9",
+        "run_id": "replay69-20260929",
+        "query": "提取过程没有制作现场照片；本段材料未附设备原始日志和第三方校时证明。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-4-11",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-10",
+        "run_id": "replay69-20260929",
+        "query": "提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-4-10",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-11",
+        "run_id": "replay69-20260929",
+        "query": "模拟电子支付流水",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-5-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-12",
+        "run_id": "replay69-20260929",
+        "query": "全合成测试材料",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-5-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-13",
+        "run_id": "replay69-20260929",
+        "query": "本材料未附平台出具的原始电子数据包、账户实名核验材料或提取过程记录。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-5-8",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-14",
+        "run_id": "replay69-20260929",
+        "query": "全合成测试材料",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-15",
+        "run_id": "replay69-20260929",
+        "query": "模拟案号：FIC-2026-0927-01（虚构编号）",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-16",
+        "run_id": "replay69-20260929",
+        "query": "认定日期：2026年8月21日；标的名称：灰色测试平板；测试编号SIM-TAB-001。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-4",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.825019"
+      },
+      {
+        "log_id": "L-replay69-20260929-17",
+        "run_id": "replay69-20260929",
+        "query": "未引用真实交易平台或真实鉴定机构数据。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-6",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-18",
+        "run_id": "replay69-20260929",
+        "query": "本页用于检验平台对文书类型、日期、金额和段落的读取，不得用于真实案件或法律结论。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-8",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-19",
+        "run_id": "replay69-20260929",
+        "query": "我大约18时左右把一台灰色平板拿出了共享办公区，后来交给二手设备回收点。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-3-8",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-20",
+        "run_id": "replay69-20260929",
+        "query": "答：当天晚上收到一笔1650元。我记得对方说是收设备的钱，但具体对应哪台设备，需要核对交易记录。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-3-12",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-21",
+        "run_id": "replay69-20260929",
+        "query": "认定基准日：2026年8月14日；模拟认定金额：2450元。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-5",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-22",
+        "run_id": "replay69-20260929",
+        "query": "该金额为虚构测试数据，不是正式价格认定结论。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-5",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-23",
+        "run_id": "replay69-20260929",
+        "query": "未引用真实交易平台或真实鉴定机构数据。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-6",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-24",
+        "run_id": "replay69-20260929",
+        "query": "提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-4-10",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-25",
+        "run_id": "replay69-20260929",
+        "query": "经设备设置页面核对，摄像设备显示时间比记录人员使用的标准时钟慢6分钟；尚未发现自动校时日志。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-4-7",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-26",
+        "run_id": "replay69-20260929",
+        "query": "本材料未附平台出具的原始电子数据包、账户实名核验材料或提取过程记录。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-5-8",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-27",
+        "run_id": "replay69-20260929",
+        "query": "全合成测试材料",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-5-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-28",
+        "run_id": "replay69-20260929",
+        "query": "全合成测试材料",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-29",
+        "run_id": "replay69-20260929",
+        "query": "材料未附设备实物照片、原始购买凭证、型号参数清单和计算底稿。",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-6-7",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      },
+      {
+        "log_id": "L-replay69-20260929-30",
+        "run_id": "replay69-20260929",
+        "query": "电子数据提取笔录",
+        "hits": [
+          {
+            "material_id": "BLIND-9db8ecca152a-4-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T17:03:22.826017"
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 0,
+      "stage": "builder",
+      "event_type": "stage_started",
+      "payload": {
+        "element_id": "elm2",
+        "query": "elm2 非法占有目的 盗窃罪",
+        "zero_hit": true
+      },
+      "message": "要件 elm2 检索零命中（真实 BM25 结果）：elm2 非法占有目的 盗窃罪…",
+      "ts": "2026-09-29T17:03:22.817020"
+    },
+    {
+      "seq": 1,
+      "stage": "builder",
+      "event_type": "stage_started",
+      "payload": {
+        "chunked": true,
+        "chunks": 14
+      },
+      "message": "大卷宗分块抽取（69 段材料 > 15 阈值，map-reduce）",
+      "ts": "2026-09-29T17:03:22.820034"
+    },
+    {
+      "seq": 2,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "review_basis": {
+          "evidence_types": [
+            "被害人陈述",
+            "犯罪嫌疑人被告人供述和辩解",
+            "视听资料电子数据",
+            "书证",
+            "鉴定意见"
+          ],
+          "context_chars": 702
+        }
+      },
+      "message": "Auditor 幻觉护栏复核：引用定位与日志对账",
+      "ts": "2026-09-29T17:03:22.820034"
+    },
+    {
+      "seq": 3,
+      "stage": "builder",
+      "event_type": "stage_completed",
+      "payload": {
+        "candidates": 19,
+        "coverage": 4,
+        "chunks": 14,
+        "key_facts": 53
+      },
+      "message": "分块抽取完成：14 块 map + 1 次 reduce，事实句 53 条，合并后 19 条候选结论",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 4,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "在已检索范围内未发现价格认定机构资质与有效期证明",
+        "reasons": [
+          "无任何引用"
+        ],
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "拦截 [procedure] 在已检索范围内未发现价格认定机构资质与有效期证明… ← 无任何引用",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 5,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "犯罪嫌疑人供述「我大约18时左右把一台灰色平板拿",
+        "evidence_types": [
+          "犯罪嫌疑人被告人供述和辩解"
+        ],
+        "review_points": [
+          "程序：讯问是否二人以上侦查人员；笔录是否有侦查人员二人签名",
+          "程序：有无传唤证/拘传证等手续；到案时间记载是否完整",
+          "内容：供述是否自然（有无诱供、指供痕迹）；是否如实记录辩解"
+        ]
+      },
+      "message": "放行 [conflict] 犯罪嫌疑人供述「我大约18时左右把一台灰色平板拿…",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 6,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "提取笔录显示摄像设备时间比标准时钟慢6分钟且尚未",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [procedure] 提取笔录显示摄像设备时间比标准时钟慢6分钟且尚未…",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 7,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "本块提取笔录未见提取人员二人签名及资质信息的记载",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [procedure] 本块提取笔录未见提取人员二人签名及资质信息的记载…",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 8,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "电子数据提取程序存在瑕疵：提取过程未制作现场照片",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [procedure] 电子数据提取程序存在瑕疵：提取过程未制作现场照片…",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 9,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "电子数据提取记录中的校验标识为模拟值而非真实哈希",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [conflict] 电子数据提取记录中的校验标识为模拟值而非真实哈希…",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 10,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "银行流水材料标注为模拟/全合成测试数据，不具真实",
+        "evidence_types": [
+          "书证"
+        ],
+        "review_points": [
+          "来源：调取/提取是否有相应手续（调取证据通知书/提取笔录）",
+          "程序：复制件是否有原件持有人签章确认与提取说明",
+          "内容：是否为原件；复印件是否与原件核对无误"
+        ]
+      },
+      "message": "放行 [procedure] 银行流水材料标注为模拟/全合成测试数据，不具真实…",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 11,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "银行流水材料自述「本材料未附平台出具的原始电子数",
+        "evidence_types": [
+          "书证"
+        ],
+        "review_points": [
+          "来源：调取/提取是否有相应手续（调取证据通知书/提取笔录）",
+          "程序：复制件是否有原件持有人签章确认与提取说明",
+          "内容：是否为原件；复印件是否与原件核对无误"
+        ]
+      },
+      "message": "放行 [procedure] 银行流水材料自述「本材料未附平台出具的原始电子数…",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 12,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "价格认定材料内容严重缺失：6-2 仅为「全合成测",
+        "evidence_types": [
+          "鉴定意见"
+        ],
+        "review_points": [
+          "主体资质：鉴定机构资质证书、鉴定人资格（公通字10号第33条）",
+          "程序：委托手续是否完备（第11条五件套：委托书/证件/立案决定书/数据及完整性证明/其他）",
+          "文书：是否载明鉴定人签名、机构盖章、资质证明附随（第33条）"
+        ]
+      },
+      "message": "放行 [procedure] 价格认定材料内容严重缺失：6-2 仅为「全合成测…",
+      "ts": "2026-09-29T17:03:22.825019"
+    },
+    {
+      "seq": 13,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "价格认定书（BLIND-9db8ecca152a",
+        "evidence_types": [
+          "鉴定意见"
+        ],
+        "review_points": [
+          "主体资质：鉴定机构资质证书、鉴定人资格（公通字10号第33条）",
+          "程序：委托手续是否完备（第11条五件套：委托书/证件/立案决定书/数据及完整性证明/其他）",
+          "文书：是否载明鉴定人签名、机构盖章、资质证明附随（第33条）"
+        ]
+      },
+      "message": "放行 [conflict] 价格认定书（BLIND-9db8ecca152a…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 14,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "价格认定文书未附机构资质证明及有效期信息（本块各",
+        "evidence_types": [
+          "鉴定意见"
+        ],
+        "review_points": [
+          "主体资质：鉴定机构资质证书、鉴定人资格（公通字10号第33条）",
+          "程序：委托手续是否完备（第11条五件套：委托书/证件/立案决定书/数据及完整性证明/其他）",
+          "文书：是否载明鉴定人签名、机构盖章、资质证明附随（第33条）"
+        ]
+      },
+      "message": "放行 [procedure] 价格认定文书未附机构资质证明及有效期信息（本块各…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 15,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "犯罪嫌疑人供述之间存在占有目的表述的内在矛盾：其",
+        "evidence_types": [
+          "犯罪嫌疑人被告人供述和辩解"
+        ],
+        "review_points": [
+          "程序：讯问是否二人以上侦查人员；笔录是否有侦查人员二人签名",
+          "程序：有无传唤证/拘传证等手续；到案时间记载是否完整",
+          "内容：供述是否自然（有无诱供、指供痕迹）；是否如实记录辩解"
+        ]
+      },
+      "message": "放行 [conflict] 犯罪嫌疑人供述之间存在占有目的表述的内在矛盾：其…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 16,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "价格认定书自述其依据为虚构演示性参数，与定案所要",
+        "evidence_types": [
+          "鉴定意见"
+        ],
+        "review_points": [
+          "主体资质：鉴定机构资质证书、鉴定人资格（公通字10号第33条）",
+          "程序：委托手续是否完备（第11条五件套：委托书/证件/立案决定书/数据及完整性证明/其他）",
+          "文书：是否载明鉴定人签名、机构盖章、资质证明附随（第33条）"
+        ]
+      },
+      "message": "放行 [conflict] 价格认定书自述其依据为虚构演示性参数，与定案所要…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 17,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "电子数据提取记录中的校验标识与真实电子数据固定要",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [conflict] 电子数据提取记录中的校验标识与真实电子数据固定要…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 18,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "银行流水材料自述『本材料未附平台出具的原始电子数",
+        "evidence_types": [
+          "书证"
+        ],
+        "review_points": [
+          "来源：调取/提取是否有相应手续（调取证据通知书/提取笔录）",
+          "程序：复制件是否有原件持有人签章确认与提取说明",
+          "内容：是否为原件；复印件是否与原件核对无误"
+        ]
+      },
+      "message": "放行 [procedure] 银行流水材料自述『本材料未附平台出具的原始电子数…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 19,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "价格认定文书均未附机构资质证明及有效期信息，6-",
+        "evidence_types": [
+          "鉴定意见"
+        ],
+        "review_points": [
+          "主体资质：鉴定机构资质证书、鉴定人资格（公通字10号第33条）",
+          "程序：委托手续是否完备（第11条五件套：委托书/证件/立案决定书/数据及完整性证明/其他）",
+          "文书：是否载明鉴定人签名、机构盖章、资质证明附随（第33条）"
+        ]
+      },
+      "message": "放行 [procedure] 价格认定文书均未附机构资质证明及有效期信息，6-…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 20,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "gap",
+        "statement_head": "在已检索范围内未发现犯罪嫌疑人户籍信息等身份证明",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [gap] 在已检索范围内未发现犯罪嫌疑人户籍信息等身份证明…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 21,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "gap",
+        "statement_head": "在已检索范围内未发现收赃人线索或赃物去向查扣证据",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [gap] 在已检索范围内未发现收赃人线索或赃物去向查扣证据…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 22,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "gap",
+        "statement_head": "在已检索范围内未发现价格认定结论书与购买凭证、被",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [gap] 在已检索范围内未发现价格认定结论书与购买凭证、被…",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 23,
+      "stage": "auditor",
+      "event_type": "stage_completed",
+      "payload": {
+        "released": 18,
+        "intercepted": 1
+      },
+      "message": "复核完成：放行 18 条，拦截 1 条",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 24,
+      "stage": "reconciler",
+      "event_type": "stage_started",
+      "payload": {
+        "checks": 4
+      },
+      "message": "确定性核对器：金额勾稽/校验值/提取人数/冻结期限/词表缺口",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 25,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "04_电子数据提取笔录_全合成（BLIND-9d",
+        "reasons": [
+          "规则引用无效：两高一部电子数据规定第5条"
+        ],
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "拦截 [procedure] 04_电子数据提取笔录_全合成（BLIND-9d… ← 规则引用无效：两高一部电子数据规定第5条",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 26,
+      "stage": "reconciler",
+      "event_type": "stage_completed",
+      "payload": {
+        "candidates": 1,
+        "passed": 0
+      },
+      "message": "核对完成：产出 1 条确定性候选，0 条通过门禁",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 27,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "mode": "semantic",
+        "candidates": 18
+      },
+      "message": "独立内容复核：逐条核对引文是否支撑结论",
+      "ts": "2026-09-29T17:03:22.826017"
+    },
+    {
+      "seq": 28,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "conflict",
+        "statement_head": "电子数据提取记录中的校验标识为模拟值而非真实哈希值，卷内原文自认该值'不是真实哈",
+        "detail": "结论唯一依据是SHA256-SIM占位校验标识这一安全演示字段，据此直接推出数据同一性冲突，属把合成占位值升级为真实性/排除结论，不应支持。"
+      },
+      "message": "内容复核拦截 [conflict] 电子数据提取记录中的校验标识为模拟值而非真实哈希…：结论唯一依据是SHA256-SIM占位校验标识这一安全演示字段，据此直接推出数据同一性冲突，属把合成占位值升级为真实性/排除结论，不应支持。",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 29,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "procedure",
+        "statement_head": "银行流水材料标注为模拟/全合成测试数据，不具真实性，作为资金流向证据的取证基础缺",
+        "detail": "结论仅以『模拟电子支付流水』『全合成测试材料』等安全标签为由断言不具真实性、取证基础缺失，未指出独立的具体事实缺陷，属以占位标签作为唯一依据。"
+      },
+      "message": "内容复核拦截 [procedure] 银行流水材料标注为模拟/全合成测试数据，不具真实…：结论仅以『模拟电子支付流水』『全合成测试材料』等安全标签为由断言不具真实性、取证基础缺失，未指出独立的具体事实缺陷，属以占位标签作为唯一依据。",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 30,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "procedure",
+        "statement_head": "价格认定材料内容严重缺失：6-2 仅为「全合成测试材料」、6-3 仅为虚构编号、",
+        "detail": "6-5、6-6已载有模拟金额2450元及折旧计算方法，且未提供全文；以“全合成/虚构编号”等占位标签断言资质、方法、数额均缺失，不符合局部摘录不能证明整份缺项的要求。"
+      },
+      "message": "内容复核拦截 [procedure] 价格认定材料内容严重缺失：6-2 仅为「全合成测…：6-5、6-6已载有模拟金额2450元及折旧计算方法，且未提供全文；以“全合成/虚构编号”等占位标签断言资质、方法、数额均缺失，不符合局部摘录不能证明整份缺项的要求。",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 31,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "conflict",
+        "statement_head": "价格认定书（BLIND-9db8ecca152a-6-6）自述认定依据为虚构演示",
+        "detail": "该结论以“虚构演示性参数”“未引用真实平台/鉴定数据”等合成占位字段为由主张与客观性冲突、证据能力存疑；按规则此类标签或缺少真实数据不能单独升级为真实性冲突或排除结论。"
+      },
+      "message": "内容复核拦截 [conflict] 价格认定书（BLIND-9db8ecca152a…：该结论以“虚构演示性参数”“未引用真实平台/鉴定数据”等合成占位字段为由主张与客观性冲突、证据能力存疑；按规则此类标签或缺少真实数据不能单独升级为真实性冲突或排除结论。",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 32,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "procedure",
+        "statement_head": "价格认定文书未附机构资质证明及有效期信息（本块各价格认定书均未载明资质），且依据",
+        "detail": "所引6-8仅为测试页声明，未载明资质；从局部摘录和虚构参数标签不能推断各价格认定书均未附资质或资质不具备，故不支持。"
+      },
+      "message": "内容复核拦截 [procedure] 价格认定文书未附机构资质证明及有效期信息（本块各…：所引6-8仅为测试页声明，未载明资质；从局部摘录和虚构参数标签不能推断各价格认定书均未附资质或资质不具备，故不支持。",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 33,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "conflict",
+        "statement_head": "价格认定书自述其依据为虚构演示性参数，与定案所要求的价格认定结论客观性要求冲突：",
+        "detail": "引文可说明2450元系模拟数据、非正式价格认定结论，但结论据此主张“与客观性要求冲突”并否定数额档，仍主要依赖合成占位/缺少真实平台数据；按规则该冲突升级不支持。"
+      },
+      "message": "内容复核拦截 [conflict] 价格认定书自述其依据为虚构演示性参数，与定案所要…：引文可说明2450元系模拟数据、非正式价格认定结论，但结论据此主张“与客观性要求冲突”并否定数额档，仍主要依赖合成占位/缺少真实平台数据；按规则该冲突升级不支持。",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 34,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "procedure",
+        "statement_head": "价格认定文书均未附机构资质证明及有效期信息，6-2仅为『全合成测试材料』，6-7",
+        "detail": "引文未记载价格认定文书未附机构资质证明及有效期；6-2仅为合成占位标签，不能单独证明缺陷；6-7虽载明未附照片、凭证等，但不足以支持“均未附资质证明/有效期”并据此认定证据能力待定或应重新认定，且上下文属局部摘录，不能断言整份文书缺项。"
+      },
+      "message": "内容复核拦截 [procedure] 价格认定文书均未附机构资质证明及有效期信息，6-…：引文未记载价格认定文书未附机构资质证明及有效期；6-2仅为合成占位标签，不能单独证明缺陷；6-7虽载明未附照片、凭证等，但不足以支持“均未附资质证明/有效期”并据此认定证据能力待定或应重新认定，且上下文属局部摘录，不能断言整份文书缺项。",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 35,
+      "stage": "auditor",
+      "event_type": "stage_completed",
+      "payload": {
+        "mode": "semantic",
+        "performed": true,
+        "rejected": 7,
+        "uncertain": [
+          {
+            "statement_head": "本块提取笔录未见提取人员二人签名及资质信息的记载（本块仅呈现局部文本），需全卷核",
+            "reason": "结论明确承认仅呈现局部文本、未把缺签章当作已证实，只请求全卷核验并作条件判断，符合材料不全时应由人工核对的情形。"
+          },
+          {
+            "statement_head": "电子数据提取记录中的校验标识与真实电子数据固定要求冲突：『提取记录中的模拟校验标",
+            "reason": "设备时间慢6分钟、无校时日志（4-7）可支持时间基准需核对；但“SHA256-SIM”模拟校验标识属占位字段，不能单独证明数据同一性冲突。现有材料不足以确认整体主张，宜人工核验。"
+          }
+        ],
+        "engine": "deepseek/deepseek-flash",
+        "error": ""
+      },
+      "message": "独立内容复核完成：拦截 7 条，待人工核对 2 条",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 36,
+      "stage": "adjudicator",
+      "event_type": "stage_started",
+      "payload": {},
+      "message": "Adjudicator 裁决：完整性门 / 去重 / 严重度排序",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 37,
+      "stage": "done",
+      "event_type": "run_completed",
+      "payload": {
+        "findings": 10,
+        "gate_problems": [],
+        "dedup_from": 11
+      },
+      "message": "去重 11→10 条；裁决完成：输出 10 条结论（按严重度排序）",
+      "ts": "2026-09-29T17:03:22.827017"
+    },
+    {
+      "seq": 38,
+      "stage": "corroboration",
+      "event_type": "stage_started",
+      "payload": {
+        "elements_with_evidence": 4
+      },
+      "message": "正向印证建模：4 个要件的关联证据两两比对（跨类印证 / 同类互证）",
+      "ts": "2026-09-29T17:03:22.831014"
+    },
+    {
+      "seq": 39,
+      "stage": "corroboration",
+      "event_type": "stage_completed",
+      "payload": {
+        "pairs": 0,
+        "strong_pairs": 0,
+        "closure_score": 0.38,
+        "closure_level": "未闭合",
+        "broken_elements": [
+          "elm1(missing)",
+          "elm2(partial)",
+          "elm3(partial)",
+          "elm4(partial)"
+        ],
+        "total_elements": 4
+      },
+      "message": "印证完成：0 组印证对（强跨类 0 组），链闭合度 0.38（未闭合）",
+      "ts": "2026-09-29T17:03:22.831014"
+    },
+    {
+      "seq": 40,
+      "stage": "jev",
+      "event_type": "stage_started",
+      "payload": {},
+      "message": "Jev 判断门：覆盖二意见 / 严重度评分 / 升级门（System 1 并行）",
+      "ts": "2026-09-29T17:03:22.831014"
+    },
+    {
+      "seq": 41,
+      "stage": "jev",
+      "event_type": "stage_completed",
+      "payload": {
+        "error": "Jev advisory omitted from bounded diagnostic replay"
+      },
+      "message": "判断门异常已跳过（不影响结论）：RuntimeError",
+      "ts": "2026-09-29T17:03:22.834774"
+    }
+  ]
+}

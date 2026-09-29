@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+from pathlib import Path
+
+import pytest
 
 from app.agents.llm import LLMReply
-from app.agents.semantic_audit import MAX_BATCH, PROMPT_VERSION, SemanticAuditResult, review
+from app.agents.semantic_audit import (
+    GENERAL_PROMPT_VERSION,
+    MAX_BATCH,
+    PROMPT_VERSION,
+    SemanticAuditResult,
+    review,
+)
 from app.orchestrator import RunOutcome, review_iter
 from app.schemas import Citation, Finding
 
@@ -170,6 +180,12 @@ def test_demo_placeholder_does_not_hide_an_independent_fact_conflict():
             "doc_type": "电子数据提取记录",
             "text": "操作日志：同一视频文件于17时55分开始复制。",
         },
+        {
+            "material_id": "T-1-0",
+            "source_file": "synthetic-extraction.docx",
+            "doc_type": "电子数据提取记录",
+            "text": "全合成测试材料",
+        },
     ]
     placeholder_finding = Finding(
         type="conflict",
@@ -234,6 +250,108 @@ def test_demo_placeholder_does_not_hide_an_independent_fact_conflict():
     assert result.performed
     assert result.rejected == [(placeholder_finding, "仅凭演示占位哈希不能证明违法")]
     assert result.findings == [factual_conflict]
+
+
+@pytest.mark.parametrize(
+    ("case_id", "material_id"),
+    [("A", "A-03-001"), ("B", "B-06-001"), ("C", "C-11-001")],
+)
+def test_existing_case_review_does_not_presume_every_document_is_a_demo(
+    case_id: str, material_id: str
+):
+    root = Path(__file__).resolve().parents[1] / "data" / "cases" / case_id
+    materials = json.loads((root / "materials.json").read_text(encoding="utf-8"))
+    crime_id = json.loads((root / "ground_truth.json").read_text(encoding="utf-8"))["crime_id"]
+    material = next(item for item in materials if item["material_id"] == material_id)
+    finding = Finding(
+        type="procedure",
+        statement="需核对所引材料记载的取证程序。",
+        rule_ref=f"R-{crime_id}-elm1",
+        citations=[
+            Citation(
+                state="verified",
+                material_id=material_id,
+                quoted_text=material["text"][:80],
+                locator={"path": "exact", "score": 1.0},
+            )
+        ],
+    )
+
+    def stub(role, system, user):
+        assert role == "auditor"
+        assert "不得预设本卷是全合成测试材料" in system
+        assert "【全合成材料标签】本卷是全合成测试材料" not in system
+        assert json.loads(user)["findings"][0]["sources"][0]["quoted_text"] == material["text"][:80]
+        return LLMReply(
+            content=json.dumps(
+                {"decisions": [{"id": "q0", "verdict": "supported", "reason": "保留待核对"}]}
+            ),
+            provider="stub",
+            model="offline",
+            mock=False,
+        )
+
+    result = review([finding], materials, {crime_id: {}}, crime_id, chat_fn=stub)
+    assert result.performed and result.findings == [finding]
+    assert result.prompt_version == GENERAL_PROMPT_VERSION
+
+
+def test_all_documents_explicitly_synthetic_preserves_replay_prompt():
+    materials = [
+        {
+            "material_id": f"BLIND-demo-{index}-1",
+            "source_file": f"demo-{index}.docx",
+            "text": "全合成测试材料",
+        }
+        for index in (1, 2)
+    ]
+    finding = Finding(
+        type="conflict",
+        statement="模拟字段与取证要求存在冲突。",
+        rule_ref="R-crime264-elm2",
+        citations=[
+            Citation(
+                state="verified",
+                material_id=materials[0]["material_id"],
+                quoted_text=materials[0]["text"],
+                locator={"path": "exact", "score": 1.0},
+            )
+        ],
+    )
+
+    def stub(role, system, user):
+        assert hashlib.sha256(system.encode()).hexdigest() == (
+            "0521064f782e73f9525c778ad84242e6b606e75ce2b9dcd10768ee8a89d27178"
+        )
+        return LLMReply(
+            content=json.dumps(
+                {"decisions": [{"id": "q0", "verdict": "unsupported", "reason": "仅有占位标记"}]}
+            ),
+            provider="stub",
+            model="offline",
+            mock=False,
+        )
+
+    result = review([finding], materials, RULES, "crime264", chat_fn=stub)
+    assert result.performed and result.rejected == [(finding, "仅有占位标记")]
+    assert result.prompt_version == PROMPT_VERSION
+
+    materials[1]["text"] = "另一份文书没有全合成标记。"
+
+    def mixed_stub(role, system, user):
+        assert "不得预设本卷是全合成测试材料" in system
+        return LLMReply(
+            content=json.dumps(
+                {"decisions": [{"id": "q0", "verdict": "uncertain", "reason": "先核对材料来源"}]}
+            ),
+            provider="stub",
+            model="offline",
+            mock=False,
+        )
+
+    mixed = review([finding], materials, RULES, "crime264", chat_fn=mixed_stub)
+    assert mixed.performed and mixed.uncertain == [(finding, "先核对材料来源")]
+    assert mixed.prompt_version == GENERAL_PROMPT_VERSION
 
 
 def test_excerpt_only_signature_claim_is_not_upheld_as_a_proven_omission():
