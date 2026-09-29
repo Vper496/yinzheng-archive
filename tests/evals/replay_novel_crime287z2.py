@@ -70,6 +70,7 @@ def main() -> None:
     cache = parser.add_mutually_exclusive_group(required=True)
     cache.add_argument("--live-cache", type=Path)
     cache.add_argument("--replay-cache", type=Path)
+    parser.add_argument("--replay-builder-from", type=Path)
     parser.add_argument("--skip-jev-advisory", action="store_true")
     parser.add_argument("--scoped-review", action="store_true")
     args = parser.parse_args()
@@ -88,6 +89,16 @@ def main() -> None:
         else []
     )
     saved_iter = iter(saved_calls)
+    saved_builder = (
+        [
+            json.loads(line)
+            for line in args.replay_builder_from.read_text(encoding="utf-8").splitlines()
+            if json.loads(line).get("role") == "builder"
+        ]
+        if args.replay_builder_from
+        else []
+    )
+    builder_iter = iter(saved_builder)
     original_chat = llm.chat
     model_calls: list[dict] = []
 
@@ -96,15 +107,24 @@ def main() -> None:
         prompt_sha256 = hashlib.sha256((system + "\n" + user).encode()).hexdigest()
         print(f"LLM call {len(model_calls) + 1} ({role}) start", flush=True)
         try:
+            cached = False
             if args.replay_cache:
                 saved = next(saved_iter)
                 if saved["role"] != role or saved["prompt_sha256"] != prompt_sha256:
                     raise ValueError("Cached model prompt differs from this run")
                 reply = LLMReply(**saved["reply"])
+                cached = True
+            elif role == "builder" and args.replay_builder_from:
+                saved = next(builder_iter)
+                if saved["prompt_sha256"] != prompt_sha256:
+                    raise ValueError("Cached Builder prompt differs from this run")
+                reply = LLMReply(**saved["reply"])
+                cached = True
             else:
                 reply = original_chat(role, system, user, **kwargs)
                 if reply.mock:
                     raise RuntimeError("Real diagnostic unexpectedly used a Mock model")
+            if args.live_cache:
                 with args.live_cache.open("a", encoding="utf-8") as handle:
                     handle.write(
                         json.dumps(
@@ -139,7 +159,7 @@ def main() -> None:
                 "provider": reply.provider,
                 "model": reply.model,
                 "mock": reply.mock,
-                "cached": bool(args.replay_cache),
+                "cached": cached,
                 "prompt_sha256": prompt_sha256,
                 "elapsed_s": round(time.monotonic() - started, 2),
             }
@@ -182,6 +202,10 @@ def main() -> None:
             raise RuntimeError("Review ended without an outcome")
         if args.replay_cache and len(model_calls) != len(saved_calls):
             raise ValueError("Replay cache has unused model calls")
+        if args.replay_builder_from and sum(
+            call["role"] == "builder" for call in model_calls
+        ) != len(saved_builder):
+            raise ValueError("Builder replay cache has unused calls")
     except Exception as exc:
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
     finally:
@@ -208,6 +232,7 @@ def main() -> None:
         "input": {"materials": len(materials), "documents": 10, "sha256": digest},
         "crime_id": "crime287z2",
         "scoped_review_enabled": args.scoped_review,
+        "builder_replay_source": str(args.replay_builder_from) if args.replay_builder_from else "",
         "model_calls": model_calls,
         "jev_advisory": "skipped" if args.skip_jev_advisory else "live",
         "elapsed_s": round(time.monotonic() - started, 2),

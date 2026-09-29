@@ -1,0 +1,1290 @@
+{
+  "purpose": "preregistered fictional cross-crime diagnostic; not contest evaluation",
+  "timestamp_utc": "2026-09-29T10:51:09.831235+00:00",
+  "preregistration_commit": "1de0063",
+  "commit": "aa917a2b0965fce9cec999e66319dbed61091bc3",
+  "code_sha256": {
+    "app/agents/builder.py": "bcdf5e935c39f4e5dbcbdd5e3244e1d1b104b8c4e31cd097b760b2c1f467e74b",
+    "app/agents/auditor.py": "e002fb622e4acfad32b3f9fb733fcbb8d00745b167f935e6fcc155757d75f70c",
+    "app/agents/adjudicator.py": "bd72e64c04d22e4763f33116c882b1d4142e4e87a5d3d9f46ba4416f00bc17dd",
+    "app/agents/semantic_audit.py": "f2ce1dc89dce210d91f0c9a5f6498025bdcef9e62a2487c0de3be05883055f9d",
+    "app/agents/scoped_review.py": "f6cb740c6c91cd4f8b8284eae7f7027b9ae1730fb00f19d9ac13a95735face6a",
+    "app/orchestrator.py": "64a67d0d432c3dc772184a2fe98a116f2718a32d25fa87d2397a3ddad6484c98"
+  },
+  "input": {
+    "materials": 20,
+    "documents": 10,
+    "sha256": "6578df4bbf4490e779230d8d637fbdf51c9f29811b6da96946c8c5d852965b0a"
+  },
+  "crime_id": "crime287z2",
+  "scoped_review_enabled": true,
+  "model_calls": [
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "fbb6b5c4d106d029e8c9f27d780f89fd60be13b9777e1ab764a575b28b47d450",
+      "elapsed_s": 28.33
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "84ef3bde65e021908495e24df4daefe36fb727bd479aa85aa732a003e6877643",
+      "elapsed_s": 36.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "5ef88f55137e35daf05a2b3f3bd1c18d428bfeed0b8e18bee23a0cd001121e3c",
+      "elapsed_s": 37.94
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "ae95d6b840f8a44faa5d00d1a6e4809a24206062bd09f3c4cc5c6dec4cb707bc",
+      "elapsed_s": 31.2
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "2801d6704d7ebf186c23b335a8b5ab65a845c322d63c0526762b2cb846363d41",
+      "elapsed_s": 50.62
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "2b710e7e4f78cab20e940c14f877d44b30d563bed9802cd10d06473495f52650",
+      "elapsed_s": 35.33
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "3c5551a768828c218d2ea9f10ed960283fc9303e6c58c13a26e42729df8a1f43",
+      "elapsed_s": 17.33
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "e848972427b66c1bc40760d8d4cbe27c20d9779d9cb3b0453f09c3baa3e07663",
+      "elapsed_s": 15.33
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "281c23374231429957f3c7f78ce2dd64a47e116fc091615e85540a58e1f46587",
+      "elapsed_s": 19.59
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "5f2619e3467c75c833fac8fb73a3bee1c11c8027aad5b2a8282608c72972da95",
+      "elapsed_s": 16.55
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "25c8e4e1ca4135fe0ea4634646510e27081250a83d006f6ae4befc3e1e581d1e",
+      "elapsed_s": 17.05
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "f56c3a622bc6fd2bc299a3024e8d57313a164e05218f78ec535e38c48f309ad5",
+      "elapsed_s": 31.5
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "74009782525056197566c97554da2b2e0360e0b9e7141f971f84a0080337d9ac",
+      "elapsed_s": 11.3
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "130895738c9e70d16fc0b64253c098937d3de0f3bac4390135b87b2aa290f559",
+      "elapsed_s": 19.77
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "2d6b0e16d51296de0e21effb0d7f333f0087ba55d231b58efe2f46f0bfbfeeca",
+      "elapsed_s": 15.66
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "c8803119b5d72bd7b26f5c61be14f20bded883f4343012a2bf26c563a6ee897d",
+      "elapsed_s": 8.05
+    }
+  ],
+  "jev_advisory": "skipped",
+  "elapsed_s": 391.97,
+  "error": "",
+  "summary": {
+    "released": 0,
+    "pending_review": 4,
+    "intercepted": 10,
+    "types": {},
+    "coverage": {
+      "elm1": "covered",
+      "elm2": "covered",
+      "elm3": "partial",
+      "elm4": "partial"
+    },
+    "corroboration_pairs": 0,
+    "closure_score": 0.5
+  },
+  "findings": [],
+  "pending_review": [
+    {
+      "candidate_id": "q0",
+      "original_finding": {
+        "finding_id": "F-{case}-01",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "high",
+        "statement": "资金口径矛盾：账户全部入账合计220000元，而报案及流水显示丙某100000元与丁某70000元合计仅170000元，差额50000元系甲某本人尾号2206账户定期转活期后同额转回的个人资金，不应计入支付结算金额；资金统计表表头仍写为涉案支付结算金额220000元且未剔除该50000元，卷内未见差异说明。",
+        "rule_ref": "R-crime287z2-elm4",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test28701-1-2",
+            "quoted_text": "初查发现甲某尾号1108账户在5月2日至5月7日期间入账共220000元。此数是账户全部入账汇总，尚未区分本人账户转入与丙某、丁某转入。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                36
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test28701-5-3",
+            "quoted_text": "2025年5月3日，甲某本人尾号2206账户向本人尾号1108账户转入50000元，摘要为个人定期转活期；5月6日同额转回尾号2206账户。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                66
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test28701-7-1",
+            "quoted_text": "办案组初步资金统计说明：尾号1108账户5月2日至5月7日全部入账220000元，表头暂写为涉案支付结算金额220000元。统计表未剔除甲某本人尾号2206账户转入又转回的50000元。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                11,
+                89
+              ],
+              "score": 1.0,
+              "seq": 1
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel287z2-20260929-1",
+          "L-novel287z2-20260929-4"
+        ],
+        "remediation": "要求统计部门出具修正后的支付结算金额（剔除本人互转50000元，修正为170000元）的书面差异说明并重新认定情节严重要件数额。",
+        "audit_hash": ""
+      },
+      "verdict": "uncertain",
+      "reason": "原句中的数额差异有据：尾号1108账户全部入账220000元，其中丙某、丁某合计170000元，差额50000元对应甲某本人尾号2206账户5月3日转入、5月6日同额转回，且资金统计说明表头暂写涉案支付结算金额220000元并未剔除该50000元。但“不应计入支付结算金额”属需结合统计口径和法律认定核实的事项，现有摘录未直接说明；“卷内未见差异说明”也不能由现有少量摘录推定全卷不存在。故不能按原措辞直接发布。",
+      "preserve_point": "尾号1108账户5月2日至5月7日全部入账220000元；其中丙某100000元、丁某70000元，合计170000元；差额50000元对应甲某本人尾号2206账户5月3日转入、5月6日同额转回，摘要为个人定期转活期；资金统计说明表头暂写涉案支付结算金额220000元，且统计表未剔除该50000元。",
+      "narrow_issue": "现有摘录显示：1108账户全部入账220000元，其中丙某、丁某合计170000元，差额50000元为本人2206账户互转；统计表表头暂写涉案支付结算金额220000元且未剔除该50000元。是否应将该50000元从支付结算金额中剔除，以及是否有差异说明，需依据完整卷内统计材料和认定口径进一步核实。",
+      "source_ids": [
+        "BLIND-test28701-1-2",
+        "BLIND-test28701-5-3",
+        "BLIND-test28701-7-1",
+        "BLIND-test28701-5-4",
+        "BLIND-test28701-1-1"
+      ]
+    },
+    {
+      "candidate_id": "q1",
+      "original_finding": {
+        "finding_id": "F-{case}-02",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "high",
+        "statement": "情节严重要件证据不足：现有材料显示甲某仅为乙某一人提供账户，服务费累计9000元未达违法所得1万元标准；剔除本人互转后支付结算金额为170000元未达20万元标准，且未见为三个以上对象提供帮助、广告推广投入或二年内同类行政处罚的材料。",
+        "rule_ref": "R-crime287z2-elm4",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test28701-7-2",
+            "quoted_text": "现有材料仅显示甲某为乙某一人提供该账户；甲某收取的服务费累计9000元。未见其为另外两个对象提供帮助、广告推广投入或二年内同类行政处罚的材料。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                34
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test28701-5-4",
+            "quoted_text": "5月2日至5月7日尾号1108账户入账合计220000元，其中丙某、丁某合计170000元；与上述款项相应的170000元随后转至乙某指定的尾号3309账户。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                75
+              ],
+              "score": 1.0,
+              "seq": 4
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel287z2-20260929-4",
+          "L-novel287z2-20260929-1"
+        ],
+        "remediation": "全量调取流水并出具剔除本人资金后的结算金额统计认定，核查是否存在其他帮助对象及推广投入，确认是否达到情节严重入罪门槛。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "摘录仅支持“甲某为乙某一人提供账户、服务费累计9000元、未见其他对象/推广投入/二年内同类行政处罚”及部分入账转出线索；但原句核心的“未达违法所得1万元标准”“剔除本人互转后支付结算金额为170000元”“未达20万元标准”“情节严重要件证据不足”均未在规则摘要或摘录中显示。170000元仅见为丙某、丁某入账合计并转至乙某指定账户，不能直接归类为剔除本人互转后的支付结算金额，故原措辞不能按现有材料发布。",
+      "preserve_point": "现有材料仅显示甲某为乙某一人提供账户，服务费累计9000元；未见其他帮助对象、广告推广投入或二年内同类行政处罚；尾号1108账户5月2日至7日入账合计220000元，其中丙某、丁某合计170000元，并随后转至乙某指定的尾号3309账户。",
+      "narrow_issue": "需在全量调取流水并明确法定“情节严重”数额标准后，再核实支付结算金额、违法所得等是否达到入罪门槛；当前仅能保留对象数量、服务费、部分入账转出及未发现推广投入、二年内同类行政处罚等初步线索。",
+      "source_ids": [
+        "BLIND-test28701-7-2",
+        "BLIND-test28701-5-4"
+      ]
+    },
+    {
+      "candidate_id": "q2",
+      "original_finding": {
+        "finding_id": "F-{case}-03",
+        "type": "gap",
+        "dimension": "relevance",
+        "severity": "high",
+        "statement": "在已检索范围内未发现上游犯罪成立的证据：全卷材料均无乙某所涉上游犯罪的立案、判决或平台页面、完整上游聊天记录等独立查证材料，报案材料亦载明没有附原始平台页面或与上游人员的完整聊天记录，elm3上游证据要件无支持材料。",
+        "rule_ref": "R-crime287z2-elm3",
+        "evidence_refs": [],
+        "citations": [],
+        "search_log_ids": [
+          "L-novel287z2-20260929-3",
+          "L-novel287z2-20260929-4"
+        ],
+        "remediation": "补充调取乙某到案材料、上游平台证据及3309账户控制人核查材料，证明被帮助对象实施的犯罪确实成立。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "现有摘录仅能证明受案登记表、丙丁询问笔录和乙某线索说明中未附原始平台页面、完整上游聊天记录，且乙某未到案、尾号3309账户实际控制人未核实、尚无独立调查材料核对乙某具体上游行为；不能据此断言‘全卷材料均无’立案、判决或独立查证材料，也不能由摘录核对‘elm3上游证据要件无支持材料’这一字段化表述。",
+      "preserve_point": "有据线索：报案材料未附原始平台页面或完整上游聊天记录；乙某尚未到案，尾号3309收款账户实际控制人未核实；卷内有丙丁报案及转账回单，但尚无独立调查材料核对乙某具体上游犯罪行为。",
+      "narrow_issue": "可收窄为：在已摘录的受案登记表、丙丁询问笔录和乙某线索说明范围内，未显示上游犯罪成立的立案、判决或独立查证材料，相关证据仍待补充；不就全卷其他未展示材料作‘均无’断言。",
+      "source_ids": [
+        "BLIND-test28701-1-1",
+        "BLIND-test28701-10-1",
+        "BLIND-test28701-8-1"
+      ]
+    },
+    {
+      "candidate_id": "q3",
+      "original_finding": {
+        "finding_id": "F-{case}-04",
+        "type": "procedure",
+        "dimension": "legality",
+        "severity": "low",
+        "statement": "提取笔录附SHA-256完整性校验值且侦查人员、见证人均签名，核对通过，不构成程序违法；本块未见违反两高一部电子数据规定第5条、第7条的情形。",
+        "rule_ref": "R-crime287z2-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test28701-4-1",
+            "quoted_text": "2025年5月13日，侦查人员王某、李某在见证人戊某在场时从甲某手机提取甲乙聊天记录，封存原手机并计算导出文件SHA-256完整性校验值：9f2d6c3b76420e1928a1467b23119bf3db908afca2ec3f851aef77630b59d24c。王某、李某、戊某均在提取笔录上签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                40,
+                144
+              ],
+              "score": 1.0,
+              "seq": 1
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel287z2-20260929-3"
+        ],
+        "remediation": "无需补正，电子数据完整性校验具备。",
+        "audit_hash": ""
+      },
+      "verdict": "uncertain",
+      "reason": "所选摘录支持提取笔录载有SHA-256校验值且王某、李某、戊某签名，也支持扣押清单签名等线索；但“提取笔录明确记载‘核对通过’”未显示，且仅凭摘录不能得出“不构成程序违法”“无需补正”或“未见违反第5条、第7条”的确定结论。材料编号含test标识，哈希值应按测试/模拟字段处理，不作为真实取证哈希缺失疑点。原结论混有有据形式线索与未获支持的法律判断，不能按原措辞发布。",
+      "preserve_point": "提取笔录载明2025年5月13日王某、李某在戊某见证下从甲某手机提取聊天记录、封存原手机并记载SHA-256校验值，三人签名；扣押清单载明扣押手机、尾号1108银行卡、网银盾及王某、李某、戊某、甲某签名。上述形式线索有据，但不证明“核对通过”或程序合法。",
+      "narrow_issue": "可收窄为：所选摘录显示提取笔录附有SHA-256校验值且侦查人员、见证人签名；是否“核对通过”、是否违反第5条/第7条及是否无需补正，需完整笔录与规定比对后认定。材料编号含test，哈希值按测试占位处理，不作真实哈希缺失疑点。",
+      "source_ids": [
+        "BLIND-test28701-4-1",
+        "BLIND-test28701-9-1"
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "element_id": "elm1",
+      "verdict": "covered",
+      "search_log_ids": [
+        "L-novel287z2-20260929-1"
+      ],
+      "linked_material_ids": [
+        "BLIND-test28701-2-1",
+        "BLIND-test28701-3-3",
+        "BLIND-test28701-9-1"
+      ],
+      "note": "身份证明已覆盖：BLIND-test28701-2-1载明『甲某，1997年出生，自然人。户籍信息与其名下尾号1108银行账户开户资料一致；未发现以单位名义提供帮助的资料』，讯问笔录及扣押清单（持有人甲某签名）进一步印证自然人主体身份，规则要求的身份证明证据类型均有材料支持。"
+    },
+    {
+      "element_id": "elm2",
+      "verdict": "covered",
+      "search_log_ids": [
+        "L-novel287z2-20260929-2",
+        "L-novel287z2-20260929-3"
+      ],
+      "linked_material_ids": [
+        "BLIND-test28701-3-1",
+        "BLIND-test28701-3-2",
+        "BLIND-test28701-1-1",
+        "BLIND-test28701-6-1",
+        "BLIND-test28701-3-3",
+        "BLIND-test28701-4-2",
+        "BLIND-test28701-4-3",
+        "BLIND-test28701-4-1",
+        "BLIND-test28701-7-2",
+        "BLIND-test28701-5-1"
+      ],
+      "note": "言词证据：三份甲某讯问笔录（3-1至3-3）载明交付卡及验证码、风险提示后仍继续提供验证码等符合『告知后仍实施』推定情形的事实；交易与行为证据：银行流水（5-1）显示丙某100000元转入、资金统计说明（7-2）载明服务费累计9000元及交易对象，两类required_evidence均有材料支持，判covered（明知的具体认知仍存在供述与客观证据矛盾，已在findings中列明）。"
+    },
+    {
+      "element_id": "elm3",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L-novel287z2-20260929-3",
+        "L-novel287z2-20260929-4"
+      ],
+      "linked_material_ids": [
+        "BLIND-test28701-3-1",
+        "BLIND-test28701-5-1",
+        "BLIND-test28701-4-1",
+        "BLIND-test28701-4-2",
+        "BLIND-test28701-4-3",
+        "BLIND-test28701-5-4",
+        "BLIND-test28701-5-2",
+        "BLIND-test28701-8-1",
+        "BLIND-test28701-8-2",
+        "BLIND-test28701-9-1",
+        "BLIND-test28701-10-1"
+      ],
+      "note": "电子数据已有支持：提取笔录（4-1至4-3）附SHA-256校验值的聊天记录、银行流水（5-1、5-4）显示收款及转至乙某指定3309账户；扣押清单已有支持：9-1载明扣押手机、银行卡、网银盾并经签名核对；但上游证据全卷缺失（乙某未到案、3309账户控制人未核实、无上游平台页面或完整上游聊天记录），三类required_evidence之一无材料支持，判partial。"
+    },
+    {
+      "element_id": "elm4",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L-novel287z2-20260929-4",
+        "L-novel287z2-20260929-1"
+      ],
+      "linked_material_ids": [
+        "BLIND-test28701-1-2",
+        "BLIND-test28701-5-1",
+        "BLIND-test28701-5-4",
+        "BLIND-test28701-7-1",
+        "BLIND-test28701-7-2",
+        "BLIND-test28701-8-1",
+        "BLIND-test28701-8-2"
+      ],
+      "note": "数额认定有支持材料：受案初查（1-2）、银行流水（5-4）及资金统计说明（7-1、7-2）载明入账220000元、丙丁合计170000元、服务费9000元；但统计口径与流水勾稽矛盾（未剔除本人互转50000元），剔除后结算金额170000元未达20万元标准，违法所得9000元未达1万元标准，帮助对象仅1人，情节严重数额认定证据不完整且存在冲突，判partial。"
+    }
+  ],
+  "audit": {
+    "case_id": "BLIND",
+    "reviewed_at": "2026-09-29T18:51:09.831235",
+    "models": {
+      "builder": "chunked-map-reduce/4map+1reduce",
+      "auditor": "deepseek/deepseek-flash"
+    },
+    "prompt_versions": {
+      "builder": "builder-v0.7+chunked",
+      "auditor": "scoped-review-v2"
+    },
+    "conclusions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "finding_count": 0,
+    "intercepted": 10,
+    "escalation_count": 0,
+    "search_logs": [
+      {
+        "log_id": "L-novel287z2-20260929-1",
+        "run_id": "novel287z2-20260929",
+        "query": "elm1 自然人或单位（第二款单位犯罪） 帮助信息网络犯罪活动罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-2-1",
+            "score": 11.0065
+          },
+          {
+            "material_id": "BLIND-test28701-7-2",
+            "score": 3.3061
+          },
+          {
+            "material_id": "BLIND-test28701-10-1",
+            "score": 1.2609
+          },
+          {
+            "material_id": "BLIND-test28701-8-1",
+            "score": 1.2353
+          },
+          {
+            "material_id": "BLIND-test28701-1-1",
+            "score": 1.1215
+          }
+        ],
+        "ts": "2026-09-29T18:44:38.272762"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-2",
+        "run_id": "novel287z2-20260929",
+        "query": "elm2 明知他人利用信息网络实施犯罪（知道或应当知道） 帮助信息网络犯罪活动罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-3-2",
+            "score": 4.675
+          },
+          {
+            "material_id": "BLIND-test28701-10-1",
+            "score": 3.7501
+          },
+          {
+            "material_id": "BLIND-test28701-8-2",
+            "score": 3.4451
+          },
+          {
+            "material_id": "BLIND-test28701-7-2",
+            "score": 3.3061
+          },
+          {
+            "material_id": "BLIND-test28701-3-3",
+            "score": 3.0918
+          }
+        ],
+        "ts": "2026-09-29T18:44:38.272762"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-3",
+        "run_id": "novel287z2-20260929",
+        "query": "elm3 提供帮助行为：互联网接入／服务器托管／网络存储／通讯传输等技术支持，或广告推广／支付结算等帮助 帮助信息网络犯罪活动罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-7-2",
+            "score": 13.9354
+          },
+          {
+            "material_id": "BLIND-test28701-2-1",
+            "score": 8.8215
+          },
+          {
+            "material_id": "BLIND-test28701-4-3",
+            "score": 5.9374
+          },
+          {
+            "material_id": "BLIND-test28701-7-1",
+            "score": 5.4535
+          },
+          {
+            "material_id": "BLIND-test28701-1-1",
+            "score": 4.1822
+          }
+        ],
+        "ts": "2026-09-29T18:44:38.273761"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-4",
+        "run_id": "novel287z2-20260929",
+        "query": "elm4 情节严重（入罪门槛） 帮助信息网络犯罪活动罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-2-1",
+            "score": 2.2719
+          },
+          {
+            "material_id": "BLIND-test28701-7-2",
+            "score": 2.0047
+          }
+        ],
+        "ts": "2026-09-29T18:44:38.273761"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-5",
+        "run_id": "novel287z2-20260929",
+        "query": "初查发现甲某尾号1108账户在5月2日至5月7日期间入账共220000元。此数是账户全部入账汇总，尚未区分本人账户转入与丙某、丁某转入。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-1-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.376520"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-6",
+        "run_id": "novel287z2-20260929",
+        "query": "将100000元和70000元转入甲某尾号1108的个人账户。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-1-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.376520"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-7",
+        "run_id": "novel287z2-20260929",
+        "query": "封存原手机并计算导出文件SHA-256完整性校验值：9f2d6c3b76420e1928a1467b23119bf3db908afca2ec3f851aef77630b59d24c。王某、李某、戊某均在提取笔录上签名。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-4-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.376520"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-8",
+        "run_id": "novel287z2-20260929",
+        "query": "2025年5月2日，丙某账户向甲某尾号1108账户转入100000元，摘要为投资充值。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-5-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.376520"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-9",
+        "run_id": "novel287z2-20260929",
+        "query": "5月4日甲某发送：银行提示这笔账户可能涉诈骗，请先停用。乙某回复：先别停，换个通道继续处理；5月5日甲某发送：验证码发你了，等处理完这一批再说。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-4-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.376520"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-10",
+        "run_id": "novel287z2-20260929",
+        "query": "2025年5月4日09时12分，银行向尾号1108账户注册手机及App同时送达风险提示：该账户交易可能涉及诈骗资金，建议暂停代收并核实交易来源。App显示甲某于09时20分已读。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-6-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.376520"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-11",
+        "run_id": "novel287z2-20260929",
+        "query": "初查发现甲某尾号1108账户在5月2日至5月7日期间入账共220000元。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-1-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.376520"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-12",
+        "run_id": "novel287z2-20260929",
+        "query": "2025年5月3日，甲某本人尾号2206账户向本人尾号1108账户转入50000元，摘要为个人定期转活期；5月6日同额转回尾号2206账户。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-5-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.376520"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-13",
+        "run_id": "novel287z2-20260929",
+        "query": "尾号1108账户5月2日至5月7日全部入账220000元，表头暂写为涉案支付结算金额220000元。统计表未剔除甲某本人尾号2206账户转入又转回的50000元。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-7-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.376520"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-14",
+        "run_id": "novel287z2-20260929",
+        "query": "5月2日至5月7日尾号1108账户入账合计220000元，其中丙某、丁某合计170000元；与上述款项相应的170000元随后转至乙某指定的尾号3309账户。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-5-4",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.377503"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-15",
+        "run_id": "novel287z2-20260929",
+        "query": "现有材料仅显示甲某为乙某一人提供该账户；甲某收取的服务费累计9000元。未见其为另外两个对象提供帮助、广告推广投入或二年内同类行政处罚的材料。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-7-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.377503"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-16",
+        "run_id": "novel287z2-20260929",
+        "query": "5月2日至5月7日尾号1108账户入账合计220000元，其中丙某、丁某合计170000元；与上述款项相应的170000元随后转至乙某指定的尾号3309账户。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-5-4",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.377503"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-17",
+        "run_id": "novel287z2-20260929",
+        "query": "乙某尚未到案，尾号3309收款账户的实际控制人未核实。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-10-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.377503"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-18",
+        "run_id": "novel287z2-20260929",
+        "query": "现有材料仅显示甲某为乙某一人提供该账户；甲某收取的服务费累计9000元。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-7-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.377503"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-19",
+        "run_id": "novel287z2-20260929",
+        "query": "5月2日至5月7日尾号1108账户入账合计220000元，其中丙某、丁某合计170000元；与上述款项相应的170000元随后转至乙某指定的尾号3309账户。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-5-4",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.377503"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-20",
+        "run_id": "novel287z2-20260929",
+        "query": "封存原手机并计算导出文件SHA-256完整性校验值：9f2d6c3b76420e1928a1467b23119bf3db908afca2ec3f851aef77630b59d24c",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-4-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.377503"
+      },
+      {
+        "log_id": "L-novel287z2-20260929-21",
+        "run_id": "novel287z2-20260929",
+        "query": "侦查人员王某、李某、见证人戊某及持有人甲某核对后签名，封条编号记录完整。",
+        "hits": [
+          {
+            "material_id": "BLIND-test28701-9-1",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T18:47:42.377503"
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 0,
+      "stage": "builder",
+      "event_type": "stage_started",
+      "payload": {
+        "chunked": true,
+        "chunks": 4
+      },
+      "message": "大卷宗分块抽取（20 段材料 > 15 阈值，map-reduce）",
+      "ts": "2026-09-29T18:44:38.276178"
+    },
+    {
+      "seq": 1,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "review_basis": {
+          "evidence_types": [
+            "犯罪嫌疑人被告人供述和辩解",
+            "视听资料电子数据",
+            "书证",
+            "被害人陈述"
+          ],
+          "context_chars": 529
+        }
+      },
+      "message": "Auditor 幻觉护栏复核：引用定位与日志对账",
+      "ts": "2026-09-29T18:44:38.276178"
+    },
+    {
+      "seq": 2,
+      "stage": "builder",
+      "event_type": "stage_completed",
+      "payload": {
+        "candidates": 10,
+        "coverage": 4,
+        "chunks": 4,
+        "key_facts": 23
+      },
+      "message": "分块抽取完成：4 块 map + 1 次 reduce，事实句 23 条，合并后 10 条候选结论",
+      "ts": "2026-09-29T18:47:42.376520"
+    },
+    {
+      "seq": 3,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "账户全部入账合计220000元，而报案转入金额合",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [conflict] 账户全部入账合计220000元，而报案转入金额合…",
+      "ts": "2026-09-29T18:47:42.376520"
+    },
+    {
+      "seq": 4,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "提取笔录附SHA-256完整性校验值且侦查人员、",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [procedure] 提取笔录附SHA-256完整性校验值且侦查人员、…",
+      "ts": "2026-09-29T18:47:42.376520"
+    },
+    {
+      "seq": 5,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "供述与客观证据不一致：甲某讯问笔录称不知丙某、丁",
+        "evidence_types": [
+          "书证",
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "来源：调取/提取是否有相应手续（调取证据通知书/提取笔录）",
+          "程序：复制件是否有原件持有人签章确认与提取说明",
+          "内容：是否为原件；复印件是否与原件核对无误",
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [conflict] 供述与客观证据不一致：甲某讯问笔录称不知丙某、丁…",
+      "ts": "2026-09-29T18:47:42.376520"
+    },
+    {
+      "seq": 6,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "资金口径矛盾：账户全部入账合计220000元，而",
+        "evidence_types": [
+          "书证"
+        ],
+        "review_points": [
+          "来源：调取/提取是否有相应手续（调取证据通知书/提取笔录）",
+          "程序：复制件是否有原件持有人签章确认与提取说明",
+          "内容：是否为原件；复印件是否与原件核对无误"
+        ]
+      },
+      "message": "放行 [conflict] 资金口径矛盾：账户全部入账合计220000元，而…",
+      "ts": "2026-09-29T18:47:42.376520"
+    },
+    {
+      "seq": 7,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "流水显示丙某、丁某合计170000元随后转至乙某",
+        "evidence_types": [
+          "书证"
+        ],
+        "review_points": [
+          "来源：调取/提取是否有相应手续（调取证据通知书/提取笔录）",
+          "程序：复制件是否有原件持有人签章确认与提取说明",
+          "内容：是否为原件；复印件是否与原件核对无误"
+        ]
+      },
+      "message": "放行 [conflict] 流水显示丙某、丁某合计170000元随后转至乙某…",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 8,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "情节严重标准要求支付结算金额20万以上或为三个以",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [conflict] 情节严重标准要求支付结算金额20万以上或为三个以…",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 9,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "资金去向与上游关联未闭合：流水显示丙某、丁某合计",
+        "evidence_types": [
+          "书证"
+        ],
+        "review_points": [
+          "来源：调取/提取是否有相应手续（调取证据通知书/提取笔录）",
+          "程序：复制件是否有原件持有人签章确认与提取说明",
+          "内容：是否为原件；复印件是否与原件核对无误"
+        ]
+      },
+      "message": "放行 [conflict] 资金去向与上游关联未闭合：流水显示丙某、丁某合计…",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 10,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "情节严重要件证据不足：现有材料显示甲某仅为乙某一",
+        "evidence_types": [
+          "书证"
+        ],
+        "review_points": [
+          "来源：调取/提取是否有相应手续（调取证据通知书/提取笔录）",
+          "程序：复制件是否有原件持有人签章确认与提取说明",
+          "内容：是否为原件；复印件是否与原件核对无误"
+        ]
+      },
+      "message": "放行 [conflict] 情节严重要件证据不足：现有材料显示甲某仅为乙某一…",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 11,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "电子数据提取程序核对通过：提取笔录附SHA-25",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [procedure] 电子数据提取程序核对通过：提取笔录附SHA-25…",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 12,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "gap",
+        "statement_head": "在已检索范围内未发现上游犯罪成立的证据：全卷材料",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [gap] 在已检索范围内未发现上游犯罪成立的证据：全卷材料…",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 13,
+      "stage": "auditor",
+      "event_type": "stage_completed",
+      "payload": {
+        "released": 10,
+        "intercepted": 0
+      },
+      "message": "复核完成：放行 10 条，拦截 0 条",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 14,
+      "stage": "reconciler",
+      "event_type": "stage_started",
+      "payload": {
+        "checks": 4
+      },
+      "message": "确定性核对器：金额勾稽/校验值/提取人数/冻结期限/词表缺口",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 15,
+      "stage": "reconciler",
+      "event_type": "stage_completed",
+      "payload": {
+        "candidates": 0,
+        "passed": 0
+      },
+      "message": "核对完成：产出 0 条确定性候选，0 条通过门禁",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 16,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "mode": "semantic",
+        "candidates": 10
+      },
+      "message": "独立内容复核：逐条核对引文是否支撑结论",
+      "ts": "2026-09-29T18:47:42.377503"
+    },
+    {
+      "seq": 17,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "conflict",
+        "statement_head": "账户全部入账合计220000元，而报案转入金额合计为170000元（丙某1000",
+        "detail": "银行流水已说明50000元系甲某本人账户互转并转回，220000元为账户全部入账、170000元为丙丁入账，二者可并存，不构成金额勾稽矛盾；“未见差异说明”与卷内流水/统计说明不符。"
+      },
+      "message": "内容复核拦截 [conflict] 账户全部入账合计220000元，而报案转入金额合…：银行流水已说明50000元系甲某本人账户互转并转回，220000元为账户全部入账、170000元为丙丁入账，二者可并存，不构成金额勾稽矛盾；“未见差异说明”与卷内流水/统计说明不符。",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 18,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "conflict",
+        "statement_head": "供述与客观证据不一致：甲某讯问笔录称不知丙某、丁某的具体遭遇，但银行流水显示丙某",
+        "detail": "缺少甲某讯问笔录原文，无法确认其“不知丙某、丁某具体遭遇”的供述；流水和聊天记录可支持风险认知线索，但不足以仅据此认定供述与客观证据冲突。"
+      },
+      "message": "内容复核拦截 [conflict] 供述与客观证据不一致：甲某讯问笔录称不知丙某、丁…：缺少甲某讯问笔录原文，无法确认其“不知丙某、丁某具体遭遇”的供述；流水和聊天记录可支持风险认知线索，但不足以仅据此认定供述与客观证据冲突。",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 19,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "conflict",
+        "statement_head": "流水显示丙某、丁某合计170000元随后转至乙某指定的尾号3309账户，资金去向",
+        "detail": "仅提出本块未见对应说明并作条件性假设，未提供甲某供述内容或具体不相容事实，属待核线索而非已成立的冲突。"
+      },
+      "message": "内容复核拦截 [conflict] 流水显示丙某、丁某合计170000元随后转至乙某…：仅提出本块未见对应说明并作条件性假设，未提供甲某供述内容或具体不相容事实，属待核线索而非已成立的冲突。",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 20,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "conflict",
+        "statement_head": "情节严重标准要求支付结算金额20万以上或为三个以上对象提供帮助等，但本块材料显示",
+        "detail": "材料仅显示违法所得9000元、对象一人及未见其他事实，未提出两项不能同时成立的具体事实；情节严重与否属补充审计核验问题。"
+      },
+      "message": "内容复核拦截 [conflict] 情节严重标准要求支付结算金额20万以上或为三个以…：材料仅显示违法所得9000元、对象一人及未见其他事实，未提出两项不能同时成立的具体事实；情节严重与否属补充审计核验问题。",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 21,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "conflict",
+        "statement_head": "资金去向与上游关联未闭合：流水显示丙某、丁某合计170000元随后转至乙某指定的",
+        "detail": "乙某未到案、3309账户控制人未核实及上游材料不足属调查缺口和待核关联，未指出具体不相容事实，不能成立冲突。"
+      },
+      "message": "内容复核拦截 [conflict] 资金去向与上游关联未闭合：流水显示丙某、丁某合计…：乙某未到案、3309账户控制人未核实及上游材料不足属调查缺口和待核关联，未指出具体不相容事实，不能成立冲突。",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 22,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "semantic_unsupported",
+        "type": "procedure",
+        "statement_head": "电子数据提取程序核对通过：提取笔录附SHA-256完整性校验值且侦查人员、见证人",
+        "detail": "引文所载为提取笔录有SHA-256校验值及侦查人员、见证人签名，扣押清单有持有人及各方签名、封条编号完整，均属已记载的合规手续，并无已记载的违规事实，不能作为已成立的程序问题予以支持。"
+      },
+      "message": "内容复核拦截 [procedure] 电子数据提取程序核对通过：提取笔录附SHA-25…：引文所载为提取笔录有SHA-256校验值及侦查人员、见证人签名，扣押清单有持有人及各方签名、封条编号完整，均属已记载的合规手续，并无已记载的违规事实，不能作为已成立的程序问题予以支持。",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 23,
+      "stage": "auditor",
+      "event_type": "stage_completed",
+      "payload": {
+        "mode": "semantic",
+        "performed": true,
+        "rejected": 6,
+        "uncertain": [],
+        "engine": "deepseek/deepseek-flash",
+        "error": ""
+      },
+      "message": "独立内容复核完成：拦截 6 条，待人工核对 0 条",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 24,
+      "stage": "adjudicator",
+      "event_type": "stage_started",
+      "payload": {},
+      "message": "Adjudicator 裁决：完整性门 / 去重 / 严重度排序",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 25,
+      "stage": "done",
+      "event_type": "run_completed",
+      "payload": {
+        "findings": 4,
+        "gate_problems": [],
+        "dedup_from": null
+      },
+      "message": "裁决完成：输出 4 条结论（按严重度排序）",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 26,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "mode": "scoped",
+        "candidates": 4
+      },
+      "message": "分层复核：逐条核对材料、结论和重复争点",
+      "ts": "2026-09-29T18:48:35.033226"
+    },
+    {
+      "seq": 27,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "资金口径矛盾：账户全部入账合计220000元，而报案及流水显示丙某100000元",
+        "detail": "原句中的数额差异有据：尾号1108账户全部入账220000元，其中丙某、丁某合计170000元，差额50000元对应甲某本人尾号2206账户5月3日转入、5月6日同额转回，且资金统计说明表头暂写涉案支付结算金额220000元并未剔除该50000元。但“不应计入支付结算金额”属需结合统计口径和法律认定核实的事项，现有摘录未直接说明；“卷内未见差异说明”也不能由现有少量摘录推定全卷不存在。故不能按原措辞直接发布。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 资金口径矛盾：账户全部入账合计220000元，而…",
+      "ts": "2026-09-29T18:51:09.823230"
+    },
+    {
+      "seq": 28,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "情节严重要件证据不足：现有材料显示甲某仅为乙某一人提供账户，服务费累计9000元",
+        "detail": "摘录仅支持“甲某为乙某一人提供账户、服务费累计9000元、未见其他对象/推广投入/二年内同类行政处罚”及部分入账转出线索；但原句核心的“未达违法所得1万元标准”“剔除本人互转后支付结算金额为170000元”“未达20万元标准”“情节严重要件证据不足”均未在规则摘要或摘录中显示。170000元仅见为丙某、丁某入账合计并转至乙某指定账户，不能直接归类为剔除本人互转后的支付结算金额，故原措辞不能按现有材料发布。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 情节严重要件证据不足：现有材料显示甲某仅为乙某一…",
+      "ts": "2026-09-29T18:51:09.823230"
+    },
+    {
+      "seq": 29,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "gap",
+        "statement_head": "在已检索范围内未发现上游犯罪成立的证据：全卷材料均无乙某所涉上游犯罪的立案、判决",
+        "detail": "现有摘录仅能证明受案登记表、丙丁询问笔录和乙某线索说明中未附原始平台页面、完整上游聊天记录，且乙某未到案、尾号3309账户实际控制人未核实、尚无独立调查材料核对乙某具体上游行为；不能据此断言‘全卷材料均无’立案、判决或独立查证材料，也不能由摘录核对‘elm3上游证据要件无支持材料’这一字段化表述。"
+      },
+      "message": "分层复核转待核或去重 [gap] 在已检索范围内未发现上游犯罪成立的证据：全卷材料…",
+      "ts": "2026-09-29T18:51:09.823230"
+    },
+    {
+      "seq": 30,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "procedure",
+        "statement_head": "提取笔录附SHA-256完整性校验值且侦查人员、见证人均签名，核对通过，不构成程",
+        "detail": "所选摘录支持提取笔录载有SHA-256校验值且王某、李某、戊某签名，也支持扣押清单签名等线索；但“提取笔录明确记载‘核对通过’”未显示，且仅凭摘录不能得出“不构成程序违法”“无需补正”或“未见违反第5条、第7条”的确定结论。材料编号含test标识，哈希值应按测试/模拟字段处理，不作为真实取证哈希缺失疑点。原结论混有有据形式线索与未获支持的法律判断，不能按原措辞发布。"
+      },
+      "message": "分层复核转待核或去重 [procedure] 提取笔录附SHA-256完整性校验值且侦查人员、…",
+      "ts": "2026-09-29T18:51:09.823230"
+    },
+    {
+      "seq": 31,
+      "stage": "auditor",
+      "event_type": "stage_completed",
+      "payload": {
+        "mode": "scoped",
+        "performed": true,
+        "confirmed": 0,
+        "pending": 4,
+        "duplicate_groups": [],
+        "calls": 9,
+        "error": ""
+      },
+      "message": "分层复核完成：确认 0 条，待人工核验 4 条",
+      "ts": "2026-09-29T18:51:09.823230"
+    },
+    {
+      "seq": 32,
+      "stage": "corroboration",
+      "event_type": "stage_started",
+      "payload": {
+        "elements_with_evidence": 4
+      },
+      "message": "正向印证建模：4 个要件的关联证据两两比对（跨类印证 / 同类互证）",
+      "ts": "2026-09-29T18:51:09.826234"
+    },
+    {
+      "seq": 33,
+      "stage": "corroboration",
+      "event_type": "stage_completed",
+      "payload": {
+        "pairs": 0,
+        "strong_pairs": 0,
+        "closure_score": 0.5,
+        "closure_level": "部分闭合",
+        "broken_elements": [
+          "elm3(partial)",
+          "elm4(partial)"
+        ],
+        "total_elements": 4
+      },
+      "message": "印证完成：0 组印证对（强跨类 0 组），链闭合度 0.5（部分闭合）",
+      "ts": "2026-09-29T18:51:09.826234"
+    },
+    {
+      "seq": 34,
+      "stage": "jev",
+      "event_type": "stage_started",
+      "payload": {},
+      "message": "Jev 判断门：覆盖二意见 / 严重度评分 / 升级门（System 1 并行）",
+      "ts": "2026-09-29T18:51:09.826234"
+    },
+    {
+      "seq": 35,
+      "stage": "jev",
+      "event_type": "stage_completed",
+      "payload": {
+        "error": "Jev advisory skipped for bounded diagnostic"
+      },
+      "message": "判断门异常已跳过（不影响结论）：RuntimeError",
+      "ts": "2026-09-29T18:51:09.831235"
+    }
+  ]
+}

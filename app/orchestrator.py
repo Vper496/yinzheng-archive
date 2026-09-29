@@ -340,7 +340,7 @@ def review_iter(
     # supports the proposed conclusion. Review the surviving cited candidates
     # in batches once, after both Builder and Reconciler have contributed.
     semantic_result = None
-    if not mock:
+    if not mock and not scoped_review_enabled:
         yield PipelineEvent(
             seq=seq,
             stage="auditor",
@@ -395,38 +395,19 @@ def review_iter(
         )
         seq += 1
 
-    # Stage 4 · Adjudicator（完整性门/去重/排序）
-    yield PipelineEvent(
-        seq=seq,
-        stage="adjudicator",
-        event_type="stage_started",
-        message="Adjudicator 裁决：完整性门 / 去重 / 严重度排序",
-    )
-    seq += 1
-    # Stage 4 · Adjudicator（完整性门/金额豁免否决/去重/排序）
-    from .agents.reconciler import amount_exemptions
-
-    adj = Adjudicator(
-        rules, crime_id, locator.search_logs, amount_exemptions=amount_exemptions(materials)
-    )
-    final, j_events, _esc = adj.adjudicate(passed, coverage)
-    for e in j_events:
-        e.seq = seq
-        yield e
-        seq += 1
     scoped_result = None
-    if not mock and final and scoped_review_enabled:
+    if not mock and scoped_review_enabled and passed:
         yield PipelineEvent(
             seq=seq,
             stage="auditor",
             event_type="stage_started",
-            payload={"mode": "scoped", "candidates": len(final)},
+            payload={"mode": "scoped", "candidates": len(passed)},
             message="分层复核：逐条核对材料、结论和重复争点",
         )
         seq += 1
-        scoped_result = scoped_review.review(final, materials, rules, crime_id)
+        scoped_result = scoped_review.review(passed, materials, rules, crime_id)
         if scoped_result.performed:
-            final = scoped_result.findings
+            passed = scoped_result.findings
             intercepted += len(scoped_result.rejected)
             for finding, reason in scoped_result.rejected:
                 yield PipelineEvent(
@@ -459,9 +440,29 @@ def review_iter(
                 f"分层复核完成：确认 {len(scoped_result.findings)} 条，"
                 f"待人工核验 {len(scoped_result.pending)} 条"
                 if scoped_result.performed
-                else "分层复核不可用：保留上一层结果并记录错误"
+                else "分层复核不可用：保留来源校验结果并记录错误"
             ),
         )
+        seq += 1
+
+    # Stage 4 · Adjudicator（完整性门/去重/排序）
+    yield PipelineEvent(
+        seq=seq,
+        stage="adjudicator",
+        event_type="stage_started",
+        message="Adjudicator 裁决：完整性门 / 去重 / 严重度排序",
+    )
+    seq += 1
+    # Stage 4 · Adjudicator（完整性门/金额豁免否决/去重/排序）
+    from .agents.reconciler import amount_exemptions
+
+    adj = Adjudicator(
+        rules, crime_id, locator.search_logs, amount_exemptions=amount_exemptions(materials)
+    )
+    final, j_events, _esc = adj.adjudicate(passed, coverage)
+    for e in j_events:
+        e.seq = seq
+        yield e
         seq += 1
     for i, f in enumerate(final, 1):
         f.finding_id = f"F-{case_id}-{i:02d}"
