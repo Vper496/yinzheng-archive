@@ -525,6 +525,126 @@ def _gap_group_key(finding: Finding, element: dict) -> str:
     return "text:" + re.sub(r"[\W_]+", "", finding.statement.casefold())
 
 
+_ALTERNATIVE_PATH_ALIASES = {
+    "amount": ("数额较大",),
+    "multiple_theft": ("多次盗窃",),
+    "home_theft": ("入户盗窃",),
+    "weapon_theft": ("携带凶器",),
+    "pickpocketing": ("扒窃",),
+}
+_ALTERNATIVE_PATH_SIGNALS = {
+    "multiple_theft": (
+        re.compile(r"(?:二年内|两年内).{0,8}(?:三次|3次)"),
+        re.compile(r"多次盗窃"),
+        re.compile(r"(?:因盗窃|盗窃前科|盗窃记录).{0,12}(?:判刑|刑罚|处罚|前科|再次)"),
+    ),
+    "home_theft": (
+        re.compile(r"(?:进入|闯入|侵入|入户).{0,10}(?:住宅|住处|家中|家里|民宅)"),
+        re.compile(r"(?:住宅|住处|家中|家里|民宅).{0,10}(?:被盗|盗窃|拿走|取走)"),
+        re.compile(r"入户盗窃"),
+    ),
+    "weapon_theft": (
+        re.compile(
+            r"(?:携带|持有|手持|随身携带|带着|拿着).{0,8}(?:凶器|管制刀具|刀具|匕首|枪支|枪|棍棒|器械|爆炸物)"
+        ),
+        re.compile(
+            r"(?:凶器|管制刀具|刀具|匕首|枪支|枪|棍棒|器械|爆炸物).{0,8}(?:携带|持有|作案|盗窃)"
+        ),
+    ),
+    "pickpocketing": (
+        re.compile(r"扒窃"),
+        re.compile(r"从.{0,10}(?:口袋|衣袋|随身物品|背包|包内).{0,8}(?:偷|窃|取走)"),
+        re.compile(r"(?:口袋|衣袋|随身物品|背包|包内).{0,8}(?:被盗|被偷|被窃)"),
+    ),
+}
+_AMOUNT_PATH_SIGNAL = re.compile(
+    r"(?:价值|价格|认定金额|购入价|估价|估值).{0,12}\d{2,}(?:\.\d+)?"
+    r"\s*(?:元|万元)?|\d{2,}(?:\.\d+)?\s*(?:元|万元).{0,8}"
+    r"(?:价值|价格|认定|购入价)"
+)
+_NEGATED_PATH_SIGNAL = re.compile(
+    r"未发现|未见|未有|未曾|不曾|没有|并无|否认|不存在|未携带|未进入|未盗窃|"
+    r"未取得|未查到|無前科|无前科|未发生|不构成|是否|有无"
+)
+_GAP_WORDING = re.compile(r"未发现|未见|缺少|缺失|缺乏|未附|未提供|不足|不完整|无法核验")
+
+
+def _alternative_path_specs(element: dict) -> dict[str, dict]:
+    """只识别规则明示“路径之一”且逐类标注路径的 required_evidence。"""
+    description = str(element.get("desc", ""))
+    if "之一" not in description or "路径" not in description:
+        return {}
+
+    branches: dict[str, dict] = {}
+    for spec in element.get("required_evidence", []):
+        if not isinstance(spec, dict):
+            continue
+        spec_text = f"{spec.get('type', '')} {spec.get('desc', '')}"
+        for path, aliases in _ALTERNATIVE_PATH_ALIASES.items():
+            if any(alias in spec_text for alias in aliases):
+                branches[path] = spec
+                break
+    return branches if len(branches) >= 2 else {}
+
+
+def _has_positive_path_signal(path: str, materials: list[dict]) -> bool:
+    """材料事实出现明确路径线索才视为适用；规则描述和 gap 文案不算线索。"""
+    patterns = _ALTERNATIVE_PATH_SIGNALS.get(path, ())
+    for material in materials:
+        text = str(material.get("text", ""))
+        if path == "amount" and _has_unnegated_match(_AMOUNT_PATH_SIGNAL, text):
+            return True
+        if any(_has_unnegated_match(pattern, text) for pattern in patterns):
+            return True
+    return False
+
+
+def _has_unnegated_match(pattern: re.Pattern, text: str) -> bool:
+    for match in pattern.finditer(text):
+        context = text[max(0, match.start() - 12) : min(len(text), match.end() + 8)]
+        if not _NEGATED_PATH_SIGNAL.search(context):
+            return True
+    return False
+
+
+def _mentions_missing_branch_evidence(statement: str, path: str, spec: dict) -> bool:
+    """从 gap 原文核对它是否也在主张某个替代路径缺证。"""
+    aliases = _ALTERNATIVE_PATH_ALIASES[path]
+    description = str(spec.get("desc", ""))
+    head = re.split(r"[（(]", description, maxsplit=1)[0]
+    terms = [*aliases, str(spec.get("type", ""))]
+    terms.extend(re.split(r"[、/／与和及，,\s]+", head))
+    terms = [term for term in dict.fromkeys(terms) if len(term) >= 2]
+
+    for term in terms:
+        for match in re.finditer(re.escape(term), statement):
+            context = statement[max(0, match.start() - 36) : min(len(statement), match.end() + 20)]
+            if _GAP_WORDING.search(context):
+                return True
+    return False
+
+
+def _is_untriggered_alternative_path_gap(
+    finding: Finding, element: dict, materials: list[dict]
+) -> bool:
+    """过滤仅报未触发替代路径的复合 gap，保留已触发路径自身的证据缺口。"""
+    if finding.type != "gap":
+        return False
+    branches = _alternative_path_specs(element)
+    if not branches:
+        return False
+
+    active = {path for path in branches if _has_positive_path_signal(path, materials)}
+    if not active:
+        return False
+    claimed_missing = {
+        path
+        for path, spec in branches.items()
+        if _mentions_missing_branch_evidence(finding.statement, path, spec)
+    }
+    return bool(claimed_missing) and claimed_missing.isdisjoint(active)
+
+
 def build_chunked(
     materials: list[dict],
     rules: dict,
@@ -651,13 +771,19 @@ def build_chunked(
     elements_by_id = {
         e["element_id"]: e for e in crime_rules.get("elements", []) if e.get("element_id")
     }
+    # A reduce gap means this element already received a full-volume decision,
+    # even when deterministic applicability filtering removes that candidate.
+    reduce_gap_refs = {f.rule_ref for f in reduce_findings if f.type == "gap"}
     selected_reduce: list[Finding] = []
     for finding in reduce_findings:
         if finding.type != "gap":
             selected_reduce.append(finding)
             continue
         eid = finding.rule_ref.rsplit("-", 1)[-1]
-        if eid not in gap_eligible_elms:
+        element = elements_by_id.get(eid)
+        if eid not in gap_eligible_elms or element is None:
+            continue
+        if _is_untriggered_alternative_path_gap(finding, element, materials):
             continue
         same_elm = [
             kept
@@ -665,22 +791,25 @@ def build_chunked(
             if kept.type == "gap" and kept.rule_ref == finding.rule_ref
         ]
         if len(same_elm) >= gap_limits.get(eid, 1) or any(
-            _gap_group_key(finding, elements_by_id[eid])
-            == _gap_group_key(kept, elements_by_id[eid])
-            for kept in same_elm
+            _gap_group_key(finding, element) == _gap_group_key(kept, element) for kept in same_elm
         ):
             continue
         selected_reduce.append(finding)
     reduce_findings = selected_reduce
     # 若 reduce 未返回某个仍缺证据的要件的 gap，保守保留 map 候选中的
-    # 首批不同表述（上限为该要件规则要求的证据类型数），避免完全漏报。
-    reduced_gap_elms = {f.rule_ref.rsplit("-", 1)[-1] for f in reduce_findings if f.type == "gap"}
+    # 首批不同表述（上限为该要件规则要求的证据类型数），避免完全漏报；
+    # reduce 已审后被确定性过滤的 gap 不得触发局部候选回退。
     fallback_gaps: list[Finding] = []
     for element in crime_rules.get("elements", []):
         eid = element.get("element_id")
-        if not eid or eid not in gap_eligible_elms or eid in reduced_gap_elms:
+        if not eid or eid not in gap_eligible_elms or f"R-{crime_id}-{eid}" in reduce_gap_refs:
             continue
-        relevant = [f for f in map_gaps if f.rule_ref == f"R-{crime_id}-{eid}"]
+        relevant = [
+            f
+            for f in map_gaps
+            if f.rule_ref == f"R-{crime_id}-{eid}"
+            and not _is_untriggered_alternative_path_gap(f, element, materials)
+        ]
         limit = max(1, len(element.get("required_evidence", [])))
         for finding in relevant:
             if len([f for f in fallback_gaps if f.rule_ref == finding.rule_ref]) >= limit:

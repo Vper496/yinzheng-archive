@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from app.agents.llm import LLMReply
-from app.agents.semantic_audit import SemanticAuditResult, review
+from app.agents.semantic_audit import MAX_BATCH, PROMPT_VERSION, SemanticAuditResult, review
 from app.orchestrator import RunOutcome, review_iter
 from app.schemas import Citation, Finding
 
@@ -150,6 +150,274 @@ def test_review_includes_other_paragraphs_from_same_document():
     assert result.rejected == [(finding, "另一段载有金额")]
 
 
+def test_demo_placeholder_does_not_hide_an_independent_fact_conflict():
+    materials = [
+        {
+            "material_id": "T-1-1",
+            "source_file": "synthetic-extraction.docx",
+            "doc_type": "电子数据提取记录",
+            "text": "提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取。",
+        },
+        {
+            "material_id": "T-1-2",
+            "source_file": "synthetic-extraction.docx",
+            "doc_type": "电子数据提取记录",
+            "text": "操作记录摘要：同一视频文件于17时40分开始复制。",
+        },
+        {
+            "material_id": "T-1-3",
+            "source_file": "synthetic-extraction.docx",
+            "doc_type": "电子数据提取记录",
+            "text": "操作日志：同一视频文件于17时55分开始复制。",
+        },
+    ]
+    placeholder_finding = Finding(
+        type="conflict",
+        statement="模拟哈希不是实际哈希，因此取证违法且该电子数据应排除。",
+        rule_ref="R-crime264-elm2",
+        citations=[
+            Citation(
+                state="verified",
+                material_id="T-1-1",
+                quoted_text=materials[0]["text"],
+                locator={"path": "exact", "score": 1.0},
+            )
+        ],
+    )
+    factual_conflict = Finding(
+        type="conflict",
+        statement="同一视频文件的复制开始时间分别记为17时40分和17时55分，记录相互矛盾。",
+        rule_ref="R-crime264-elm2",
+        citations=[
+            Citation(
+                state="verified",
+                material_id=material["material_id"],
+                quoted_text=material["text"],
+                locator={"path": "exact", "score": 1.0},
+            )
+            for material in materials[1:]
+        ],
+    )
+
+    def stub(role, system, user):
+        payload = json.loads(user)
+        assert role == "auditor"
+        assert "安全演示占位字段" in system
+        assert "不抹去真实的内部矛盾" in system
+        assert "SHA256-SIM-0001" in user
+        assert "17时40分" in user and "17时55分" in user
+        for item in payload["findings"]:
+            for source in item["sources"]:
+                assert "本次可用材料段落摘录" in source["document_context_scope"]
+                assert source["document_context_truncated"] is False
+        return LLMReply(
+            content=json.dumps(
+                {
+                    "decisions": [
+                        {
+                            "id": "q0",
+                            "verdict": "unsupported",
+                            "reason": "仅凭演示占位哈希不能证明违法",
+                        },
+                        {"id": "q1", "verdict": "supported", "reason": "同一事实的起始时间不同"},
+                    ]
+                }
+            ),
+            provider="deepseek",
+            model="flash",
+            mock=False,
+        )
+
+    result = review(
+        [placeholder_finding, factual_conflict], materials, RULES, "crime264", chat_fn=stub
+    )
+    assert result.performed
+    assert result.rejected == [(placeholder_finding, "仅凭演示占位哈希不能证明违法")]
+    assert result.findings == [factual_conflict]
+
+
+def test_excerpt_only_signature_claim_is_not_upheld_as_a_proven_omission():
+    material = {
+        "material_id": "T-2-1",
+        "source_file": "partial-extraction.docx",
+        "doc_type": "电子数据提取记录",
+        "text": "提取人员将画面复制至模拟介质，文件名为SIM-CAM-01.mp4。" + "记录" * 1300,
+    }
+    finding = Finding(
+        type="procedure",
+        statement="该提取笔录缺少两名提取人员签名和资质，程序违法，应当排除。",
+        rule_ref="R-crime264-elm2",
+        citations=[
+            Citation(
+                state="verified",
+                material_id=material["material_id"],
+                quoted_text="提取人员将画面复制至模拟介质，文件名为SIM-CAM-01.mp4。",
+                locator={"path": "exact", "score": 1.0},
+            )
+        ],
+    )
+    cautious_check = finding.model_copy(
+        update={"statement": "该局部摘录未显示签章，需人工核验完整提取笔录。"}
+    )
+
+    captured = {}
+
+    def stub(role, system, user):
+        payload = json.loads(user)
+        source = payload["findings"][0]["sources"][0]
+        captured.update(role=role, system=system, source=source)
+        return LLMReply(
+            content=json.dumps(
+                {
+                    "decisions": [
+                        {
+                            "id": "q0",
+                            "verdict": "unsupported",
+                            "reason": "摘录不完整，不能认定全文缺签章",
+                        },
+                        {"id": "q1", "verdict": "uncertain", "reason": "需核对完整笔录"},
+                    ]
+                }
+            ),
+            provider="deepseek",
+            model="flash",
+            mock=False,
+        )
+
+    result = review([finding, cautious_check], [material], RULES, "crime264", chat_fn=stub)
+    assert result.performed
+    assert captured["role"] == "auditor"
+    assert "未在引文/上下文看到签名" in captured["system"]
+    assert "从不完整摘录断言整份文书缺项" in captured["system"]
+    assert captured["source"]["document_context_truncated"] is True
+    assert len(captured["source"]["document_context"]) == 2400
+    assert "是否为全文/含签章页未核实" in captured["source"]["document_context_scope"]
+    assert result.rejected == [(finding, "摘录不完整，不能认定全文缺签章")]
+    assert result.findings == [cautious_check]
+    assert result.uncertain == [(cautious_check, "需核对完整笔录")]
+
+
+def test_review_batches_all_candidates_without_losing_same_document_context():
+    source_file = "shared-extraction.docx"
+    materials = [
+        {
+            "material_id": f"T-3-{index}",
+            "source_file": source_file,
+            "doc_type": "电子数据提取记录",
+            "text": f"同一文书第{index}段记载事实编号CASE-{index:02d}。",
+        }
+        for index in range(14)
+    ]
+    findings = [
+        Finding(
+            type="conflict",
+            statement=f"第{index}段事实需要核对",
+            rule_ref="R-crime264-elm2",
+            citations=[
+                Citation(
+                    state="verified",
+                    material_id=material["material_id"],
+                    quoted_text=material["text"],
+                    locator={"path": "exact", "score": 1.0},
+                )
+            ],
+        )
+        for index, material in enumerate(materials)
+    ]
+    batches: list[tuple[list[str], int, str]] = []
+
+    def stub(role, system, user):
+        payload = json.loads(user)
+        items = payload["findings"]
+        batches.append(([item["id"] for item in items], len(user), user))
+        assert role == "auditor"
+        assert len(items) <= MAX_BATCH
+        for item in items:
+            context = item["sources"][0]["document_context"]
+            assert "CASE-00" in context
+            assert "CASE-13" in context
+        return LLMReply(
+            content=json.dumps(
+                {
+                    "decisions": [
+                        {"id": item["id"], "verdict": "supported", "reason": ""} for item in items
+                    ]
+                }
+            ),
+            provider="deepseek",
+            model="flash",
+            mock=False,
+        )
+
+    result = review(findings, materials, RULES, "crime264", chat_fn=stub)
+
+    assert MAX_BATCH == 7
+    assert result.performed
+    assert result.findings == findings
+    assert [ids for ids, _, _ in batches] == [
+        [f"q{index}" for index in range(7)],
+        [f"q{index}" for index in range(7, 14)],
+    ]
+    assert sum(len(ids) for ids, _, _ in batches) == len(findings)
+    assert max(char_count for _, char_count, _ in batches) < 18_000
+
+
+def test_failure_in_later_batch_keeps_all_original_findings():
+    materials = [
+        {
+            "material_id": f"T-4-{index}",
+            "doc_type": "询问笔录",
+            "text": f"第{index}份材料记载同一待核对事实。",
+        }
+        for index in range(14)
+    ]
+    findings = [
+        Finding(
+            type="conflict",
+            statement=f"第{index}份材料存在冲突",
+            rule_ref="R-crime264-elm2",
+            citations=[
+                Citation(
+                    state="verified",
+                    material_id=material["material_id"],
+                    quoted_text=material["text"],
+                    locator={"path": "exact", "score": 1.0},
+                )
+            ],
+        )
+        for index, material in enumerate(materials)
+    ]
+    calls = 0
+
+    def fail_second_batch(role, system, user):
+        nonlocal calls
+        calls += 1
+        items = json.loads(user)["findings"]
+        if calls == 2:
+            raise RuntimeError("stream returned empty content")
+        return LLMReply(
+            content=json.dumps(
+                {
+                    "decisions": [
+                        {"id": item["id"], "verdict": "unsupported", "reason": "stub rejection"}
+                        for item in items
+                    ]
+                }
+            ),
+            provider="deepseek",
+            model="flash",
+            mock=False,
+        )
+
+    result = review(findings, materials, RULES, "crime264", chat_fn=fail_second_batch)
+
+    assert calls == 2
+    assert not result.performed
+    assert result.error == "RuntimeError"
+    assert result.findings == findings
+    assert result.rejected == []
+
+
 def test_gap_without_citation_does_not_invoke_semantic_model():
     gap = Finding(
         type="gap",
@@ -220,7 +488,7 @@ def test_real_pipeline_applies_semantic_rejection_and_records_actual_model(monke
     assert outcome.findings == []
     assert outcome.record.intercepted == 1
     assert outcome.record.models["auditor"] == "deepseek/deepseek-flash"
-    assert outcome.record.prompt_versions["auditor"] == "semantic-audit-v1"
+    assert outcome.record.prompt_versions["auditor"] == PROMPT_VERSION
     assert any(
         item.stage == "auditor"
         and item.event_type == "finding_intercepted"

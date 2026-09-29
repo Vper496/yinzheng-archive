@@ -388,6 +388,250 @@ def test_chunked_map_gap_fallback_is_bounded_by_required_types():
     assert len([finding for finding in findings if finding.type == "gap"]) == 2
 
 
+def _crime264_path_rules() -> dict:
+    return {
+        "crime264": {
+            "elements": [
+                {
+                    "element_id": "elm3",
+                    "desc": "盗窃行为五路径之一：数额较大／多次盗窃／入户盗窃／携带凶器盗窃／扒窃",
+                    "required_evidence": [
+                        {
+                            "type": "数额认定",
+                            "desc": "涉案财物价格认定结论书（数额较大路径）",
+                        },
+                        {
+                            "type": "前科与时线证据",
+                            "desc": "前科/行政处罚/报警记录时间线（多次盗窃=二年内三次以上）",
+                        },
+                        {
+                            "type": "现场证据",
+                            "desc": "现场勘验笔录、门锁破坏痕迹（入户盗窃路径）",
+                        },
+                        {
+                            "type": "器械证据",
+                            "desc": "器械扣押照片与性质鉴定（携带凶器路径）",
+                        },
+                        {
+                            "type": "公共场所证据",
+                            "desc": "公共场所监控、随身性证据（扒窃）",
+                        },
+                    ],
+                }
+            ]
+        }
+    }
+
+
+def _chunked_gap_fixture(
+    materials: list[dict], statement: str, map_findings: list[dict] | None = None
+) -> dict:
+    coverage = {
+        "element_id": "elm3",
+        "verdict": "partial",
+        "search_log_ids": ["L-path"],
+        "linked_material_ids": [materials[0]["material_id"]],
+        "note": "现有材料指向一条路径。",
+    }
+    return {
+        "chunks": [
+            {
+                "findings": map_findings or [],
+                "key_facts": [
+                    {
+                        "material_id": materials[0]["material_id"],
+                        "quoted_text": materials[0]["text"],
+                    }
+                ],
+                "coverage": [coverage],
+            },
+            {
+                "findings": map_findings or [],
+                "key_facts": [
+                    {
+                        "material_id": materials[3]["material_id"],
+                        "quoted_text": materials[3]["text"],
+                    }
+                ],
+                "coverage": [coverage],
+            },
+        ],
+        "reduce": {
+            "findings": [
+                {
+                    "type": "gap",
+                    "statement": statement,
+                    "rule_ref": "R-crime264-elm3",
+                    "search_log_ids": ["L-path"],
+                }
+            ],
+            "coverage": [coverage],
+        },
+    }
+
+
+def _materials_with_amount_path() -> list[dict]:
+    materials = [_mat(f"P-0{i}-001", f"第{i}份材料原文。") for i in range(1, 7)]
+    materials[0]["text"] = "监控记载嫌疑人拿走一台平板。"
+    materials[1]["text"] = "讯问中询问是否曾因盗窃受过处罚。"
+    materials[2]["text"] = "询问是否进入他人住宅实施盗窃。"
+    materials[3]["text"] = "讯问是否携带管制刀具。"
+    materials[4]["text"] = "询问是否实施扒窃。"
+    materials[5]["doc_type"] = "价格认定书"
+    materials[5]["text"] = "模拟认定金额：2450元。该金额为虚构测试数据。"
+    return materials
+
+
+def test_chunked_drops_gap_only_for_untriggered_alternative_paths():
+    materials = _materials_with_amount_path()
+    gap = (
+        "在已检索范围内未发现前科、行政处罚或报警记录时间线证据，无法核验是否构成"
+        "『多次盗窃（二年内三次以上）』路径；亦未发现器械扣押照片与性质鉴定"
+        "（携带凶器路径）及现场勘验笔录、门锁破坏痕迹（入户盗窃路径）证据，"
+        "本案仅有监控、供述指向的『数额较大』单一路径线索。"
+    )
+
+    findings, coverage, _, _ = build_chunked(
+        materials,
+        _crime264_path_rules(),
+        "crime264",
+        "P",
+        ["L-path"],
+        chunk_size=3,
+        fixture=_chunked_gap_fixture(materials, gap),
+    )
+
+    assert not [finding for finding in findings if finding.type == "gap"]
+    assert coverage[0]["verdict"] == "partial"
+
+
+def test_chunked_does_not_restore_map_gaps_after_reduce_filters_element():
+    materials = _materials_with_amount_path()
+    reduce_gap = (
+        "在已检索范围内未发现前科、行政处罚或报警记录时间线证据，无法核验是否构成"
+        "『多次盗窃（二年内三次以上）』路径；亦未发现器械扣押照片与性质鉴定"
+        "（携带凶器路径）及现场勘验笔录、门锁破坏痕迹（入户盗窃路径）证据，"
+        "本案仅有监控、供述指向的『数额较大』单一路径线索。"
+    )
+    local_gaps = [
+        {
+            "type": "gap",
+            "statement": "在已检索范围内未发现足以证明本要件达到法定入罪门槛的材料。",
+            "rule_ref": "R-crime264-elm3",
+            "search_log_ids": ["L-path"],
+        },
+        {
+            "type": "gap",
+            "statement": "在已检索范围内未发现能够确认盗窃行为符合构成要件的证据。",
+            "rule_ref": "R-crime264-elm3",
+            "search_log_ids": ["L-path"],
+        },
+    ]
+
+    findings, _, _, _ = build_chunked(
+        materials,
+        _crime264_path_rules(),
+        "crime264",
+        "P",
+        ["L-path"],
+        chunk_size=3,
+        fixture=_chunked_gap_fixture(materials, reduce_gap, map_findings=local_gaps),
+    )
+
+    assert not [finding for finding in findings if finding.type == "gap"]
+
+
+def test_chunked_keeps_gap_when_it_also_names_missing_evidence_for_active_path():
+    materials = _materials_with_amount_path()
+    gap = (
+        "在已检索范围内未发现前科、行政处罚或报警记录时间线证据（多次盗窃路径），"
+        "亦未发现器械扣押照片及现场勘验笔录（携带凶器、入户盗窃路径）；"
+        "另未发现正式价格认定结论及原始购买凭证，数额较大路径的金额依据不完整。"
+    )
+
+    findings, _, _, _ = build_chunked(
+        materials,
+        _crime264_path_rules(),
+        "crime264",
+        "P",
+        ["L-path"],
+        chunk_size=3,
+        fixture=_chunked_gap_fixture(materials, gap),
+    )
+
+    assert len([finding for finding in findings if finding.type == "gap"]) == 1
+    assert "数额较大路径的金额依据不完整" in findings[0].statement
+
+
+def test_chunked_non_alternative_gaps_are_unchanged_for_other_crimes():
+    materials = [_mat(f"N-0{i}-001", f"第{i}份材料原文。") for i in range(1, 7)]
+    coverage = {
+        "element_id": "elm1",
+        "verdict": "partial",
+        "search_log_ids": ["L-other"],
+        "linked_material_ids": [materials[0]["material_id"]],
+        "note": "有局部支持。",
+    }
+    gap = {
+        "type": "gap",
+        "statement": "在已检索范围内未发现能够证明合同签订时履约能力的材料。",
+        "rule_ref": "R-crime224-elm1",
+        "search_log_ids": ["L-other"],
+    }
+    fixture = {
+        "chunks": [
+            {
+                "findings": [],
+                "key_facts": [
+                    {
+                        "material_id": materials[0]["material_id"],
+                        "quoted_text": materials[0]["text"],
+                    }
+                ],
+                "coverage": [coverage],
+            },
+            {
+                "findings": [],
+                "key_facts": [
+                    {
+                        "material_id": materials[3]["material_id"],
+                        "quoted_text": materials[3]["text"],
+                    }
+                ],
+                "coverage": [coverage],
+            },
+        ],
+        "reduce": {
+            "findings": [gap],
+            "coverage": [coverage],
+        },
+    }
+
+    findings, _, _, _ = build_chunked(
+        materials,
+        {
+            "crime224": {
+                "elements": [
+                    {
+                        "element_id": "elm1",
+                        "desc": "以非法占有为目的",
+                        "required_evidence": [{"type": "履约能力材料", "desc": "合同履行能力"}],
+                    }
+                ]
+            }
+        },
+        "crime224",
+        "N",
+        ["L-other"],
+        chunk_size=3,
+        fixture=fixture,
+    )
+
+    assert [finding.statement for finding in findings if finding.type == "gap"] == [
+        gap["statement"]
+    ]
+
+
 def test_merge_findings_no_overlap_keeps_both():
     a = Finding(
         type="conflict",

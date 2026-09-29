@@ -14,20 +14,32 @@ from dataclasses import dataclass, field
 from ..schemas import Finding
 from . import llm
 
-PROMPT_VERSION = "semantic-audit-v1"
-MAX_BATCH = 16
+PROMPT_VERSION = "semantic-audit-v2"
+# Each finding repeats its document excerpt, so keep the model payload bounded.
+MAX_BATCH = 7
 
 SYSTEM = (
     "你是独立案审复核员。只能根据输入的候选结论、所引卷宗原文和该罪名规则判断，"
-    "不能假定未提供的页、签名、附件或法条已被检查。逐条判断结论是否由所引原文支持："
-    "本卷为全合成测试材料，『模拟』『虚构』『测试』等标签仅为安全演示标识，"
-    "不得仅凭这些标签推断案中证据违法、失真或应排除；只针对材料内部的事实链审查。"
-    "每条输入附有被引文书可解析的全文段落；若其他段明确载有结论声称缺失的内容，"
-    "应判 unsupported。仅因摘录未出现签名、附件或资质，不能断言整份文书缺失。"
-    "supported=引文足以支持结论的事实、问题类型和严重后果；"
+    "不能假定未提供的事实已被检查。逐条核对结论中的每个独立理由，不要把一条结论中的"
+    "占位标签、事实主张和法律后果捆成一个判断。"
+    "【全合成材料标签】本卷是全合成测试材料。『模拟』『虚构』『测试』『演示』以及"
+    "SIM、SHA256-SIM 等字样表示安全演示占位字段；它们本身不能证明真实证据被非法制作、"
+    "篡改或污染，也不能单独证明材料内部存在事实冲突、当然不可靠或应予排除。"
+    "不得把缺少真实哈希、真实平台价格或真实鉴定数据直接升级为本合成卷中的取证违法、"
+    "真实性冲突或排除结论；也不得把虚构金额当作真实涉案金额或定案数额。"
+    "如果结论唯一依据是这类占位值/安全标签，并据此声称存在上述缺陷，判 unsupported。"
+    "但不要因为材料出现合成标签就一概否定其他事实：有具体、独立且不能并存的事实陈述时，"
+    "仍须按其内容和来源判断；占位标签不抹去真实的内部矛盾。"
+    "【摘录边界】quoted_text 是局部引文；document_context 只是本次输入中可用材料段落的"
+    "拼接摘录，完整性未经确认，并可能被截断，不代表已核查原文书全文或签章页。"
+    "未在引文/上下文看到签名、资质、附件或其他要素，不等于原文书不存在该要素。"
+    "若结论仅凭局部未显示就断言整份文书缺项、程序违法或应排除，判 unsupported。"
+    "若结论明确承认材料不全、只请求人工核验全文且不把缺项当作已证实，判 uncertain。"
+    "只有输入明确提供全文或明确记载全文核查结果时，才可据此判断整份文书确实缺项。"
+    "supported=引文支持结论中的具体事实、问题类型和所称后果；"
     "unsupported=引文不足以支持结论，或把可并存的时间/不同口径金额当矛盾，"
-    "或从局部摘录断言整份文书缺签名/附件，或无依据断言必须排除；"
-    "uncertain=确有疑点但现有引文不足以断定真假，应由人工核对。"
+    "或把合成占位标签当缺陷，或从不完整摘录断言整份文书缺项；"
+    "uncertain=疑点可能成立但现有材料不足以确认，应由人工核对。"
     "不要把'引用能在原文找到'等同于'结论成立'。只输出 JSON："
     '{"decisions":[{"id":"q0","verdict":"supported|unsupported|uncertain",'
     '"reason":"简短、具体的依据"}]}。每个输入 id 必须恰好出现一次。'
@@ -59,13 +71,16 @@ def _item(
     sources = []
     for citation in finding.citations[:5]:
         source = materials.get(citation.material_id, {})
+        context = document_context.get(source.get("source_file", ""), "")
         sources.append(
             {
                 "material_id": citation.material_id,
                 "doc_type": source.get("doc_type", ""),
                 "title": source.get("title", ""),
                 "quoted_text": citation.quoted_text[:900],
-                "document_context": document_context.get(source.get("source_file", ""), "")[:2400],
+                "document_context": context[:2400],
+                "document_context_truncated": len(context) > 2400,
+                "document_context_scope": "本次可用材料段落摘录；是否为全文/含签章页未核实",
             }
         )
     return {

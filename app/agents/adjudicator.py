@@ -2,7 +2,7 @@
 
 职责（契约 v0.1 + AgentA 复审）：
   1) 完整性门：覆盖判定缺 search_log_ids 或日志不存在 ⇒ 退回
-  2) 去重：类型、规则、引用材料一致且表述近似的同一问题只保留首条
+  2) 去重：类型、规则、材料有交集且核心事实相同的重复问题只保留首条
   3) 排序：severity(high>medium>low) → confidence
   4) 升级路由：confidence < CONFIDENCE_ESCALATE 标记旗舰复审
 """
@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 
 from ..schemas import Finding, PipelineEvent, SearchLog
 
@@ -23,9 +24,26 @@ _TOPIC_TERMS = {
     "identity": ("身份", "主体", "姓名", "身份信息"),
     "purpose": ("用途", "去向", "采购"),
 }
-_NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?(?:万|元|件|笔)?")
+_AMOUNT_RE = re.compile(r"(?<![\d.])(\d[\d,]*(?:\.\d+)?)\s*(万元|元)")
+_TIME_RE = re.compile(
+    r"(?<!\d)(\d{1,2})(?:[:：](\d{2})|时(?:(\d{1,2})分?)?|点(?:(\d{1,2})分?)?)(?:左右)?"
+)
+_DATE_RE = re.compile(
+    r"(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日|"
+    r"(?<!\d)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)"
+)
+_COUNT_RE = re.compile(r"(?<![\d.])(\d[\d,]*(?:\.\d+)?)\s*(件|台|笔|人|份|个|次|条|部)")
 _DIFFERENCE_TERMS = ("不一致", "不相符", "不符", "差异", "矛盾", "冲突")
 _NO_DIFFERENCE_TERMS = ("无差异", "未见差异", "不存在差异", "一致", "相符", "相同")
+_ISSUE_TERMS = {
+    "purpose": ("非法占有目的", "占有目的", "主观故意"),
+    "hash_integrity": ("哈希", "校验值", "校验标识", "SHA256", "SHA-256", "数据同一性"),
+    "time_basis": ("时间基准", "时间对应", "设备时钟", "校时", "校准时钟"),
+    "appraisal_basis": ("认定依据", "演示性参数", "折旧参数", "真实交易平台", "鉴定机构数据"),
+    "appraisal_amount": ("认定金额", "模拟认定金额", "数额较大", "数额档"),
+    "funds_in": ("资金流入", "款项转入", "转入账户", "流入账户", "入账"),
+    "funds_out": ("资金流出", "款项转出", "转出账户", "流出账户", "出账"),
+}
 
 
 class Adjudicator:
@@ -70,8 +88,43 @@ class Adjudicator:
         return normalized
 
     @staticmethod
-    def _statement_numbers(statement: str) -> set[str]:
-        return {match.replace(",", "") for match in _NUMBER_RE.findall(statement)}
+    def _statement_numeric_anchors(statement: str) -> dict[str, set[str]]:
+        """Keep unlike amounts, dates, times, and counts from collapsing together.
+
+        A duplicate may add incidental figures (such as a related recovery payment), so
+        compare anchors only when both statements make a claim in that same category.
+        """
+        amounts: set[str] = set()
+        for number, unit in _AMOUNT_RE.findall(statement):
+            value = Decimal(number.replace(",", ""))
+            if unit == "万元":
+                value *= 10_000
+            amounts.add(f"{format(value.normalize(), 'f')}元")
+
+        times = {
+            f"{int(hour):02d}:{int(minute or 0):02d}"
+            for hour, colon_minute, hour_minute, point_minute in _TIME_RE.findall(statement)
+            for minute in (colon_minute or hour_minute or point_minute,)
+        }
+
+        dates: set[str] = set()
+        for match in _DATE_RE.findall(statement):
+            year, month, day = match[:3] if match[0] else match[3:]
+            dates.add(f"{int(year):04d}-{int(month):02d}-{int(day):02d}")
+
+        counts = {
+            f"{format(Decimal(number.replace(',', '')).normalize(), 'f')}{unit}"
+            for number, unit in _COUNT_RE.findall(statement)
+        }
+        return {"amount": amounts, "date": dates, "time": times, "count": counts}
+
+    @staticmethod
+    def _statement_issue_tags(statement: str) -> set[str]:
+        return {
+            issue
+            for issue, terms in _ISSUE_TERMS.items()
+            if any(term.casefold() in statement.casefold() for term in terms)
+        }
 
     @staticmethod
     def _statement_topics(statement: str) -> set[str]:
@@ -105,9 +158,9 @@ class Adjudicator:
         if left.type != right.type or left.rule_ref != right.rule_ref:
             return False
 
-        left_materials = tuple(sorted({citation.material_id for citation in left.citations}))
-        right_materials = tuple(sorted({citation.material_id for citation in right.citations}))
-        if left_materials != right_materials:
+        left_materials = {citation.material_id for citation in left.citations}
+        right_materials = {citation.material_id for citation in right.citations}
+        if (left_materials or right_materials) and not left_materials.intersection(right_materials):
             return False
 
         left_text = cls._normalized_statement(left.statement)
@@ -118,11 +171,20 @@ class Adjudicator:
         if not left_materials:
             return False
 
-        # 数字不一致或否定方向相反时，不能把两条结论当作同一问题。
-        left_numbers = cls._statement_numbers(left.statement)
-        right_numbers = cls._statement_numbers(right.statement)
-        if left_numbers != right_numbers:
+        # 只在两条结论都陈述同类数字事实时比较，避免附带金额/时间阻断改写去重。
+        left_anchors = cls._statement_numeric_anchors(left.statement)
+        right_anchors = cls._statement_numeric_anchors(right.statement)
+        for anchor_type, left_values in left_anchors.items():
+            right_values = right_anchors[anchor_type]
+            if left_values and right_values and left_values != right_values:
+                return False
+
+        # 引用部分相同仍不足以证明是同一问题；不同事实方向或独立争点必须保留。
+        left_issues = cls._statement_issue_tags(left.statement)
+        right_issues = cls._statement_issue_tags(right.statement)
+        if (left_issues or right_issues) and left_issues != right_issues:
             return False
+
         left_polarity = cls._difference_polarity(left.statement)
         right_polarity = cls._difference_polarity(right.statement)
         if left_polarity and right_polarity and left_polarity != right_polarity:

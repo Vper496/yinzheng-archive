@@ -69,14 +69,21 @@ def main() -> None:
         else []
     )
     cached_builder_iter = iter(cached_builder)
-    cached_auditor = (
-        json.loads(args.auditor_replay_cache.read_text(encoding="utf-8"))
-        if args.auditor_replay_cache
-        else None
-    )
+    cached_auditor: list[dict] = []
+    if args.auditor_replay_cache:
+        saved_text = args.auditor_replay_cache.read_text(encoding="utf-8")
+        try:
+            saved = json.loads(saved_text)
+            cached_auditor = saved if isinstance(saved, list) else [saved]
+        except json.JSONDecodeError:
+            cached_auditor = [json.loads(line) for line in saved_text.splitlines()]
+    cached_auditor_iter = iter(cached_auditor)
     if args.builder_cache:
         args.builder_cache.parent.mkdir(parents=True, exist_ok=True)
         args.builder_cache.touch(exist_ok=False)
+    if args.auditor_cache:
+        args.auditor_cache.parent.mkdir(parents=True, exist_ok=True)
+        args.auditor_cache.touch(exist_ok=False)
 
     def timed_chat(role: str, system: str, user: str, **kwargs):
         call_index = next(call_numbers)
@@ -96,11 +103,12 @@ def main() -> None:
                     mock=saved["mock"],
                 )
                 from_cache = True
-            elif role == "auditor" and cached_auditor:
-                if cached_auditor["prompt_sha256"] != prompt_sha256:
+            elif role == "auditor" and args.auditor_replay_cache:
+                saved = next(cached_auditor_iter)
+                if saved["prompt_sha256"] != prompt_sha256:
                     raise ValueError("Cached Auditor prompt differs from this replay")
                 reply = LLMReply(
-                    content=cached_auditor["content"],
+                    content=saved["content"],
                     provider="deepseek",
                     model="deepseek-flash",
                     mock=False,
@@ -112,6 +120,8 @@ def main() -> None:
             calls.append(
                 {
                     "role": role,
+                    "prompt_chars": len(system) + len(user),
+                    "prompt_sha256": prompt_sha256,
                     "elapsed_s": round(time.monotonic() - started, 2),
                     "error": type(exc).__name__,
                 }
@@ -132,14 +142,14 @@ def main() -> None:
             with args.builder_cache.open("a", encoding="utf-8") as cache:
                 cache.write(json.dumps(saved, ensure_ascii=False) + "\n")
         if role == "auditor" and args.auditor_cache and not from_cache:
-            args.auditor_cache.parent.mkdir(parents=True, exist_ok=True)
-            args.auditor_cache.write_text(
-                json.dumps(
-                    {"prompt_sha256": prompt_sha256, "content": reply.content},
-                    ensure_ascii=False,
-                ),
-                encoding="utf-8",
-            )
+            with args.auditor_cache.open("a", encoding="utf-8") as cache:
+                cache.write(
+                    json.dumps(
+                        {"prompt_sha256": prompt_sha256, "content": reply.content},
+                        ensure_ascii=False,
+                    )
+                    + "\n"
+                )
         calls.append(
             {
                 "role": role,
@@ -147,6 +157,8 @@ def main() -> None:
                 "model": reply.model,
                 "mock": reply.mock,
                 "cached": from_cache,
+                "prompt_chars": len(system) + len(user),
+                "prompt_sha256": prompt_sha256,
                 "elapsed_s": round(time.monotonic() - started, 2),
             }
         )
