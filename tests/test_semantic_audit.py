@@ -354,6 +354,50 @@ def test_all_documents_explicitly_synthetic_preserves_replay_prompt():
     assert mixed.prompt_version == GENERAL_PROMPT_VERSION
 
 
+def test_general_review_identifies_paragraphs_from_one_source_document():
+    materials = [
+        {
+            "material_id": f"T-4-{index}",
+            "source_file": "提取笔录.txt",
+            "doc_type": "电子数据提取笔录",
+            "text": text,
+        }
+        for index, text in enumerate(
+            ("提取笔录记载校验值及人员签名。", "5月4日聊天内容。", "5月5日聊天内容。"), 1
+        )
+    ]
+    finding = Finding(
+        type="procedure",
+        statement="第2、3份提取笔录没有签名。",
+        rule_ref="R-crime287z2-elm3",
+        citations=[
+            Citation(
+                state="verified",
+                material_id="T-4-1",
+                quoted_text=materials[0]["text"],
+                locator={"path": "exact", "score": 1.0},
+            )
+        ],
+    )
+
+    def stub(role, system, user):
+        source = json.loads(user)["findings"][0]["sources"][0]
+        assert source["source_file"] == "提取笔录.txt"
+        assert source["same_document_material_ids"] == ["T-4-1", "T-4-2", "T-4-3"]
+        assert "同一个 source_file" in system
+        return LLMReply(
+            content=json.dumps(
+                {"decisions": [{"id": "q0", "verdict": "unsupported", "reason": "同一份文书"}]}
+            ),
+            provider="stub",
+            model="offline",
+            mock=False,
+        )
+
+    result = review([finding], materials, RULES, "crime287z2", chat_fn=stub)
+    assert result.rejected == [(finding, "同一份文书")]
+
+
 def test_excerpt_only_signature_claim_is_not_upheld_as_a_proven_omission():
     material = {
         "material_id": "T-2-1",

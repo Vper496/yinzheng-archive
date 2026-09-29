@@ -182,7 +182,7 @@ class Adjudicator:
         # 引用部分相同仍不足以证明是同一问题；不同事实方向或独立争点必须保留。
         left_issues = cls._statement_issue_tags(left.statement)
         right_issues = cls._statement_issue_tags(right.statement)
-        if (left_issues or right_issues) and left_issues != right_issues:
+        if left_issues and right_issues and left_issues != right_issues:
             return False
 
         left_polarity = cls._difference_polarity(left.statement)

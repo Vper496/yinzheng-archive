@@ -341,7 +341,13 @@ def test_chunked_gap_is_decided_once_at_full_volume():
     assert coverage[0]["verdict"] == "partial"
 
 
-def test_chunked_map_gap_fallback_is_bounded_by_required_types():
+@pytest.mark.parametrize(
+    ("verdict", "linked_material_ids", "expected_gaps"),
+    [("missing", [], 2), ("partial", ["G-01-001"], 0)],
+)
+def test_chunked_map_gap_fallback_requires_whole_volume_missing(
+    verdict: str, linked_material_ids: list[str], expected_gaps: int
+):
     mats = [_mat(f"G-0{i}-001", f"第{i}份原文。") for i in range(1, 7)]
     rules = {
         "crime264": {
@@ -364,9 +370,9 @@ def test_chunked_map_gap_fallback_is_bounded_by_required_types():
     coverage = [
         {
             "element_id": "elm1",
-            "verdict": "missing",
+            "verdict": verdict,
             "search_log_ids": [],
-            "linked_material_ids": [],
+            "linked_material_ids": linked_material_ids,
         }
     ]
     fixture = {
@@ -385,7 +391,7 @@ def test_chunked_map_gap_fallback_is_bounded_by_required_types():
         mats, rules, "crime264", "G", ["L-1"], chunk_size=3, fixture=fixture
     )
 
-    assert len([finding for finding in findings if finding.type == "gap"]) == 2
+    assert len([finding for finding in findings if finding.type == "gap"]) == expected_gaps
 
 
 def _crime264_path_rules() -> dict:

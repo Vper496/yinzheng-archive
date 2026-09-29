@@ -796,13 +796,17 @@ def build_chunked(
             continue
         selected_reduce.append(finding)
     reduce_findings = selected_reduce
-    # 若 reduce 未返回某个仍缺证据的要件的 gap，保守保留 map 候选中的
-    # 首批不同表述（上限为该要件规则要求的证据类型数），避免完全漏报；
-    # reduce 已审后被确定性过滤的 gap 不得触发局部候选回退。
+    # 仅当全卷仍判 missing 且没有任何已链接材料时，才允许局部 gap 回退。
+    # partial 表示卷内已有支持材料；局部“未见”不能越过全卷判断直接发布。
+    # reduce 已审后被确定性过滤的 gap 也不得触发局部候选回退。
     fallback_gaps: list[Finding] = []
+    coverage_by_id = {cv["element_id"]: cv for cv in coverage}
     for element in crime_rules.get("elements", []):
         eid = element.get("element_id")
         if not eid or eid not in gap_eligible_elms or f"R-{crime_id}-{eid}" in reduce_gap_refs:
+            continue
+        whole_volume = coverage_by_id[eid]
+        if whole_volume["verdict"] != "missing" or whole_volume["linked_material_ids"]:
             continue
         relevant = [
             f

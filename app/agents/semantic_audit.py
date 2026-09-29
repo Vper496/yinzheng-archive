@@ -15,7 +15,7 @@ from ..schemas import Finding
 from . import llm
 
 PROMPT_VERSION = "semantic-audit-v2"
-GENERAL_PROMPT_VERSION = "semantic-audit-v2-general"
+GENERAL_PROMPT_VERSION = "semantic-audit-v6-general"
 # Each finding repeats its document excerpt, so keep the model payload bounded.
 MAX_BATCH = 7
 
@@ -40,6 +40,19 @@ _GENERAL_POLICY = (
     "才按该限定用途理解；字样本身也可能属于案件事实，须结合来源和上下文审查。"
     "确属安全占位的字段不能单独证明真实证据被非法制作、篡改或污染；"
     "但不能因此忽略其他文书明确记载的取证缺项或相互矛盾的事实。"
+    "【问题类型】conflict 必须指出两项不能同时成立的具体事实；收款事实本身不证明"
+    "收款人知悉付款人的具体遭遇，身份或后续去向未查清只是待核关联。"
+    "统计分类口径也是可核对的主张：若统计把总量归入某项法律要件，而原始记录说明"
+    "其中有不属于该类的部分，即使两处总数相等，仍可能存在分类口径问题；"
+    "不得把待剔除部分直接算作最终法定数额。"
+    "没有具体不相容事实的 conflict，即使提出了值得核对的线索，也判 unsupported。"
+    "procedure 必须有已记载的违规事实；已经记载合规手续，或只是本块未显示其他手续，"
+    "不能作为已成立的程序问题发布。"
+    "同一个 source_file 下的多个 material_id 是同一文书的不同段落，不是多份文书；"
+    "签名、封存和哈希写在该文书一段即可，不能要求每个聊天内容段落重复记载。"
+    "把这些段落当成不同提取笔录的结论判 unsupported。"
+    "【逐个理由】一条结论即使包含正确线索，只要核心冲突或违规判断没有原文支持，"
+    "就不能判 supported；应判 unsupported，或者在事实仍可能成立但材料不足时判 uncertain。"
 )
 _SYSTEM_SUFFIX = (
     "【摘录边界】quoted_text 是局部引文；document_context 只是本次输入中可用材料段落的"
@@ -82,6 +95,8 @@ def _item(
     materials: dict[str, dict],
     document_context: dict[str, str],
     crime_rules: dict,
+    *,
+    include_document_identity: bool,
 ) -> dict:
     element_id = finding.rule_ref.rsplit("-", 1)[-1]
     element = next(
@@ -90,18 +105,25 @@ def _item(
     sources = []
     for citation in finding.citations[:5]:
         source = materials.get(citation.material_id, {})
-        context = document_context.get(source.get("source_file", ""), "")
-        sources.append(
-            {
-                "material_id": citation.material_id,
-                "doc_type": source.get("doc_type", ""),
-                "title": source.get("title", ""),
-                "quoted_text": citation.quoted_text[:900],
-                "document_context": context[:2400],
-                "document_context_truncated": len(context) > 2400,
-                "document_context_scope": "本次可用材料段落摘录；是否为全文/含签章页未核实",
-            }
-        )
+        source_file = source.get("source_file", "")
+        context = document_context.get(source_file, "")
+        item = {
+            "material_id": citation.material_id,
+            "doc_type": source.get("doc_type", ""),
+            "title": source.get("title", ""),
+            "quoted_text": citation.quoted_text[:900],
+            "document_context": context[:2400],
+            "document_context_truncated": len(context) > 2400,
+            "document_context_scope": "本次可用材料段落摘录；是否为全文/含签章页未核实",
+        }
+        if include_document_identity:
+            item["source_file"] = source_file
+            item["same_document_material_ids"] = [
+                mid
+                for mid, material in materials.items()
+                if material.get("source_file") == source_file
+            ]
+        sources.append(item)
     return {
         "id": f"q{index}",
         "type": finding.type,
@@ -201,7 +223,14 @@ def review(
         for start in range(0, len(candidates), MAX_BATCH):
             batch = candidates[start : start + MAX_BATCH]
             items = [
-                _item(index, finding, by_id, document_context, crime_rules)
+                _item(
+                    index,
+                    finding,
+                    by_id,
+                    document_context,
+                    crime_rules,
+                    include_document_identity=not all_synthetic,
+                )
                 for index, finding in batch
             ]
             expected_ids = {item["id"] for item in items}

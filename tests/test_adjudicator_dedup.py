@@ -132,6 +132,23 @@ def test_keeps_same_core_when_amount_or_time_differs():
     assert _adjudicate(time_1800, time_2000) == [time_1800, time_2000]
 
 
+def test_merges_same_funds_issue_when_one_statement_adds_incidental_inflow_word():
+    first = _finding(
+        "统计表将220000元全部计为涉案支付结算金额，但其中含本人转入又转回的50000元，"
+        "统计口径与流水勾稽存在差额50000元。",
+        "7-1",
+        rule_ref="R-crime287z2-elm4",
+    )
+    reworded = _finding(
+        "资金统计口径与银行流水存在50000元差额：全部入账220000元中含本人账户"
+        "转入又转回的50000元，统计说明未剔除该部分，影响结算金额认定。",
+        "7-1",
+        rule_ref="R-crime287z2-elm4",
+    )
+
+    assert _adjudicate(first, reworded) == [first]
+
+
 def test_keeps_opposite_fund_directions_and_nonoverlapping_materials():
     inflow = _finding("记录载明资金流入公司账户，1650元与供述记载不符。", "3-12")
     outflow = _finding("记录载明资金流出公司账户，1650元与供述记载不符。", "3-12")
