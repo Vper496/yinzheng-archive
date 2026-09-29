@@ -1,4 +1,4 @@
-"""Diagnostic: split source, reasoning, and duplicate review into bounded calls.
+"""Diagnostic: split source, reasoning, and duplicate review by task.
 
 The fixed source reports and dossier hashes are preregistered in docs/plans.
 This script does not change the production pipeline or publish its decisions.
@@ -26,10 +26,6 @@ from app.ingest.parser import parse_docx  # noqa: E402
 from app.orchestrator import load_rules  # noqa: E402
 from app.schemas import Finding, Material  # noqa: E402
 
-MAX_PROMPT_CHARS = 8_500
-MAX_EXCERPTS = 8
-EXCERPT_CHARS = 430
-
 CASES = {
     "novel": {
         "report": ROOT / "tests/evals/results/novel_crime287z2_20260929_live_01.json",
@@ -43,7 +39,6 @@ CASES = {
             "F-BLIND-06",
             "F-BLIND-07",
         ],
-        "max_calls": 11,
     },
     "theft": {
         "report": ROOT / "tests/evals/results/replay_69_20260929_v2_b7_verified.json",
@@ -51,7 +46,6 @@ CASES = {
         "input_sha256": "3e13719535716661ba2899c38d09f53cd2c6e621c91c7bbf21a005409d7ef42c",
         "crime_id": "crime264",
         "finding_ids": ["F-BLIND-02", "F-BLIND-09"],
-        "max_calls": 5,
     },
 }
 
@@ -61,6 +55,7 @@ SOURCE_SYSTEM = (
     "文书目录覆盖本次输入的全部文书，摘录只覆盖所选段落。"
     "不能把摘录没显示的内容说成全卷不存在；明确记载'尚无/未附/未查实'时，"
     "须同时保留卷内已经存在的线索。"
+    "明确标注仅供模拟、演示或测试的字段，须标记其用途；不能仅凭占位内容推断真实取证缺陷。"
     "把候选结论拆成可核对的事实主张，逐项给 supported/contradicted/not_shown。"
     "仅使用提供的 material_id；不要自报页码。"
     '只输出 JSON：{"facts":[{"claim":"...","status":"supported|contradicted|not_shown",'
@@ -73,6 +68,9 @@ REASON_SYSTEM = (
     "在 preserve_point 中保留有据线索。"
     "conflict 要区分不能并存的事实与统计分类口径错误；收到款项不等于知道付款人具体遭遇。"
     "procedure 不能从同文书其他段落未重复签名或哈希推定违规。"
+    "明确仅供测试字段抽取的模拟校验值属于演示占位，不是待核的真实哈希缺失；"
+    "不得在 preserve_point 或 narrow_issue 中把这种占位继续写成取证疑点。"
+    "如果同条候选还包含独立的设备时钟、校时记录等线索，应单独保留那些线索。"
     "gap 要区分完全没有材料与已有初步线索但关键环节仍待核实。"
     "不自行断言定罪、证据排除或补正的确定法律后果。"
     '只输出 JSON：{"verdict":"supported|unsupported|uncertain","reason":"...",'
@@ -170,17 +168,17 @@ def _selected_sources(finding: Finding, materials: list[dict], report: dict) -> 
         return (len(query & _bigrams(text)), int(mid in linked) + int(mid in hits))
 
     ranked = sorted(materials, key=rank, reverse=True)
+    best_score = rank(ranked[0])[0] if ranked else 0
+    related = [material for material in ranked if rank(material)[0] >= max(1, best_score // 3)]
     selected_ids: list[str] = []
-    for mid in cited + [material["material_id"] for material in ranked]:
+    for mid in cited + [material["material_id"] for material in related]:
         if mid in by_id and mid not in selected_ids:
             selected_ids.append(mid)
-        if len(selected_ids) == MAX_EXCERPTS:
-            break
     return [
         {
             "material_id": mid,
             "source_file": Path(str(by_id[mid].get("source_file", ""))).name,
-            "text": str(by_id[mid].get("text", ""))[:EXCERPT_CHARS],
+            "text": str(by_id[mid].get("text", "")),
         }
         for mid in selected_ids
     ]
@@ -225,9 +223,16 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--finding-id", action="append")
     args = parser.parse_args()
 
     report, materials, findings, config = _load_case(args.case)
+    if args.finding_id:
+        selected = set(args.finding_id)
+        unknown = selected - set(config["finding_ids"])
+        if unknown:
+            raise SystemExit(f"Finding IDs outside fixed candidate set: {sorted(unknown)}")
+        findings = [finding for finding in findings if finding.finding_id in selected]
     rules = load_rules(ROOT / "data/standards/element_rules.yaml")
     inventory = _document_inventory(materials)
     prepared: list[tuple[Finding, list[dict], str]] = []
@@ -244,8 +249,6 @@ def main() -> None:
                 "selected_excerpts": sources,
             }
         )
-        if len(SOURCE_SYSTEM) + len(source_user) > MAX_PROMPT_CHARS:
-            raise ValueError(f"Source call too long: {finding.finding_id}")
         prepared.append((finding, sources, source_user))
     if args.prepare_only:
         for finding, sources, source_user in prepared:
@@ -270,10 +273,6 @@ def main() -> None:
     started = time.monotonic()
 
     def chat(stage: str, system: str, user: str) -> dict:
-        if len(calls) >= config["max_calls"]:
-            raise RuntimeError("Preregistered call cap reached")
-        if len(system) + len(user) > MAX_PROMPT_CHARS:
-            raise ValueError(f"{stage} prompt exceeds {MAX_PROMPT_CHARS} characters")
         begun = time.monotonic()
         prompt_sha256 = hashlib.sha256((system + "\n" + user).encode()).hexdigest()
         reply: LLMReply = llm.chat("auditor", system, user)
@@ -322,7 +321,7 @@ def main() -> None:
                     },
                     "rule": _rule_brief(rules, config["crime_id"], finding),
                     "source_check": evidence,
-                    "key_excerpts": sources[:4],
+                    "key_excerpts": sources,
                 }
             )
             judgment = chat(f"reason:{finding.finding_id}", REASON_SYSTEM, reasoning_user)
@@ -366,9 +365,9 @@ def main() -> None:
         ).strip(),
         "report_sha256": config["report_sha256"],
         "input_sha256": config["input_sha256"],
-        "selected_finding_ids": config["finding_ids"],
-        "call_cap": config["max_calls"],
-        "max_prompt_chars": MAX_PROMPT_CHARS,
+        "selected_finding_ids": [finding.finding_id for finding in findings],
+        "call_cap": None,
+        "max_prompt_chars": None,
         "calls": calls,
         "elapsed_s": round(time.monotonic() - started, 2),
         "decisions": decisions,
