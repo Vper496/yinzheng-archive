@@ -57,6 +57,7 @@ def main() -> None:
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--prereg-commit", required=True)
     parser.add_argument("--replay-builder-from", type=Path)
+    parser.add_argument("--replay-all-from", type=Path)
     parser.add_argument("--skip-jev-advisory", action="store_true")
     args = parser.parse_args()
     materials, digest = _load_input(args.prereg_commit)
@@ -79,13 +80,25 @@ def main() -> None:
         else []
     )
     builder_iter = iter(saved_builder)
+    saved_all = (
+        [json.loads(line) for line in args.replay_all_from.read_text(encoding="utf-8").splitlines()]
+        if args.replay_all_from
+        else []
+    )
+    all_iter = iter(saved_all)
 
     def measured_chat(role: str, system: str, user: str, **kwargs):
         print(f"LLM call {len(calls) + 1} ({role}) start", flush=True)
         started = time.monotonic()
         prompt_sha256 = hashlib.sha256((system + "\n" + user).encode()).hexdigest()
         cached = False
-        if role == "builder" and args.replay_builder_from:
+        if args.replay_all_from:
+            saved = next(all_iter)
+            if saved["role"] != role or saved["prompt_sha256"] != prompt_sha256:
+                raise ValueError("Cached model prompt differs from this run")
+            reply = LLMReply(**saved["reply"])
+            cached = True
+        elif role == "builder" and args.replay_builder_from:
             saved = next(builder_iter)
             if saved["prompt_sha256"] != prompt_sha256:
                 raise ValueError("Cached Builder prompt differs from this run")
@@ -164,6 +177,8 @@ def main() -> None:
             saved_builder
         ):
             raise ValueError("Builder replay cache has unused calls")
+        if args.replay_all_from and len(calls) != len(saved_all):
+            raise ValueError("Full replay cache has unused calls")
     except Exception as exc:
         error = f"{type(exc).__name__}: {str(exc)[:300]}"
     finally:
@@ -187,6 +202,7 @@ def main() -> None:
         "input": {"materials": 24, "documents": 8, "sha256": digest},
         "crime_id": "crime133z1",
         "builder_replay_source": str(args.replay_builder_from) if args.replay_builder_from else "",
+        "full_replay_source": str(args.replay_all_from) if args.replay_all_from else "",
         "model_calls": calls,
         "jev_advisory": "skipped" if args.skip_jev_advisory else "live",
         "elapsed_s": round(time.monotonic() - started, 2),

@@ -166,3 +166,53 @@ def test_retrieval_includes_other_paragraphs_of_the_cited_document():
     selected = _sources(finding, materials)
 
     assert {item["material_id"] for item in selected} >= {"M-1", "M-2"}
+
+
+def test_pending_dedup_uses_narrow_issue_across_original_types():
+    first = _finding("原程序候选混入YS041的96mg/100ml和67mg/100ml")
+    second = Finding(
+        type="conflict",
+        statement="原冲突候选也写YS041的96mg/100ml和67mg/100ml",
+        rule_ref="R-crime264-elm1",
+        citations=[Citation(material_id="M-2", quoted_text="67mg/100ml")],
+    )
+    materials = [
+        {"material_id": "M-1", "source_file": "报告.txt", "text": "YS041为96mg/100ml"},
+        {"material_id": "M-2", "source_file": "原始记录.txt", "text": "YS041为67mg/100ml"},
+    ]
+    source = _reply(
+        {
+            "facts": [{"claim": "数值不同", "status": "supported", "source_ids": ["M-1", "M-2"]}],
+            "source_limit": "仅选中材料",
+        }
+    )
+    reason = _reply(
+        {
+            "verdict": "unsupported",
+            "reason": "原结论混有过度推断",
+            "preserve_point": "同一样本两项数值不同",
+            "narrow_issue": "核对数值差异",
+        }
+    )
+    triage = _reply(
+        {
+            "keep_pending": True,
+            "issue": "同一样本YS041分别记载96mg/100ml与67mg/100ml，需核对",
+            "source_ids": ["M-1", "M-2"],
+            "reason": "同一对象数值不同",
+        }
+    )
+    dedup = _reply({"groups": [{"ids": ["q0", "q1"], "reason": "同一数值差异"}]})
+    responses = iter([source, reason, triage, source, reason, triage, dedup])
+
+    result = review(
+        [first, second],
+        materials,
+        {},
+        "crime264",
+        chat_fn=lambda *_: next(responses),
+    )
+
+    assert result.performed
+    assert len(result.pending) == 1
+    assert result.duplicate_groups[0]["ids"] == ["q0", "q1"]

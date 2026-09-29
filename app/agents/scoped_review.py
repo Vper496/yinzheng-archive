@@ -87,6 +87,29 @@ def _bigrams(value: str) -> set[str]:
     return {normalized[index : index + 2] for index in range(len(normalized) - 1)}
 
 
+def _issue_anchors(value: str) -> set[str]:
+    amounts = re.findall(r"\d+(?:\.\d+)?\s*(?:mg/100ml|万元|元)", value, flags=re.I)
+    codes = re.findall(r"(?<![A-Za-z0-9])[A-Z]{1,5}\d{2,}(?![A-Za-z0-9])", value, flags=re.I)
+    return {token.replace(" ", "").casefold() for token in amounts + codes}
+
+
+def _same_pending_problem(left: dict, right: dict) -> bool:
+    left_triage = left["triage"]
+    right_triage = right["triage"]
+    left_sources = set(left_triage["source_ids"])
+    right_sources = set(right_triage["source_ids"])
+    if len(left_sources & right_sources) < min(2, len(left_sources), len(right_sources)):
+        return False
+    left_anchors = _issue_anchors(left_triage["issue"])
+    right_anchors = _issue_anchors(right_triage["issue"])
+    if left_anchors and right_anchors:
+        return len(left_anchors & right_anchors) >= 2
+    left_pairs = _bigrams(left_triage["issue"])
+    right_pairs = _bigrams(right_triage["issue"])
+    total = len(left_pairs) + len(right_pairs)
+    return bool(total) and 2 * len(left_pairs & right_pairs) / total >= 0.5
+
+
 def _inventory(materials: list[dict]) -> list[dict]:
     documents: dict[str, dict] = {}
     for material in materials:
@@ -344,13 +367,22 @@ def review(
     duplicate_of: dict[str, str] = {}
     for group in groups:
         members = [by_result_id[item_id] for item_id in group["ids"]]
-        # Adjudicator already handled confirmed findings. A second opinion may
-        # collapse only pending proposals with the same type and rule.
+        # Adjudicator handles confirmed findings. Pending proposals are grouped
+        # by the narrower issue and its sources; original candidate types may differ.
         if any(item["reason_check"]["verdict"] == "supported" for item in members):
             continue
-        if len({(item["finding"].type, item["finding"].rule_ref) for item in members}) != 1:
+        if any(not _same_pending_problem(members[0], item) for item in members[1:]):
             continue
-        duplicate_of.update({item["id"]: members[0]["id"] for item in members[1:]})
+
+        def rank(item: dict) -> tuple[int, int]:
+            cited = {citation.material_id for citation in item["finding"].citations}
+            supported = set(item["triage"]["source_ids"])
+            return (len(cited & supported), len(supported))
+
+        winner = max(members, key=rank)
+        duplicate_of.update(
+            {item["id"]: winner["id"] for item in members if item["id"] != winner["id"]}
+        )
     kept: list[Finding] = []
     pending: list[dict] = []
     rejected: list[tuple[Finding, str]] = []

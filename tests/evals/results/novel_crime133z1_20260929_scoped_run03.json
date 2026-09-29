@@ -1,0 +1,1977 @@
+{
+  "purpose": "preregistered fictional new-crime diagnostic; not contest evaluation",
+  "timestamp_utc": "2026-09-29T11:35:36.554862+00:00",
+  "preregistration_commit": "cd6ad45",
+  "commit": "96138dac17ebbdba9255bb859af91023a759138f",
+  "code_sha256": {
+    "app/agents/builder.py": "bcdf5e935c39f4e5dbcbdd5e3244e1d1b104b8c4e31cd097b760b2c1f467e74b",
+    "app/agents/scoped_review.py": "6ac1c6a8112493034c2f1c96e75d1e2ad3699291245dbcfe699a42503635a533",
+    "app/orchestrator.py": "46c7fd45cdb565ae813d63b3bc8abe7a5ed7cfc02e4878cfcb86453ce4809cf5"
+  },
+  "input": {
+    "materials": 24,
+    "documents": 8,
+    "sha256": "1b64a3e5d21c210b108dd65ded780d77b9615c25b8a0ef7442ab84051e8dbcce"
+  },
+  "crime_id": "crime133z1",
+  "builder_replay_source": "tests\\evals\\results\\novel_crime133z1_20260929_scoped_live_01.calls.jsonl",
+  "model_calls": [
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_sha256": "10ef847bd8d546c70cb547cf1e7be7b518fa8cc27fbebca24d5dcca017aa4ffc",
+      "prompt_chars": 5063,
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_sha256": "f95909c5949255e8ae1ac09593f49bba61393bc69da96700a212565ae86b274d",
+      "prompt_chars": 5079,
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_sha256": "cd68cb42c37b61d7ab8610802427259726bc3a7cc98ab015f8986416f2e4b4e6",
+      "prompt_chars": 5054,
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_sha256": "56ab96891974e97a9f1a6733b48a319c5a961a9683e50f37d7a9797eaad77bef",
+      "prompt_chars": 5039,
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_sha256": "061558826939b1cb774fa790ac287da3a9c8e7a6c355a84c2716a927e30caee1",
+      "prompt_chars": 4934,
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "cached": true,
+      "prompt_sha256": "f1bfd689553715c3cb31a6a465b1469289fcfc02a5ad3b35e4838d650c2b375f",
+      "prompt_chars": 8934,
+      "elapsed_s": 0.0
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "7a30c829aa1efa8e52a8aa50bb24ec7c8c66472cb394995c3ff560eae596b9cd",
+      "prompt_chars": 2288,
+      "elapsed_s": 29.84
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "01dda03aca6433874bcca071966fa1346c3e3962c41ac59dfbde71c4c5cce872",
+      "prompt_chars": 3539,
+      "elapsed_s": 12.62
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "20dd44a984cf33556b25950a5f3af07c4dce527213ed08e2eb2c6497468f279f",
+      "prompt_chars": 2728,
+      "elapsed_s": 6.25
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "8f65ad62da3ebac6b0b5e16c4b576519c9c2c206860232dc1db63a357a66e18c",
+      "prompt_chars": 3198,
+      "elapsed_s": 32.41
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "33de4fc17d0164d152b443a983b11612e332d2f24f3588f142a877e07570bc7b",
+      "prompt_chars": 4754,
+      "elapsed_s": 8.41
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "3415b2ae9a48c18eae882a2492c1585b64f3d9d6220bd41a12b2fc73fbbbd314",
+      "prompt_chars": 3223,
+      "elapsed_s": 7.66
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "56794e97cd3ca837f1cc5c9a1e9140cb9fddd9ba9bcb0cc01cf8275cd552607d",
+      "prompt_chars": 2457,
+      "elapsed_s": 21.2
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "99f0593c64253eb4051c1fbdaa9914aa208af0942dbd6dce126462bc27f63dfc",
+      "prompt_chars": 3595,
+      "elapsed_s": 12.53
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "9137162996195b3af256dd7fbf2b53940096d14203f2249be038614cc2bb1e0b",
+      "prompt_chars": 2742,
+      "elapsed_s": 8.34
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "84e560c957ec206b45b18fdae8a908d019767dc7665ef86c18c544e0c2ea0020",
+      "prompt_chars": 4099,
+      "elapsed_s": 56.08
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "b06f290f91b6be916e46165fbc999142bae7f1ee300d0f499f19c154b0fe7aac",
+      "prompt_chars": 5463,
+      "elapsed_s": 24.08
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "c0d6323c546e2c0d9e54a6aa7d877d8c50e719a1cef25373127ac44de28e09d2",
+      "prompt_chars": 3192,
+      "elapsed_s": 6.11
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "3a17a68de1a611674958e0e78876aeec4ed53c4abad5f0b786a62f3098e27f48",
+      "prompt_chars": 3417,
+      "elapsed_s": 23.97
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "1291e1fafee8d66f8e25efc1974dc49add2e465a62be2660b4c8e8a6c95f08b3",
+      "prompt_chars": 4976,
+      "elapsed_s": 26.3
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "6bbdfe7699350dc1ecfd050dd1f8efc228256be4e2f948cbd7d072012c1c31b8",
+      "prompt_chars": 3469,
+      "elapsed_s": 5.3
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "51f0c7c0c4d9dac6a40b962035360df6d0f84ee0fe68613547857b030d223598",
+      "prompt_chars": 2235,
+      "elapsed_s": 19.22
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "d28bcae9d4e1ceb669e261a631ec7f66873f65e6eea5dd950b5b04e7e01613b0",
+      "prompt_chars": 3531,
+      "elapsed_s": 13.47
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "264053c02ca3e8d84cbe2c0726916b0349d65acbdea2ad1b5bb11aa7fd944163",
+      "prompt_chars": 2871,
+      "elapsed_s": 6.14
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "c3021c841aeac184f4890af5bfbbda52b53cfe851bffba206df4b61062c14daa",
+      "prompt_chars": 3182,
+      "elapsed_s": 43.75
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "c1dfa8c47670e49721c6e2e9579b225f51f41fd74c4113ad6b4567a8137a5650",
+      "prompt_chars": 4673,
+      "elapsed_s": 15.91
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "f9862575cd495aab8007e5df15d59db7ba16965c29d8643a665b9f7bf3f3dd1e",
+      "prompt_chars": 3268,
+      "elapsed_s": 7.0
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "e3d283914111e611048470104c93ba6de6fa01e4af4b64c24dec445cc3817024",
+      "prompt_chars": 2892,
+      "elapsed_s": 26.66
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "7ab70107ac66c8b7f703e32ef050ecb088c6965169295c3e0e795a32a36e84cd",
+      "prompt_chars": 3736,
+      "elapsed_s": 15.0
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "b9e664a4629f19dd79baa7bce5c157f3a242e73cf802bf3ef6fc51c9e78451e2",
+      "prompt_chars": 2516,
+      "elapsed_s": 5.03
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "d23d374c8d4659b087b4301138f78ada6c94b1da9ade92a97c465290e9fa7679",
+      "prompt_chars": 2438,
+      "elapsed_s": 9.89
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "ac736eb67d5c6776774cf257a2d0febf76807fff7fd69ff980f09a81848532ae",
+      "prompt_chars": 3109,
+      "elapsed_s": 14.64
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "66aee18cd0c3530ac562d278d9e09c25c1de58b2016400857db335d5dce79980",
+      "prompt_chars": 2003,
+      "elapsed_s": 20.22
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "0cb840c8adf12b5f9f060dd63d904054e4453750645536c00cdbebc8b947d6c5",
+      "prompt_chars": 3194,
+      "elapsed_s": 36.17
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "ea87db638960b51601c8fd7dece5a92a3f8bf0b9c5f1caa55313d1bf6d51f0c5",
+      "prompt_chars": 5203,
+      "elapsed_s": 25.16
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "24b333320c07dcabab8a85f6ed854f466d718232ad8e7c4fa30fe26b20f38078",
+      "prompt_chars": 3899,
+      "elapsed_s": 7.3
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "cached": false,
+      "prompt_sha256": "ad30010755be26629d59e0320dd034b5dd4adff87c740e543db5e6dc839d017a",
+      "prompt_chars": 9320,
+      "elapsed_s": 26.22
+    }
+  ],
+  "jev_advisory": "skipped",
+  "elapsed_s": 573.34,
+  "error": "",
+  "summary": {
+    "released": 0,
+    "pending_review": 9,
+    "intercepted": 10,
+    "types": {},
+    "coverage": {
+      "elm1": "covered",
+      "elm2": "covered",
+      "elm3": "partial",
+      "elm4": "partial"
+    }
+  },
+  "findings": [],
+  "pending_review": [
+    {
+      "candidate_id": "q1",
+      "original_finding": {
+        "finding_id": "",
+        "type": "procedure",
+        "dimension": "legality",
+        "severity": "high",
+        "statement": "呼气检测结果为108mg/100ml，已达涉嫌醉酒标准（≥80mg/100ml），记录注明应以血液鉴定结果为准，但本块未发现血样提取登记材料，呼气→血检衔接是否规范无法在本块核验。若未规范提取血样，按程序要求应当补正或重新提取。",
+        "rule_ref": "R-crime133z1-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-4-2",
+            "quoted_text": "2026年8月8日22时48分，周某呼气酒精测试结果为108mg/100ml，周某在测试单上签名。呼气结果仅为现场初筛，记录注明应以血液鉴定结果为准。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                70
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel133z1-20260929-3"
+        ],
+        "remediation": "依据高检发办字〔2023〕187号证据条款【第7-9条区间待复核】，血样提取与送检程序瑕疵应补正或重新提取；调取血样提取登记表核验。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "候选核心论断『本块未发现血样提取登记材料』『呼气→血检衔接是否规范无法在本块核验』与已摘录原文直接矛盾：04文书中4-3、4-4已载明23时12分由医护人员使用不含酒精消毒用品抽取周某静脉血、登记样本编号YS041与封签编号F017、周某及两名在场人员签名，且23时25分冷藏送检，血样提取登记材料真实存在，故『未发现』的假缺口不成立，衔接环节本可依该材料核验。『呼气108mg/100ml』『记录注明应以血液鉴定结果为准』有原文支持，可保留。但『≥80mg/100ml即达涉嫌醉酒标准』属规则适用表述、未直接展示依据；『若未规范提取血样应当补正或重新提取』为附条件的法律后果推断，规则未展示、不得作为确定结论。综合，原结论按原有措辞不能发布。",
+      "preserve_point": "呼气酒精测试结果为108mg/100ml，记录注明呼气结果仅为现场初筛、应以血液鉴定结果为准。",
+      "narrow_issue": "同一血样（样本编号YS041，检测时间2026年8月9日02时10分）在仪器原始记录中乙醇含量为67mg/100ml，在鉴定意见中为96mg/100ml，现有材料未解释该数值差异；需人工核查差异原因及最终采信依据。",
+      "source_ids": [
+        "BLIND-test13301-6-2",
+        "BLIND-test13301-6-3",
+        "BLIND-test13301-7-2",
+        "BLIND-test13301-7-3"
+      ],
+      "triage_reason": "原候选所称“本块未发现血样提取登记材料”与4-3、4-4摘录矛盾，不应保留；但存在独立、具体且有原文支持的同一血样数值不一致，值得进入待人工核验。"
+    },
+    {
+      "candidate_id": "q2",
+      "original_finding": {
+        "finding_id": "",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "high",
+        "statement": "血样封签编号存在冲突：提取登记记载封签编号F017，送检登记栏亦写封签编号F017，但实验室接收栏写封签编号F071，且记录未附F017与F071差异的更正或说明。同一_submission样本的交接记录未能相互对应，存在样本同一性链条断裂的疑点。",
+        "rule_ref": "R-crime133z1-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-4-3",
+            "quoted_text": "23时12分，医护人员使用不含酒精的消毒用品抽取周某静脉血，登记样本编号YS041，封签编号F017；周某及两名在场人员在提取登记上签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                39,
+                47
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-5-2",
+            "quoted_text": "送检人于2026年8月8日23时50分向实验室交付样本YS041。送检登记栏写封签编号F017。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                32,
+                46
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-5-3",
+            "quoted_text": "实验室接收栏写样本YS041、封签编号F071，接收时间23时50分；记录未附F017与F071差异的更正或说明。接收人员签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                53
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel133z1-20260929-1",
+          "L-novel133z1-20260929-2"
+        ],
+        "remediation": "应当补充调取或核实F017与F071差异的更正说明，否则影响血液酒精含量鉴定意见的证据能力，应当补正或重新提取血样。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "摘录确实显示提取登记、送检登记栏写封签编号F017，实验室接收栏写F071，且摘录内未附差异更正说明；同时样本编号YS041在提取、送检、接收三处一致。但相关材料明确标注为全合成测试材料，样本编号和封签号码均为演示编号，不能仅凭该文本差异推断真实样本同一性链条断裂、证据能力受损或需要补正、重新提取血样。候选结论将演示占位编号差异升格为真实取证疑点并推导证据后果，超出材料核对结果。",
+      "preserve_point": "在已摘录的模拟材料范围内，可保留的事实是：提取登记和送检登记栏记载封签编号F017，实验室接收栏记载F071，摘录未附F017/F071差异的更正或说明；样本编号YS041在提取、送检、接收记录中一致出现，送检与接收时间均为23时50分。材料同时明确上述编号为演示编号，不能据此认定真实取证缺陷。",
+      "narrow_issue": "已摘录材料中，同一血样样本YS041的封签编号在提取登记和送检登记栏为F017，实验室接收栏为F071，摘录未附该差异的更正或说明，需要核查该编号差异。",
+      "source_ids": [
+        "BLIND-test13301-4-3",
+        "BLIND-test13301-5-2",
+        "BLIND-test13301-5-3"
+      ],
+      "triage_reason": "所给材料明确支持同一对象封签编号F017与F071不一致，属演示编号内部可核对的编号差异；不作为真实样本同一性链条断裂或违法推定。"
+    },
+    {
+      "candidate_id": "q3",
+      "original_finding": {
+        "finding_id": "",
+        "type": "procedure",
+        "dimension": "legality",
+        "severity": "low",
+        "statement": "送检时间核对：血样23时12分提取，23时25分由送检人员带离现场，2026年8月8日23时50分交付实验室。本块材料中未发现送检超时的违反情形（属核对通过项记录）。另血样提取由医护人员使用不含酒精的消毒用品、周某及两名在场人员签名，未见一人操作或醇类消毒问题。",
+        "rule_ref": "R-crime133z1-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-4-3",
+            "quoted_text": "23时12分，医护人员使用不含酒精的消毒用品抽取周某静脉血，登记样本编号YS041，封签编号F017；周某及两名在场人员在提取登记上签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                28
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-4-4",
+            "quoted_text": "登记表载明血样提取后放入冷藏箱，23时25分由送检人员带离现场。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                30
+              ],
+              "score": 1.0,
+              "seq": 4
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-5-2",
+            "quoted_text": "送检人于2026年8月8日23时50分向实验室交付样本YS041。送检登记栏写封签编号F017。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                32
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel133z1-20260929-3"
+        ],
+        "remediation": "如全卷其他材料显示超时送检，应依高检发办字〔2023〕187号证据条款补正或重新提取。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "具体时间节点、使用不含酒精消毒用品及签名等有据；但原句将“未显示送检超时”升格为“属核对通过项记录”，材料未显示该记录或送检时限标准，不能成立；“未见一人操作”亦无医护人数记录支持。remediation直接引述补正或重新提取的法律后果，缺乏规则摘要支持。故不能按原措辞发布，保留有据时间与消毒、签名线索。",
+      "preserve_point": "血样23时12分提取、23时25分由送检人员带离、2026年8月8日23时50分交付实验室；血样提取使用不含酒精消毒用品，周某及两名在场人员签名，未见醇类消毒问题；所列摘录未显示送检超时情形。",
+      "narrow_issue": "送检登记栏记载封签编号F017，实验室接收栏记载封签编号F071，同一血样封签编号前后不一致且未附更正或说明，需人工核验。",
+      "source_ids": [
+        "BLIND-test13301-5-2",
+        "BLIND-test13301-5-3"
+      ],
+      "triage_reason": "两项材料对同一对象编号记载不一致，属于具体、可供核验的异常。"
+    },
+    {
+      "candidate_id": "q4",
+      "original_finding": {
+        "finding_id": "",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "high",
+        "statement": "鉴定意见（BLIND-test13301-6-2）载明血液乙醇含量96mg/100ml，而原始仪器打印件（BLIND-test13301-7-2）载明同一样本YS041、同一检测时间（2026年8月9日02时10分）的血液乙醇含量为67mg/100ml，两份材料数值相差29mg/100ml，且卷内无任何差异说明或复测更正标注（6-3明确'未记载曾修订数值或因复测而替换原始仪器记录'，7-2明确'打印件无复测或更正标注'）。该冲突直接影响定罪：若为67mg/100ml则未达80mg/100ml入罪标准，若为96mg/100ml则入罪且低于150线须综合判断。",
+        "rule_ref": "R-crime133z1-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-6-2",
+            "quoted_text": "鉴定意见载明样本编号YS041，检测时间2026年8月9日02时10分，血液乙醇含量96mg/100ml；报告由鉴定人签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                50,
+                58
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-6-2",
+            "quoted_text": "鉴定意见载明样本编号YS041，检测时间2026年8月9日02时10分，血液乙醇含量96mg/100ml；报告由鉴定人签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                34,
+                50
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-7-2",
+            "quoted_text": "原始仪器打印件载明样本编号YS041，检测时间2026年8月9日02时10分，血液乙醇含量67mg/100ml；打印件无复测或更正标注。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                37,
+                64
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-6-3",
+            "quoted_text": "鉴定意见将96mg/100ml列为最终报告数值，未记载曾修订数值或因复测而替换原始仪器记录。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                23,
+                44
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel133z1-20260929-1",
+          "L-novel133z1-20260929-2"
+        ],
+        "remediation": "应调取完整原始仪器电子数据及实验室检测谱图，查明96与67差异来源（复测、样本调换或数据篡改）；必要时重新提取血样或重新鉴定，排除合理怀疑前不得以96mg/100ml作为定罪依据。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "96mg/100ml与67mg/100ml的同一样本、同一时间数值差异，以及鉴定意见未载修订/复测替换、打印件无复测/更正标注、本次打印件未解释差异，均有摘录支持；但“卷内无任何差异说明”不能由所给摘录推定全卷不存在，80mg/100ml入罪线、150mg/100ml综合判断及“直接影响定罪”的法律效果也未在规则摘要或摘录中展示，故原结论不能按原措辞发布。",
+      "preserve_point": "所给摘录显示：鉴定意见载YS041于2026年8月9日02时10分血液乙醇含量96mg/100ml；原始仪器打印件载同一样本、同一时间血液乙醇含量67mg/100ml，相差29mg/100ml；鉴定意见未记载修订或复测替换，打印件无复测/更正标注，本次打印件未解释差异。",
+      "narrow_issue": "鉴定意见（BLIND-test13301-6-2）与原始仪器打印件（BLIND-test13301-7-2）就同一样本YS041、同一检测时间2026年8月9日02时10分分别记载血液乙醇含量96mg/100ml与67mg/100ml，相差29mg/100ml，需核查该数值差异的原因及相关复测或更正记录。",
+      "source_ids": [
+        "BLIND-test13301-6-2",
+        "BLIND-test13301-7-2",
+        "BLIND-test13301-6-3",
+        "BLIND-test13301-7-3"
+      ],
+      "triage_reason": "同一对象同时间数值不一致有摘录支持，属于具体待核异常；但全卷无差异说明及入罪法律效果未被所给材料证实，不应作为确定结论保留。"
+    },
+    {
+      "candidate_id": "q5",
+      "original_finding": {
+        "finding_id": "",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "high",
+        "statement": "仪器原始记录打印件显示67mg/100ml，与鉴定意见96mg/100ml存在29mg/100ml数值差异，卷内无差异说明，涉嫌数据勾稽冲突，影响定罪核心证据的可靠性。",
+        "rule_ref": "R-crime133z1-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-7-3",
+            "quoted_text": "卷内本次提供的打印件没有解释其67mg/100ml与鉴定意见96mg/100ml的数值差异。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                45
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel133z1-20260929-1",
+          "L-novel133z1-20260929-2"
+        ],
+        "remediation": "应调取鉴定机构原始记录并与打印件核对，查明差异原因，必要时重新鉴定或补正说明。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "核心数值差异有摘录支持：同一编号YS041、同一检测时间，仪器打印件载67mg/100ml，鉴定意见载96mg/100ml，差异29mg/100ml，且摘录范围内打印件无复测/更正标注、鉴定意见未载修订或复测替换。但候选的“卷内无差异说明”超出本次摘录，不能据此推定全卷无说明或复测/更正记录；“涉嫌数据勾稽冲突、影响定罪核心证据可靠性”亦未经核对展示，且材料标注为全合成测试材料，不宜据此推断真实取证缺陷。故原结论按原有类型和措辞不能发布。",
+      "preserve_point": "在本次摘录范围内：同一编号YS041、同一检测时间2026年8月9日02时10分，仪器原始记录打印件载血液乙醇含量67mg/100ml，鉴定意见载96mg/100ml，差异29mg/100ml；打印件无复测/更正标注，鉴定意见未载修订或复测替换。",
+      "narrow_issue": "同一编号YS041、同一检测时间2026年8月9日02时10分，仪器原始记录打印件载血液乙醇含量67mg/100ml，鉴定意见载96mg/100ml，二者相差29mg/100ml；需核验该数值差异原因及有无复测、更正或差异说明记录。",
+      "source_ids": [
+        "BLIND-test13301-7-2",
+        "BLIND-test13301-6-2",
+        "BLIND-test13301-7-3",
+        "BLIND-test13301-6-3"
+      ],
+      "triage_reason": "材料摘录明确支持同一对象、同一检测时间出现两个不可并存的乙醇含量数值，属于具体数值不一致，值得进入人工核验；不保留无全卷依据的“卷内无说明”及影响定罪核心证据可靠性的推断。"
+    },
+    {
+      "candidate_id": "q6",
+      "original_finding": {
+        "finding_id": "",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "medium",
+        "statement": "周某对呼气测试单108mg/100ml签名确认，但本块未见呼气测试单原件，且仪器打印件与鉴定意见数值存在差异，呼气数值108、打印件67、鉴定意见96三组数据之间缺乏勾稽说明，涉嫌证据间数值不一致。",
+        "rule_ref": "R-crime133z1-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-8-3",
+            "quoted_text": "周某称自己不清楚血样具体检测数值，对呼气测试单上的108mg/100ml签名予以确认。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                41
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel133z1-20260929-1",
+          "L-novel133z1-20260929-2"
+        ],
+        "remediation": "调取呼气测试单及仪器校准记录，对三组数值差异作出书面说明。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "候选的有据线索是：呼气108mg/100ml经周某签名确认且记录注明仅为现场初筛、以血液鉴定为准；仪器打印件与鉴定意见对同样本YS041、同检测时间分别载明67mg/100ml与96mg/100ml，且未见67与96差异的勾稽说明，可构成该两项数值冲突线索。但候选将108与67、96并列为‘三组数据之间缺乏勾稽说明’不准确，108已有初筛说明；‘本块未见呼气测试单原件’仅属摘录未展示，不能据此认定原件缺失或取证疑点。原措辞过宽，不能按原文发布。",
+      "preserve_point": "呼气测试结果108mg/100ml经周某签名确认，记录注明系现场初筛、以血液鉴定为准；仪器原始记录打印件与鉴定意见载明同样本编号YS041、同检测时间2026年8月9日02时10分，血液乙醇含量分别为67mg/100ml与96mg/100ml，且未见67与96差异的勾稽说明。",
+      "narrow_issue": "同一血样样本编号YS041、同一检测时间2026年8月9日02时10分，仪器原始记录打印件载明血液乙醇含量67mg/100ml，鉴定意见载明96mg/100ml，两项记载不一致且未见勾稽说明，需人工核验。",
+      "source_ids": [
+        "BLIND-test13301-7-2",
+        "BLIND-test13301-6-2",
+        "BLIND-test13301-7-3",
+        "BLIND-test13301-6-3"
+      ],
+      "triage_reason": "该差异为同一对象同时间下的数值不一致，有原文支持；原候选将108mg/100ml一并列为缺乏勾稽不准确，仅保留67与96的冲突。"
+    },
+    {
+      "candidate_id": "q7",
+      "original_finding": {
+        "finding_id": "",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "high",
+        "statement": "鉴定意见与原始仪器打印件对同一样本YS041、同一检测时间（2026年8月9日02时10分）的血液乙醇含量记载冲突：鉴定意见载96mg/100ml，原始打印件载67mg/100ml，相差29mg/100ml，卷内无差异说明或复测更正标注。该冲突直接影响定罪：若为67mg/100ml则未达80mg/100ml入罪标准，档位认定基础动摇。",
+        "rule_ref": "R-crime133z1-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-6-2",
+            "quoted_text": "鉴定意见载明样本编号YS041，检测时间2026年8月9日02时10分，血液乙醇含量96mg/100ml；报告由鉴定人签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                58
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-7-2",
+            "quoted_text": "原始仪器打印件载明样本编号YS041，检测时间2026年8月9日02时10分，血液乙醇含量67mg/100ml；打印件无复测或更正标注。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                64
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-6-3",
+            "quoted_text": "鉴定意见将96mg/100ml列为最终报告数值，未记载曾修订数值或因复测而替换原始仪器记录。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                44
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel133z1-20260929-1"
+        ],
+        "remediation": "要求鉴定机构就96mg/100ml与67mg/100ml差异出具书面说明或提供复测记录及更正依据；不能排除合理的应重新鉴定或作有利于被告人的认定。",
+        "audit_hash": ""
+      },
+      "verdict": "uncertain",
+      "reason": "所选摘录可支持存在同一演示样本YS041、同一检测时间下鉴定意见载96mg/100ml、原始仪器打印件载67mg/100ml的数值差异线索；但候选将“卷内无差异说明或复测更正标注”扩张到全卷，并据全合成测试材料直接推导“影响定罪”“档位认定基础动摇”及重新鉴定/有利认定等法律后果，核对未支持。",
+      "preserve_point": "在所选摘录中，06_血液酒精鉴定意见载YS041、2026年8月9日02时10分为96mg/100ml，07_仪器原始记录打印件载同一样本、同一时间为67mg/100ml，摘录未显示差异说明或复测更正标注；材料同时标注为全合成测试，不能据此评价真实资质、设备真实性或真实取证缺陷。",
+      "narrow_issue": "在标注为全合成测试的06、07摘录中，同一演示样本编号YS041、同一检测时间的血液乙醇数值分别记载为96mg/100ml和67mg/100ml，需核实该数值差异的原因及最终报告依据。",
+      "source_ids": [
+        "BLIND-test13301-6-2",
+        "BLIND-test13301-7-2"
+      ],
+      "triage_reason": "所给摘录明确支持同一样本、同一检测时间下鉴定意见与原始打印件数值不一致，属可直接核对的内部记载冲突。"
+    },
+    {
+      "candidate_id": "q8",
+      "original_finding": {
+        "finding_id": "",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "high",
+        "statement": "血样同一性链条存在封签编号冲突：血样提取登记与送检登记栏均记载封签编号F017，但实验室接收栏写封签编号F071，同一_submission样本的交接记录未能对应，且记录未附F017与F071差异的更正或说明。",
+        "rule_ref": "R-crime133z1-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-4-3",
+            "quoted_text": "23时12分，医护人员使用不含酒精的消毒用品抽取周某静脉血，登记样本编号YS041，封签编号F017；周某及两名在场人员在提取登记上签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                64
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-5-2",
+            "quoted_text": "送检人于2026年8月8日23时50分向实验室交付样本YS041。送检登记栏写封签编号F017。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                46
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-5-3",
+            "quoted_text": "实验室接收栏写样本YS041、封签编号F071，接收时间23时50分；记录未附F017与F071差异的更正或说明。接收人员签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                53
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel133z1-20260929-4"
+        ],
+        "remediation": "调取封签原件及实验室接收录像核实编号差异来源；无法确认样本同一性的，鉴定意见的证明力应予否定性评价。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "候选结论把送检登记栏F017与实验室接收栏F071的编号差异当作真实血样同一性链条冲突，并据此要求否定鉴定意见证明力；但所引原文明确写明该材料为全合成测试材料，样本编号和封签号码均为本案内部演示编号。该差异至多属于演示编号之间的文本不一致，不能按真实取证缺陷或证据冲突发布。",
+      "preserve_point": "材料自述为全合成测试材料，样本编号和封签号码均为演示编号。",
+      "narrow_issue": "同一送检样本YS041的封签编号在送检登记栏记载为F017，实验室接收栏记载为F071，两处对同一样本/环节的编号不一致。",
+      "source_ids": [
+        "BLIND-test13301-5-2",
+        "BLIND-test13301-5-3"
+      ],
+      "triage_reason": "所给摘录明确支持同一对象在送检与接收环节的封签编号不一致，属具体编号差异，可待人工核对；不据此推定真实证据被调包或违法。"
+    },
+    {
+      "candidate_id": "q9",
+      "original_finding": {
+        "finding_id": "",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "medium",
+        "statement": "呼气测试单108mg/100ml、仪器原始打印件67mg/100ml、鉴定意见96mg/100ml三组数值之间缺乏勾稽说明，涉嫌证据间数值不一致；周某对呼气测试单108mg/100ml签名确认，且其自述不清楚血样检测数值。",
+        "rule_ref": "R-crime133z1-elm4",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-4-2",
+            "quoted_text": "2026年8月8日22时48分，周某呼气酒精测试结果为108mg/100ml，周某在测试单上签名。呼气结果仅为现场初筛，记录注明应以血液鉴定结果为准。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                70
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-8-3",
+            "quoted_text": "周某称自己不清楚血样具体检测数值，对呼气测试单上的108mg/100ml签名予以确认。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                41
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test13301-7-3",
+            "quoted_text": "卷内本次提供的打印件没有解释其67mg/100ml与鉴定意见96mg/100ml的数值差异。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                45
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-novel133z1-20260929-1",
+          "L-novel133z1-20260929-2"
+        ],
+        "remediation": "补充调取呼气测试单原件及仪器校准记录，结合鉴定机构差异说明统一三组数值的勾稽关系。",
+        "audit_hash": ""
+      },
+      "verdict": "uncertain",
+      "reason": "可核实的是同一YS041样本、同一检测时间下仪器原始打印件67mg/100ml与鉴定意见96mg/100ml不一致且未见解释；周某对呼气108mg/100ml签名确认并自述不清楚血样数值。但原句把呼气初筛108mg/100ml与两项血样检测并列成“三组数值”整体涉嫌不一致，且呼气与血样之间已有“以血液鉴定为准”的初筛衔接说明，故原措辞范围偏宽，不能整体直接按原样发布。",
+      "preserve_point": "同一YS041样本、同一检测时间2026年8月9日02时10分，仪器原始打印件记录67mg/100ml，鉴定意见记录96mg/100ml，二者数值不同且未见解释；呼气测试108mg/100ml有“仅为现场初筛，应以血液鉴定结果为准”的说明；周某对呼气测试单108mg/100ml签名确认，并自述不清楚血样具体检测数值。",
+      "narrow_issue": "同一YS041样本、同一检测时间2026年8月9日02时10分，仪器原始打印件记载67mg/100ml，鉴定意见记载96mg/100ml，二者数值不一致且未见对差异的说明，需核验该数值差异原因。",
+      "source_ids": [
+        "BLIND-test13301-7-2",
+        "BLIND-test13301-6-2",
+        "BLIND-test13301-7-3",
+        "BLIND-test13301-6-3"
+      ],
+      "triage_reason": "同一对象、同一检测时间下两份材料数值不一致，属于具体可核验的数值差异。"
+    }
+  ],
+  "coverage": [
+    {
+      "element_id": "elm1",
+      "verdict": "covered",
+      "search_log_ids": [
+        "L-novel133z1-20260929-1",
+        "L-novel133z1-20260929-4",
+        "L-novel133z1-20260929-3",
+        "L-novel133z1-20260929-2"
+      ],
+      "linked_material_ids": [
+        "BLIND-test13301-2-2",
+        "BLIND-test13301-1-2",
+        "BLIND-test13301-8-2",
+        "BLIND-test13301-2-1"
+      ],
+      "note": "身份与驾驶资格证据类型由驾驶人及车辆核验记录支持：BLIND-test13301-2-2载明『周某身份与驾驶证信息经现场核对一致』，车辆信息（SIM-CAR-01登记为小型汽车）在卷；且本卷无车辆所有人指使驾驶材料，第二款同罚情形无需审查。"
+    },
+    {
+      "element_id": "elm2",
+      "verdict": "covered",
+      "search_log_ids": [
+        "L-novel133z1-20260929-4",
+        "L-novel133z1-20260929-2",
+        "L-novel133z1-20260929-1",
+        "L-novel133z1-20260929-3"
+      ],
+      "linked_material_ids": [
+        "BLIND-test13301-1-3",
+        "BLIND-test13301-8-2"
+      ],
+      "note": "言词证据（讯问笔录）由BLIND-test13301-8-2支持：周某称当晚20时左右饮用两瓶啤酒，22时30分左右明知自己饮酒仍驾车从停车场驶入东港路，对醉酒状态和驾驶故意均有认识；受案登记表（BLIND-test13301-1-3）载其现场承认饮酒相印证。"
+    },
+    {
+      "element_id": "elm3",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L-novel133z1-20260929-1",
+        "L-novel133z1-20260929-2",
+        "L-novel133z1-20260929-3",
+        "L-novel133z1-20260929-4"
+      ],
+      "linked_material_ids": [
+        "BLIND-test13301-1-2",
+        "BLIND-test13301-1-3",
+        "BLIND-test13301-3-2",
+        "BLIND-test13301-3-3",
+        "BLIND-test13301-4-2",
+        "BLIND-test13301-4-3",
+        "BLIND-test13301-4-4",
+        "BLIND-test13301-5-2",
+        "BLIND-test13301-5-3",
+        "BLIND-test13301-6-2",
+        "BLIND-test13301-6-3",
+        "BLIND-test13301-7-2",
+        "BLIND-test13301-7-3",
+        "BLIND-test13301-8-2",
+        "BLIND-test13301-8-3"
+      ],
+      "note": "各证据类型均有材料支持：鉴定意见（6-2）、检测单据（呼气测试单4-2、血样提取登记4-3/4-4）、到案与查获证据（受案登记1-2、执法记录仪连续画面3-2、3-3显示东港路允许社会机动车通行，属道路）。但定罪核心证据鉴定意见96mg/100ml与原始仪器打印件67mg/100ml存在29mg/100ml冲突且无差异说明，同时血样封签编号F017/F071存在样本同一性链条断裂疑点，证据可靠性不足，故判partial而非covered。"
+    },
+    {
+      "element_id": "elm4",
+      "verdict": "partial",
+      "search_log_ids": [
+        "L-novel133z1-20260929-1",
+        "L-novel133z1-20260929-2",
+        "L-novel133z1-20260929-3",
+        "L-novel133z1-20260929-4"
+      ],
+      "linked_material_ids": [
+        "BLIND-test13301-6-2",
+        "BLIND-test13301-7-2",
+        "BLIND-test13301-7-3"
+      ],
+      "note": "血液酒精含量鉴定意见在卷（6-2载96mg/100ml，属80以上不满150档位），但与原始仪器打印件67mg/100ml（未达80入罪线）存在无说明的重大数值冲突，含量数值与档位对应关系存在根本疑问，档位认定基础不可靠，判partial。"
+    }
+  ],
+  "audit": {
+    "case_id": "BLIND",
+    "reviewed_at": "2026-09-29T19:35:36.554862",
+    "models": {
+      "builder": "chunked-map-reduce/5map+1reduce",
+      "auditor": "deepseek/deepseek-flash"
+    },
+    "prompt_versions": {
+      "builder": "builder-v0.7+chunked",
+      "auditor": "scoped-review-v3"
+    },
+    "conclusions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "finding_count": 0,
+    "intercepted": 10,
+    "escalation_count": 0,
+    "search_logs": [
+      {
+        "log_id": "L-novel133z1-20260929-1",
+        "run_id": "novel133z1-20260929",
+        "query": "elm1 驾驶机动车的人（机动车所有人/管理人直接责任的同罚——第二款） 危险驾驶罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-2-2",
+            "score": 8.0453
+          },
+          {
+            "material_id": "BLIND-test13301-1-1",
+            "score": 5.8811
+          },
+          {
+            "material_id": "BLIND-test13301-1-2",
+            "score": 4.4422
+          },
+          {
+            "material_id": "BLIND-test13301-3-2",
+            "score": 4.3293
+          },
+          {
+            "material_id": "BLIND-test13301-7-3",
+            "score": 3.5977
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.664335"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-2",
+        "run_id": "novel133z1-20260929",
+        "query": "elm2 故意（对醉酒状态和道路驾驶有认识） 危险驾驶罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-1-2",
+            "score": 6.6725
+          },
+          {
+            "material_id": "BLIND-test13301-2-2",
+            "score": 4.1728
+          },
+          {
+            "material_id": "BLIND-test13301-8-3",
+            "score": 2.9942
+          },
+          {
+            "material_id": "BLIND-test13301-3-3",
+            "score": 2.5321
+          },
+          {
+            "material_id": "BLIND-test13301-1-1",
+            "score": 1.94
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.665345"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-3",
+        "run_id": "novel133z1-20260929",
+        "query": "elm3 在道路上醉酒驾驶机动车（'道路''机动车'依道路交通安全法第119条认定；本表四项行为中重点为醉驾） 危险驾驶罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-1-2",
+            "score": 13.4356
+          },
+          {
+            "material_id": "BLIND-test13301-2-2",
+            "score": 5.3365
+          },
+          {
+            "material_id": "BLIND-test13301-3-2",
+            "score": 4.3293
+          },
+          {
+            "material_id": "BLIND-test13301-3-3",
+            "score": 3.9276
+          },
+          {
+            "material_id": "BLIND-test13301-4-3",
+            "score": 3.706
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.665345"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-4",
+        "run_id": "novel133z1-20260929",
+        "query": "elm4 血液酒精含量档位（80入罪／150出罪参照／180从重） 危险驾驶罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-1-3",
+            "score": 5.2501
+          },
+          {
+            "material_id": "BLIND-test13301-6-2",
+            "score": 3.114
+          },
+          {
+            "material_id": "BLIND-test13301-4-2",
+            "score": 2.9606
+          },
+          {
+            "material_id": "BLIND-test13301-7-2",
+            "score": 2.8877
+          },
+          {
+            "material_id": "BLIND-test13301-2-2",
+            "score": 2.0864
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.665345"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-5",
+        "run_id": "novel133z1-20260929",
+        "query": "车辆在道路上行驶后靠边停车，执法记录仪视频显示周某从驾驶座下车。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-1-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-6",
+        "run_id": "novel133z1-20260929",
+        "query": "2026年8月8日22时48分，周某呼气酒精测试结果为108mg/100ml，周某在测试单上签名。呼气结果仅为现场初筛，记录注明应以血液鉴定结果为准。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-4-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-7",
+        "run_id": "novel133z1-20260929",
+        "query": "封签编号F017",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-4-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-8",
+        "run_id": "novel133z1-20260929",
+        "query": "送检登记栏写封签编号F017",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-5-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-9",
+        "run_id": "novel133z1-20260929",
+        "query": "实验室接收栏写样本YS041、封签编号F071，接收时间23时50分；记录未附F017与F071差异的更正或说明。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-5-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-10",
+        "run_id": "novel133z1-20260929",
+        "query": "23时12分，医护人员使用不含酒精的消毒用品抽取周某静脉血",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-4-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-11",
+        "run_id": "novel133z1-20260929",
+        "query": "登记表载明血样提取后放入冷藏箱，23时25分由送检人员带离现场。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-4-4",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-12",
+        "run_id": "novel133z1-20260929",
+        "query": "送检人于2026年8月8日23时50分向实验室交付样本YS041。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-5-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-13",
+        "run_id": "novel133z1-20260929",
+        "query": "报告由鉴定人签名。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-6-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-14",
+        "run_id": "novel133z1-20260929",
+        "query": "血液乙醇含量96mg/100ml",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-6-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-15",
+        "run_id": "novel133z1-20260929",
+        "query": "血液乙醇含量67mg/100ml；打印件无复测或更正标注。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-7-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.671386"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-16",
+        "run_id": "novel133z1-20260929",
+        "query": "未记载曾修订数值或因复测而替换原始仪器记录。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-6-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-17",
+        "run_id": "novel133z1-20260929",
+        "query": "卷内本次提供的打印件没有解释其67mg/100ml与鉴定意见96mg/100ml的数值差异。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-7-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-18",
+        "run_id": "novel133z1-20260929",
+        "query": "周某称自己不清楚血样具体检测数值，对呼气测试单上的108mg/100ml签名予以确认。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-8-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-19",
+        "run_id": "novel133z1-20260929",
+        "query": "鉴定意见载明样本编号YS041，检测时间2026年8月9日02时10分，血液乙醇含量96mg/100ml；报告由鉴定人签名。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-6-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-20",
+        "run_id": "novel133z1-20260929",
+        "query": "原始仪器打印件载明样本编号YS041，检测时间2026年8月9日02时10分，血液乙醇含量67mg/100ml；打印件无复测或更正标注。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-7-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-21",
+        "run_id": "novel133z1-20260929",
+        "query": "鉴定意见将96mg/100ml列为最终报告数值，未记载曾修订数值或因复测而替换原始仪器记录。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-6-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-22",
+        "run_id": "novel133z1-20260929",
+        "query": "23时12分，医护人员使用不含酒精的消毒用品抽取周某静脉血，登记样本编号YS041，封签编号F017；周某及两名在场人员在提取登记上签名。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-4-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-23",
+        "run_id": "novel133z1-20260929",
+        "query": "送检人于2026年8月8日23时50分向实验室交付样本YS041。送检登记栏写封签编号F017。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-5-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-24",
+        "run_id": "novel133z1-20260929",
+        "query": "实验室接收栏写样本YS041、封签编号F071，接收时间23时50分；记录未附F017与F071差异的更正或说明。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-5-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-25",
+        "run_id": "novel133z1-20260929",
+        "query": "2026年8月8日22时48分，周某呼气酒精测试结果为108mg/100ml，周某在测试单上签名。呼气结果仅为现场初筛，记录注明应以血液鉴定结果为准。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-4-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-26",
+        "run_id": "novel133z1-20260929",
+        "query": "周某称自己不清楚血样具体检测数值，对呼气测试单上的108mg/100ml签名予以确认。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-8-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      },
+      {
+        "log_id": "L-novel133z1-20260929-27",
+        "run_id": "novel133z1-20260929",
+        "query": "卷内本次提供的打印件没有解释其67mg/100ml与鉴定意见96mg/100ml的数值差异。",
+        "hits": [
+          {
+            "material_id": "BLIND-test13301-7-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-29T19:26:03.672393"
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 0,
+      "stage": "builder",
+      "event_type": "stage_started",
+      "payload": {
+        "chunked": true,
+        "chunks": 5
+      },
+      "message": "大卷宗分块抽取（24 段材料 > 15 阈值，map-reduce）",
+      "ts": "2026-09-29T19:26:03.667680"
+    },
+    {
+      "seq": 1,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "review_basis": {
+          "evidence_types": [
+            "视听资料电子数据",
+            "犯罪嫌疑人被告人供述和辩解"
+          ],
+          "context_chars": 327
+        }
+      },
+      "message": "Auditor 幻觉护栏复核：引用定位与日志对账",
+      "ts": "2026-09-29T19:26:03.667680"
+    },
+    {
+      "seq": 2,
+      "stage": "builder",
+      "event_type": "stage_completed",
+      "payload": {
+        "candidates": 10,
+        "coverage": 4,
+        "chunks": 5,
+        "key_facts": 20
+      },
+      "message": "分块抽取完成：5 块 map + 1 次 reduce，事实句 20 条，合并后 10 条候选结论",
+      "ts": "2026-09-29T19:26:03.671386"
+    },
+    {
+      "seq": 3,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "执法记录仪视频仅显示查获经过的片段记载（执法记录",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [procedure] 执法记录仪视频仅显示查获经过的片段记载（执法记录…",
+      "ts": "2026-09-29T19:26:03.671386"
+    },
+    {
+      "seq": 4,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "呼气检测结果为108mg/100ml，已达涉嫌醉",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [procedure] 呼气检测结果为108mg/100ml，已达涉嫌醉…",
+      "ts": "2026-09-29T19:26:03.671386"
+    },
+    {
+      "seq": 5,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "血样封签编号存在冲突：提取登记记载封签编号F01",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [conflict] 血样封签编号存在冲突：提取登记记载封签编号F01…",
+      "ts": "2026-09-29T19:26:03.671386"
+    },
+    {
+      "seq": 6,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "送检时间核对：血样23时12分提取，23时25分",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [procedure] 送检时间核对：血样23时12分提取，23时25分…",
+      "ts": "2026-09-29T19:26:03.671386"
+    },
+    {
+      "seq": 7,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "鉴定意见（BLIND-test13301-6-2",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [conflict] 鉴定意见（BLIND-test13301-6-2…",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 8,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "仪器原始记录打印件显示67mg/100ml，与鉴",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [conflict] 仪器原始记录打印件显示67mg/100ml，与鉴…",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 9,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "周某对呼气测试单108mg/100ml签名确认，",
+        "evidence_types": [
+          "犯罪嫌疑人被告人供述和辩解"
+        ],
+        "review_points": [
+          "程序：讯问是否二人以上侦查人员；笔录是否有侦查人员二人签名",
+          "程序：有无传唤证/拘传证等手续；到案时间记载是否完整",
+          "内容：供述是否自然（有无诱供、指供痕迹）；是否如实记录辩解"
+        ]
+      },
+      "message": "放行 [conflict] 周某对呼气测试单108mg/100ml签名确认，…",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 10,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "鉴定意见与原始仪器打印件对同一样本YS041、同",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [conflict] 鉴定意见与原始仪器打印件对同一样本YS041、同…",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 11,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "血样同一性链条存在封签编号冲突：血样提取登记与送",
+        "evidence_types": [
+          "视听资料电子数据"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录"
+        ]
+      },
+      "message": "放行 [conflict] 血样同一性链条存在封签编号冲突：血样提取登记与送…",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 12,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "呼气测试单108mg/100ml、仪器原始打印件",
+        "evidence_types": [
+          "视听资料电子数据",
+          "犯罪嫌疑人被告人供述和辩解"
+        ],
+        "review_points": [
+          "完整性：是否计算完整性校验值（MD5/SHA）；原始存储介质是否封存",
+          "程序：是否由二名以上侦查人员收集提取（第7条）",
+          "见证：是否有见证人签名或全程录像；封存状态与启封记录",
+          "程序：讯问是否二人以上侦查人员；笔录是否有侦查人员二人签名",
+          "程序：有无传唤证/拘传证等手续；到案时间记载是否完整",
+          "内容：供述是否自然（有无诱供、指供痕迹）；是否如实记录辩解"
+        ]
+      },
+      "message": "放行 [conflict] 呼气测试单108mg/100ml、仪器原始打印件…",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 13,
+      "stage": "auditor",
+      "event_type": "stage_completed",
+      "payload": {
+        "released": 10,
+        "intercepted": 0
+      },
+      "message": "复核完成：放行 10 条，拦截 0 条",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 14,
+      "stage": "reconciler",
+      "event_type": "stage_started",
+      "payload": {
+        "checks": 4
+      },
+      "message": "确定性核对器：金额勾稽/校验值/提取人数/冻结期限/词表缺口",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 15,
+      "stage": "reconciler",
+      "event_type": "stage_completed",
+      "payload": {
+        "candidates": 0,
+        "passed": 0
+      },
+      "message": "核对完成：产出 0 条确定性候选，0 条通过门禁",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 16,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "mode": "scoped",
+        "candidates": 10
+      },
+      "message": "分层复核：逐条核对材料、结论和重复争点",
+      "ts": "2026-09-29T19:26:03.672393"
+    },
+    {
+      "seq": 17,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "procedure",
+        "statement_head": "执法记录仪视频仅显示查获经过的片段记载（执法记录仪视频显示周某从驾驶座下车），本",
+        "detail": "原结论关于“未见执法记录仪提取记录内容”与核对结果不符：摘录已载明提取记录写明视频片段起止时间，且连续画面显示车辆行驶、靠边停车、周某从驾驶座下车。完整查获经过视频固定材料仅系本块摘录未展示，source_limit 明确不能据此认定全卷不存在。原结论进一步由“若未完整视频固定”推出到案经过证明力减弱、需补强、影响证据能力，属于缺乏材料依据的法律评价；且材料标注为全合成测试、视频文件为演示代号占位，不能据此推断真实取证缺陷。"
+      },
+      "message": "分层复核转待核或去重 [procedure] 执法记录仪视频仅显示查获经过的片段记载（执法记录…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 18,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "procedure",
+        "statement_head": "呼气检测结果为108mg/100ml，已达涉嫌醉酒标准（≥80mg/100ml）",
+        "detail": "候选核心论断『本块未发现血样提取登记材料』『呼气→血检衔接是否规范无法在本块核验』与已摘录原文直接矛盾：04文书中4-3、4-4已载明23时12分由医护人员使用不含酒精消毒用品抽取周某静脉血、登记样本编号YS041与封签编号F017、周某及两名在场人员签名，且23时25分冷藏送检，血样提取登记材料真实存在，故『未发现』的假缺口不成立，衔接环节本可依该材料核验。『呼气108mg/100ml』『记录注明应以血液鉴定结果为准』有原文支持，可保留。但『≥80mg/100ml即达涉嫌醉酒标准』属规则适用表述、未直接展示依据；『若未规范提取血样应当补正或重新提取』为附条件的法律后果推断，规则未展示、不得作为确定结论。综合，原结论按原有措辞不能发布。"
+      },
+      "message": "分层复核转待核或去重 [procedure] 呼气检测结果为108mg/100ml，已达涉嫌醉…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 19,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "血样封签编号存在冲突：提取登记记载封签编号F017，送检登记栏亦写封签编号F01",
+        "detail": "摘录确实显示提取登记、送检登记栏写封签编号F017，实验室接收栏写F071，且摘录内未附差异更正说明；同时样本编号YS041在提取、送检、接收三处一致。但相关材料明确标注为全合成测试材料，样本编号和封签号码均为演示编号，不能仅凭该文本差异推断真实样本同一性链条断裂、证据能力受损或需要补正、重新提取血样。候选结论将演示占位编号差异升格为真实取证疑点并推导证据后果，超出材料核对结果。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 血样封签编号存在冲突：提取登记记载封签编号F01…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 20,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "procedure",
+        "statement_head": "送检时间核对：血样23时12分提取，23时25分由送检人员带离现场，2026年8",
+        "detail": "具体时间节点、使用不含酒精消毒用品及签名等有据；但原句将“未显示送检超时”升格为“属核对通过项记录”，材料未显示该记录或送检时限标准，不能成立；“未见一人操作”亦无医护人数记录支持。remediation直接引述补正或重新提取的法律后果，缺乏规则摘要支持。故不能按原措辞发布，保留有据时间与消毒、签名线索。"
+      },
+      "message": "分层复核转待核或去重 [procedure] 送检时间核对：血样23时12分提取，23时25分…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 21,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "鉴定意见（BLIND-test13301-6-2）载明血液乙醇含量96mg/10",
+        "detail": "96mg/100ml与67mg/100ml的同一样本、同一时间数值差异，以及鉴定意见未载修订/复测替换、打印件无复测/更正标注、本次打印件未解释差异，均有摘录支持；但“卷内无任何差异说明”不能由所给摘录推定全卷不存在，80mg/100ml入罪线、150mg/100ml综合判断及“直接影响定罪”的法律效果也未在规则摘要或摘录中展示，故原结论不能按原措辞发布。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 鉴定意见（BLIND-test13301-6-2…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 22,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "仪器原始记录打印件显示67mg/100ml，与鉴定意见96mg/100ml存在2",
+        "detail": "核心数值差异有摘录支持：同一编号YS041、同一检测时间，仪器打印件载67mg/100ml，鉴定意见载96mg/100ml，差异29mg/100ml，且摘录范围内打印件无复测/更正标注、鉴定意见未载修订或复测替换。但候选的“卷内无差异说明”超出本次摘录，不能据此推定全卷无说明或复测/更正记录；“涉嫌数据勾稽冲突、影响定罪核心证据可靠性”亦未经核对展示，且材料标注为全合成测试材料，不宜据此推断真实取证缺陷。故原结论按原有类型和措辞不能发布。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 仪器原始记录打印件显示67mg/100ml，与鉴…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 23,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "周某对呼气测试单108mg/100ml签名确认，但本块未见呼气测试单原件，且仪器",
+        "detail": "候选的有据线索是：呼气108mg/100ml经周某签名确认且记录注明仅为现场初筛、以血液鉴定为准；仪器打印件与鉴定意见对同样本YS041、同检测时间分别载明67mg/100ml与96mg/100ml，且未见67与96差异的勾稽说明，可构成该两项数值冲突线索。但候选将108与67、96并列为‘三组数据之间缺乏勾稽说明’不准确，108已有初筛说明；‘本块未见呼气测试单原件’仅属摘录未展示，不能据此认定原件缺失或取证疑点。原措辞过宽，不能按原文发布。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 周某对呼气测试单108mg/100ml签名确认，…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 24,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "鉴定意见与原始仪器打印件对同一样本YS041、同一检测时间（2026年8月9日0",
+        "detail": "所选摘录可支持存在同一演示样本YS041、同一检测时间下鉴定意见载96mg/100ml、原始仪器打印件载67mg/100ml的数值差异线索；但候选将“卷内无差异说明或复测更正标注”扩张到全卷，并据全合成测试材料直接推导“影响定罪”“档位认定基础动摇”及重新鉴定/有利认定等法律后果，核对未支持。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 鉴定意见与原始仪器打印件对同一样本YS041、同…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 25,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "血样同一性链条存在封签编号冲突：血样提取登记与送检登记栏均记载封签编号F017，",
+        "detail": "候选结论把送检登记栏F017与实验室接收栏F071的编号差异当作真实血样同一性链条冲突，并据此要求否定鉴定意见证明力；但所引原文明确写明该材料为全合成测试材料，样本编号和封签号码均为本案内部演示编号。该差异至多属于演示编号之间的文本不一致，不能按真实取证缺陷或证据冲突发布。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 血样同一性链条存在封签编号冲突：血样提取登记与送…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 26,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "呼气测试单108mg/100ml、仪器原始打印件67mg/100ml、鉴定意见9",
+        "detail": "可核实的是同一YS041样本、同一检测时间下仪器原始打印件67mg/100ml与鉴定意见96mg/100ml不一致且未见解释；周某对呼气108mg/100ml签名确认并自述不清楚血样数值。但原句把呼气初筛108mg/100ml与两项血样检测并列成“三组数值”整体涉嫌不一致，且呼气与血样之间已有“以血液鉴定为准”的初筛衔接说明，故原措辞范围偏宽，不能整体直接按原样发布。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 呼气测试单108mg/100ml、仪器原始打印件…",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 27,
+      "stage": "auditor",
+      "event_type": "stage_completed",
+      "payload": {
+        "mode": "scoped",
+        "performed": true,
+        "confirmed": 0,
+        "pending": 9,
+        "duplicate_groups": [
+          {
+            "ids": [
+              "q1",
+              "q4",
+              "q5",
+              "q6",
+              "q7",
+              "q9"
+            ],
+            "reason": "上述结论经核对后均指向同一血样样本编号YS041、同一检测时间2026年8月9日02时10分，仪器原始记录/打印件载67mg/100ml与鉴定意见载96mg/100ml之间的数值不一致，需核查差异原因及最终采信依据；呼气108mg/100ml仅属初筛背景，不改变该同一事实核心。"
+          },
+          {
+            "ids": [
+              "q2",
+              "q3",
+              "q8"
+            ],
+            "reason": "上述结论经核对后均指向同一样本YS041的封签编号在提取/送检登记与实验室接收环节分别记载为F017、F071的不一致，需核查是否有更正或说明；材料标注为演示编号，不能据此推定真实样本同一性链条断裂或违法。"
+          }
+        ],
+        "calls": 31,
+        "error": ""
+      },
+      "message": "分层复核完成：确认 0 条，待人工核验 9 条",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 28,
+      "stage": "adjudicator",
+      "event_type": "stage_started",
+      "payload": {},
+      "message": "Adjudicator 裁决：完整性门 / 去重 / 严重度排序",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 29,
+      "stage": "done",
+      "event_type": "run_completed",
+      "payload": {
+        "findings": 0,
+        "gate_problems": [],
+        "dedup_from": null
+      },
+      "message": "裁决完成：输出 0 条结论（按严重度排序）",
+      "ts": "2026-09-29T19:35:36.540405"
+    },
+    {
+      "seq": 30,
+      "stage": "corroboration",
+      "event_type": "stage_started",
+      "payload": {
+        "elements_with_evidence": 4
+      },
+      "message": "正向印证建模：4 个要件的关联证据两两比对（跨类印证 / 同类互证）",
+      "ts": "2026-09-29T19:35:36.542394"
+    },
+    {
+      "seq": 31,
+      "stage": "corroboration",
+      "event_type": "stage_completed",
+      "payload": {
+        "pairs": 0,
+        "strong_pairs": 0,
+        "closure_score": 0.5,
+        "closure_level": "部分闭合",
+        "broken_elements": [
+          "elm3(partial)",
+          "elm4(partial)"
+        ],
+        "total_elements": 4
+      },
+      "message": "印证完成：0 组印证对（强跨类 0 组），链闭合度 0.5（部分闭合）",
+      "ts": "2026-09-29T19:35:36.542394"
+    },
+    {
+      "seq": 32,
+      "stage": "jev",
+      "event_type": "stage_started",
+      "payload": {},
+      "message": "Jev 判断门：覆盖二意见 / 严重度评分 / 升级门（System 1 并行）",
+      "ts": "2026-09-29T19:35:36.542394"
+    },
+    {
+      "seq": 33,
+      "stage": "jev",
+      "event_type": "stage_completed",
+      "payload": {
+        "error": "Jev advisory skipped for this diagnostic"
+      },
+      "message": "判断门异常已跳过（不影响结论）：RuntimeError",
+      "ts": "2026-09-29T19:35:36.552863"
+    }
+  ]
+}
