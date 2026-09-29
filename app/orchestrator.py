@@ -488,6 +488,9 @@ def review_iter(
 
             escalations: list[tuple[str, str]] = []
             esc_count = 0
+            # Jev 是不改写结论的二意见。大卷宗候选异常增多时限制
+            # 每轮判断调用，优先复核有引文的矛盾/程序问题。
+            severity_targets = sorted(final, key=lambda f: f.type == "gap")[:12]
             with ThreadPoolExecutor(max_workers=6) as pool:
                 cov_jobs = {
                     cv["element_id"]: pool.submit(
@@ -499,7 +502,7 @@ def review_iter(
                 }
                 sev_jobs = {
                     f.finding_id: pool.submit(gates.severity_score, f.statement, crime_ctx)
-                    for f in final
+                    for f in severity_targets
                 }
                 for cv in coverage:
                     gr = cov_jobs[cv["element_id"]].result()
@@ -531,7 +534,7 @@ def review_iter(
                                 f"coverage:{cv['element_id']}",
                             )
                         )
-                for f in final:
+                for f in severity_targets:
                     gr = sev_jobs[f.finding_id].result()
                     if gr.degraded:
                         yield PipelineEvent(
@@ -588,11 +591,13 @@ def review_iter(
                 event_type="stage_completed",
                 payload={
                     "coverage_slots": len(coverage),
-                    "severity_slots": len(final),
+                    "severity_slots": len(severity_targets),
+                    "severity_total": len(final),
                     "escalations": esc_count,
                 },
                 message=(
-                    f"判断门完成：覆盖 {len(coverage)} 项 / 严重度 {len(final)} 条复核，"
+                    f"判断门完成：覆盖 {len(coverage)} 项 / 严重度 "
+                    f"{len(severity_targets)}/{len(final)} 条复核，"
                     f"升级建议 {esc_count} 条"
                 ),
             )

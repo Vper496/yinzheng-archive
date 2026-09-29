@@ -152,7 +152,7 @@ def test_chunked_merge_and_reduce():
 @pytest.mark.parametrize(
     ("other_verdict", "reduce_verdict", "expected"),
     [
-        ("partial", "missing", "partial"),
+        ("partial", "missing", "missing"),
         ("covered", "covered", "covered"),
     ],
 )
@@ -289,6 +289,103 @@ def test_large_dossier_keeps_fourteen_maps_and_one_reduce(monkeypatch):
 
     assert len(calls) == 15
     assert meta["model"] == "14map+1reduce"
+
+
+def test_chunked_gap_is_decided_once_at_full_volume():
+    mats = [_mat(f"G-0{i}-001", f"第{i}份原文。") for i in range(1, 7)]
+    rules = {
+        "crime264": {
+            "elements": [
+                {
+                    "element_id": "elm1",
+                    "desc": "主体",
+                    "required_evidence": [
+                        {"type": "身份材料", "desc": "户籍"},
+                        {"type": "责任能力材料", "desc": "认定"},
+                    ],
+                }
+            ]
+        }
+    }
+    local_gap = {
+        "type": "gap",
+        "statement": "在已检索范围内未发现身份材料",
+        "rule_ref": "R-crime264-elm1",
+        "search_log_ids": [],
+    }
+    partial = {
+        "element_id": "elm1",
+        "verdict": "partial",
+        "search_log_ids": ["L-1"],
+        "linked_material_ids": ["G-01-001"],
+        "note": "有部分材料",
+    }
+    fixture = {
+        "chunks": [
+            {
+                "findings": [local_gap],
+                "key_facts": [{"material_id": "G-01-001", "quoted_text": "第1份原文。"}],
+                "coverage": [partial],
+            },
+            {"findings": [local_gap], "key_facts": [], "coverage": [partial]},
+        ],
+        "reduce": {"findings": [local_gap], "coverage": [partial]},
+    }
+
+    findings, coverage, _, _ = build_chunked(
+        mats, rules, "crime264", "G", ["L-1"], chunk_size=3, fixture=fixture
+    )
+
+    assert len([finding for finding in findings if finding.type == "gap"]) == 1
+    assert findings[0].search_log_ids == ["L:elm1"]
+    assert coverage[0]["verdict"] == "partial"
+
+
+def test_chunked_map_gap_fallback_is_bounded_by_required_types():
+    mats = [_mat(f"G-0{i}-001", f"第{i}份原文。") for i in range(1, 7)]
+    rules = {
+        "crime264": {
+            "elements": [
+                {
+                    "element_id": "elm1",
+                    "required_evidence": [{"type": "A"}, {"type": "B"}],
+                }
+            ]
+        }
+    }
+    gaps = [
+        {
+            "type": "gap",
+            "statement": f"在已检索范围内未发现第{index}类材料",
+            "rule_ref": "R-crime264-elm1",
+        }
+        for index in range(1, 4)
+    ]
+    coverage = [
+        {
+            "element_id": "elm1",
+            "verdict": "missing",
+            "search_log_ids": [],
+            "linked_material_ids": [],
+        }
+    ]
+    fixture = {
+        "chunks": [
+            {
+                "findings": gaps,
+                "key_facts": [{"material_id": "G-01-001", "quoted_text": "第1份原文。"}],
+                "coverage": coverage,
+            },
+            {"findings": gaps, "key_facts": [], "coverage": coverage},
+        ],
+        "reduce": {"findings": [], "coverage": coverage},
+    }
+
+    findings, _, _, _ = build_chunked(
+        mats, rules, "crime264", "G", ["L-1"], chunk_size=3, fixture=fixture
+    )
+
+    assert len([finding for finding in findings if finding.type == "gap"]) == 2
 
 
 def test_merge_findings_no_overlap_keeps_both():

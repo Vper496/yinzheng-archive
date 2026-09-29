@@ -392,6 +392,8 @@ AUTO_CHUNK_THRESHOLD = 15  # >15 材料走分块（14 材料属分块下界有�
 CHUNK_SYSTEM_EXTRA = (
     "本块仅提供部分卷宗材料的全文——只允许引用【本块材料全文】中出现的原文；"
     "材料清单仅供了解全卷结构，不得引用其中未给出全文的材料。"
+    "本块看不到全卷，gap 只能作为本块未见的局部候选，不能断言全卷缺失；"
+    "系统不会直接放行局部 gap，全卷缺口由 reduce 阶段统一逐证据类型判断。"
     "另外逐块采集关键事实句：把含日期、金额、姓名、账号、时间节点的原文句子"
     "（无论与结论是否相关都要采）放入输出 JSON 的 key_facts 数组，格式："
     '[{"material_id":"…","quoted_text":"原句"}]。'
@@ -405,14 +407,18 @@ REDUCE_SYSTEM = (
     "你是刑事案审辅助系统的跨块核对员。下面是全卷各块已采集的关键事实句"
     "（均为卷宗原文）、各块覆盖观察与各块已产出的结论清单。你的任务："
     "一、找出跨材料矛盾——陈述与流水的时间/金额不一致、供述与审计覆盖不一致、"
-    "文书之间的口径冲突；二、综合所有块的覆盖观察，给出全卷覆盖判定。"
+    "文书之间的口径冲突；二、综合所有块的覆盖观察，给出全卷覆盖判定；"
+    "三、只根据全卷清单和观察，对确实缺失的 required_evidence 类型逐类输出 gap。"
+    "每个要件的每个缺失证据类型最多一条 gap，不能把不同块的局部未见重复报成全卷缺失。"
     "覆盖判定要求：局部 missing 只表示本块未见，不能覆盖其他块的 linked_material_ids、"
     "partial/covered 观察或事实句；missing 仅在全卷均无支持材料时使用。只有规则要求的"
     "证据类型均有材料支持时才判 covered，且 note 必须说明证据类型及支持材料；"
     "证据不足但有支持材料时判 partial。"
     "硬性要求：1) 只允许引用 key_facts 中给出的原句（quoted_text 逐字）；"
     "2) 单材料内部的程序瑕疵不要重复产出（各块已查过）；"
-    "3) 覆盖数组需按当前罪名规则表逐要件输出；4) 只输出 JSON。"
+    "3) 覆盖数组需按当前罪名规则表逐要件输出；"
+    "4) gap 的 statement 必须以「在已检索范围内未发现」开头并指向本罪名要件；"
+    "5) 只输出 JSON。"
 )
 
 
@@ -493,10 +499,9 @@ def _merge_coverage(
                 verdict = "missing"
 
         local_positive = any(cv.get("verdict") in {"covered", "partial"} for cv in seen)
-        # A reducer may still echo a local missing verdict. Retain the evidence
-        # signal from every block instead of letting that one observation win.
-        if verdict == "missing" and (linked or local_positive):
-            verdict = "partial"
+        # A valid reduce verdict represents the whole dossier. Local links can be
+        # irrelevant to this element, so they must not override an explicit
+        # whole-volume missing verdict.
         # A covered verdict needs at least one concrete link into this volume.
         if verdict == "covered" and (not linked or not str(aggregate.get("note", "")).strip()):
             verdict = "partial" if local_positive else "missing"
@@ -509,6 +514,15 @@ def _merge_coverage(
         )
         merged.append(aggregate)
     return merged
+
+
+def _gap_group_key(finding: Finding, element: dict) -> str:
+    """按规则证据类型归并局部缺口；未知类型只合并完全同文案。"""
+    for index, spec in enumerate(element.get("required_evidence", [])):
+        for term in (spec.get("type", ""), spec.get("desc", "")):
+            if isinstance(term, str) and len(term) >= 2 and term in finding.statement:
+                return f"type:{index}"
+    return "text:" + re.sub(r"[\W_]+", "", finding.statement.casefold())
 
 
 def build_chunked(
@@ -531,6 +545,7 @@ def build_chunked(
     rule_brief = json.dumps(crime_rules, ensure_ascii=False)
     logs_brief = "本次运行可引用的检索日志 id：" + "、".join(search_log_ids)
     all_findings: list[Finding] = []
+    map_gaps: list[Finding] = []
     coverage_observations: dict[str, list[dict]] = {}
     key_facts: list[dict] = []
     material_ids = {m.get("material_id") for m in materials if m.get("material_id")}
@@ -563,7 +578,11 @@ def build_chunked(
             if kf.get("material_id") and kf.get("quoted_text"):
                 key_facts.append(kf)
         for c in data.get("findings", []):
-            all_findings.append(to_finding(c))
+            finding = to_finding(c)
+            if finding.type == "gap":
+                map_gaps.append(finding)  # 局部报缺仅作 reduce 参考，不直接进入全卷结论。
+            else:
+                all_findings.append(finding)
         for cv in data.get("coverage", []):
             eid = cv.get("element_id")
             if not eid:
@@ -584,6 +603,7 @@ def build_chunked(
     if key_facts:
         facts_brief = "\n".join(f"[{k['material_id']}] {k['quoted_text']}" for k in key_facts)
         findings_brief = "\n".join(f"- [{f.type}] {f.statement}" for f in all_findings) or "（无）"
+        gap_brief = "\n".join(f"- {f.rule_ref}: {f.statement}" for f in map_gaps[:60]) or "（无）"
         coverage_lines = []
         for eid, observations in coverage_observations.items():
             for cv in observations:
@@ -601,8 +621,10 @@ def build_chunked(
             f"== 当前适用罪名 ==\n{_crime_scope(crime_id)}\n"
             f"全卷覆盖标准：{_coverage_rules_brief(crime_rules)}\n\n"
             f"== 各块结论清单 ==\n{findings_brief}\n\n"
+            f"== 局部缺口候选（只供全卷核对，不能直接输出）==\n{gap_brief}\n\n"
+            f"== 全卷材料类型与标题 ==\n{inventory}\n\n"
             f"== 各块覆盖观察（局部 missing 仅表示本块未见）==\n{coverage_brief}\n\n"
-            f"== 全卷关键事实句 ==\n{facts_brief}\n\n{_JSON_INSTR}"
+            f"== 全卷关键事实句 ==\n{facts_brief}\n\n{logs_brief}\n\n{_JSON_INSTR}"
         )
         r_fx = {"builder": fixture["reduce"]} if fixture and "reduce" in fixture else None
         r_reply = llm.chat("builder", REDUCE_SYSTEM, reduce_user, fixture=r_fx, force_mock=mock)
@@ -615,10 +637,63 @@ def build_chunked(
             reduce_findings.append(to_finding(c))
         reduce_coverage = r_data.get("coverage", [])
 
-    merged = _merge_findings(all_findings + reduce_findings)
     coverage = _merge_coverage(
         crime_rules, coverage_observations, reduce_coverage, material_ids, search_log_ids
     )
+    gap_eligible_elms = {
+        cv["element_id"] for cv in coverage if cv["verdict"] in {"partial", "missing"}
+    }
+    gap_limits = {
+        e["element_id"]: max(1, len(e.get("required_evidence", [])))
+        for e in crime_rules.get("elements", [])
+        if e.get("element_id")
+    }
+    elements_by_id = {
+        e["element_id"]: e for e in crime_rules.get("elements", []) if e.get("element_id")
+    }
+    selected_reduce: list[Finding] = []
+    for finding in reduce_findings:
+        if finding.type != "gap":
+            selected_reduce.append(finding)
+            continue
+        eid = finding.rule_ref.rsplit("-", 1)[-1]
+        if eid not in gap_eligible_elms:
+            continue
+        same_elm = [
+            kept
+            for kept in selected_reduce
+            if kept.type == "gap" and kept.rule_ref == finding.rule_ref
+        ]
+        if len(same_elm) >= gap_limits.get(eid, 1) or any(
+            _gap_group_key(finding, elements_by_id[eid])
+            == _gap_group_key(kept, elements_by_id[eid])
+            for kept in same_elm
+        ):
+            continue
+        selected_reduce.append(finding)
+    reduce_findings = selected_reduce
+    # 若 reduce 未返回某个仍缺证据的要件的 gap，保守保留 map 候选中的
+    # 首批不同表述（上限为该要件规则要求的证据类型数），避免完全漏报。
+    reduced_gap_elms = {f.rule_ref.rsplit("-", 1)[-1] for f in reduce_findings if f.type == "gap"}
+    fallback_gaps: list[Finding] = []
+    for element in crime_rules.get("elements", []):
+        eid = element.get("element_id")
+        if not eid or eid not in gap_eligible_elms or eid in reduced_gap_elms:
+            continue
+        relevant = [f for f in map_gaps if f.rule_ref == f"R-{crime_id}-{eid}"]
+        limit = max(1, len(element.get("required_evidence", [])))
+        for finding in relevant:
+            if len([f for f in fallback_gaps if f.rule_ref == finding.rule_ref]) >= limit:
+                break
+            if not any(
+                _gap_group_key(finding, element) == _gap_group_key(kept, element)
+                for kept in fallback_gaps
+                if kept.rule_ref == finding.rule_ref
+            ):
+                fallback_gaps.append(finding)
+
+    merged = _merge_findings(all_findings + reduce_findings + fallback_gaps)
+    _attach_gap_logs(merged)
     meta = {
         "provider": "chunked-map-reduce",
         "model": f"{len(chunks)}map+1reduce",

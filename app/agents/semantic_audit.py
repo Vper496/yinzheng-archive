@@ -20,6 +20,10 @@ MAX_BATCH = 16
 SYSTEM = (
     "你是独立案审复核员。只能根据输入的候选结论、所引卷宗原文和该罪名规则判断，"
     "不能假定未提供的页、签名、附件或法条已被检查。逐条判断结论是否由所引原文支持："
+    "本卷为全合成测试材料，『模拟』『虚构』『测试』等标签仅为安全演示标识，"
+    "不得仅凭这些标签推断案中证据违法、失真或应排除；只针对材料内部的事实链审查。"
+    "每条输入附有被引文书可解析的全文段落；若其他段明确载有结论声称缺失的内容，"
+    "应判 unsupported。仅因摘录未出现签名、附件或资质，不能断言整份文书缺失。"
     "supported=引文足以支持结论的事实、问题类型和严重后果；"
     "unsupported=引文不足以支持结论，或把可并存的时间/不同口径金额当矛盾，"
     "或从局部摘录断言整份文书缺签名/附件，或无依据断言必须排除；"
@@ -41,7 +45,13 @@ class SemanticAuditResult:
     error: str = ""
 
 
-def _item(index: int, finding: Finding, materials: dict[str, dict], crime_rules: dict) -> dict:
+def _item(
+    index: int,
+    finding: Finding,
+    materials: dict[str, dict],
+    document_context: dict[str, str],
+    crime_rules: dict,
+) -> dict:
     element_id = finding.rule_ref.rsplit("-", 1)[-1]
     element = next(
         (e for e in crime_rules.get("elements", []) if e.get("element_id") == element_id), {}
@@ -55,6 +65,7 @@ def _item(index: int, finding: Finding, materials: dict[str, dict], crime_rules:
                 "doc_type": source.get("doc_type", ""),
                 "title": source.get("title", ""),
                 "quoted_text": citation.quoted_text[:900],
+                "document_context": document_context.get(source.get("source_file", ""), "")[:2400],
             }
         )
     return {
@@ -125,13 +136,24 @@ def review(
 
     model_chat = chat_fn or llm.chat
     by_id = {m.get("material_id"): m for m in materials}
+    by_document: dict[str, list[str]] = {}
+    for material in materials:
+        source_file = material.get("source_file", "")
+        if source_file:
+            by_document.setdefault(source_file, []).append(
+                f"[{material.get('material_id', '')}] {material.get('text', '')}"
+            )
+    document_context = {source: "\n".join(rows) for source, rows in by_document.items()}
     crime_rules = rules.get(crime_id, {})
     decisions: dict[str, tuple[str, str]] = {}
     provider = model = ""
     try:
         for start in range(0, len(candidates), MAX_BATCH):
             batch = candidates[start : start + MAX_BATCH]
-            items = [_item(index, finding, by_id, crime_rules) for index, finding in batch]
+            items = [
+                _item(index, finding, by_id, document_context, crime_rules)
+                for index, finding in batch
+            ]
             expected_ids = {item["id"] for item in items}
             reply = model_chat(
                 "auditor",

@@ -111,6 +111,45 @@ def test_fenced_json_review_is_accepted():
     assert result.uncertain == [(finding, "需核对时钟")]
 
 
+def test_review_includes_other_paragraphs_from_same_document():
+    first = {
+        **MATERIALS[0],
+        "source_file": "synthetic.docx",
+        "text": "价格认定书载明标的名称。",
+    }
+    second = {
+        **MATERIALS[1],
+        "source_file": "synthetic.docx",
+        "text": "价格认定金额为2450元。",
+    }
+    finding = Finding(
+        type="procedure",
+        statement="价格认定书没有写金额",
+        rule_ref="R-crime264-elm2",
+        citations=[
+            Citation(
+                state="verified",
+                material_id=first["material_id"],
+                quoted_text=first["text"],
+                locator={"path": "exact", "score": 1.0},
+            )
+        ],
+    )
+
+    def stub(role, system, user):
+        assert "全合成测试材料" in system
+        assert "价格认定金额为2450元" in user
+        return LLMReply(
+            content='{"decisions":[{"id":"q0","verdict":"unsupported","reason":"另一段载有金额"}]}',
+            provider="deepseek",
+            model="flash",
+            mock=False,
+        )
+
+    result = review([finding], [first, second], RULES, "crime264", chat_fn=stub)
+    assert result.rejected == [(finding, "另一段载有金额")]
+
+
 def test_gap_without_citation_does_not_invoke_semantic_model():
     gap = Finding(
         type="gap",
@@ -189,3 +228,78 @@ def test_real_pipeline_applies_semantic_rejection_and_records_actual_model(monke
         for item in items
         if not isinstance(item, RunOutcome)
     )
+
+
+def test_large_result_caps_advisory_jev_calls(monkeypatch):
+    from app import jev, orchestrator
+    from app.jev.gates import GateResult
+
+    materials = [
+        {
+            "material_id": f"T-{i}-1",
+            "case_id": "T",
+            "doc_type": "询问笔录",
+            "title": f"材料{i}",
+            "source_file": f"tests/{i}.docx",
+            "page": 0,
+            "seq": 1,
+            "text": f"第{i}份材料记载了待核对事实。",
+        }
+        for i in range(1, 21)
+    ]
+    findings = [
+        Finding(
+            type="conflict",
+            statement=f"第{i}份材料的事实需与其他材料核对",
+            rule_ref="R-crime264-elm2",
+            citations=[Citation(material_id=f"T-{i}-1", quoted_text=f"第{i}份材料记载")],
+        )
+        for i in range(1, 21)
+    ]
+    monkeypatch.setattr(
+        orchestrator.builder,
+        "build_chunked",
+        lambda *args, **kwargs: (
+            findings,
+            [],
+            [],
+            {"provider": "test", "model": "test", "prompt_version": "test"},
+        ),
+    )
+    monkeypatch.setattr(orchestrator.reconciler, "run", lambda *args, **kwargs: [])
+    monkeypatch.setattr(
+        orchestrator.semantic_audit,
+        "review",
+        lambda items, *args: SemanticAuditResult(
+            findings=items, provider="test", model="test", performed=True
+        ),
+    )
+
+    reviewed: list[str] = []
+
+    class StubGates:
+        def coverage_verdict(self, *args):
+            return GateResult("partial", 0.9, "stub", False)
+
+        def severity_score(self, statement, *args):
+            reviewed.append(statement)
+            return GateResult("medium", 0.9, "stub", False)
+
+        def escalate(self, *args):
+            return GateResult("maintain", 0.9, "stub", False)
+
+    monkeypatch.setattr(jev, "JevGates", StubGates)
+    items = list(review_iter(materials, RULES, "crime264", "T", mock=False, run_id="T-cap"))
+    outcome = next(item for item in items if isinstance(item, RunOutcome))
+    completed = next(
+        item
+        for item in items
+        if not isinstance(item, RunOutcome)
+        and item.stage == "jev"
+        and item.event_type == "stage_completed"
+    )
+
+    assert len(outcome.findings) == 20
+    assert len(reviewed) == 12
+    assert completed.payload["severity_slots"] == 12
+    assert completed.payload["severity_total"] == 20
