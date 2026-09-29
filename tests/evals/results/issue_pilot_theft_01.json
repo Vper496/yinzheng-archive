@@ -1,0 +1,303 @@
+{
+  "purpose": "preregistered issue-scoped model pilot; no production findings changed",
+  "timestamp_utc": "2026-09-29T10:26:18.647140+00:00",
+  "case": "theft",
+  "commit": "5e9dd7945e9b81e711611c70cd477a26c9dbbd03",
+  "report_sha256": "336f72d08ce77b2e9737353b2662a6ca61fa881b5fda8c76f9d6093a212bea29",
+  "input_sha256": "3e13719535716661ba2899c38d09f53cd2c6e621c91c7bbf21a005409d7ef42c",
+  "selected_finding_ids": [
+    "F-BLIND-02",
+    "F-BLIND-09"
+  ],
+  "call_cap": 5,
+  "max_prompt_chars": 8500,
+  "calls": [
+    {
+      "stage": "source:F-BLIND-02",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 2421,
+      "prompt_sha256": "50de487071312d4396418acb227a4d537f31fddad81f482849994f980c7ee5fb",
+      "elapsed_s": 27.41
+    },
+    {
+      "stage": "reason:F-BLIND-02",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 3328,
+      "prompt_sha256": "6079da56a18bf3b8e1564f8da6602586d02d42fcb0fb423dd79c34fad8d865fa",
+      "elapsed_s": 10.36
+    },
+    {
+      "stage": "source:F-BLIND-09",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 2193,
+      "prompt_sha256": "13e65726239631542e897e0c6a511f5f1bfe89663f3c1c074af439066fc91af4",
+      "elapsed_s": 23.92
+    },
+    {
+      "stage": "reason:F-BLIND-09",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 3530,
+      "prompt_sha256": "095abe79974a261c21b70561f9f1271488bfedee90ac87dff7f12ccb3b82b4e4",
+      "elapsed_s": 11.62
+    },
+    {
+      "stage": "dedup",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 1421,
+      "prompt_sha256": "74b07971d3596cdbd7439b35e95ccf85504b349d4d714e7ce3f1bba65ac97016",
+      "elapsed_s": 2.11
+    }
+  ],
+  "elapsed_s": 75.48,
+  "decisions": [
+    {
+      "id": "F-BLIND-02",
+      "type": "conflict",
+      "rule_ref": "R-crime264-elm3",
+      "statement": "电子数据提取记录中的校验标识与真实电子数据固定要求冲突：『提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取』，监控画面（17时46分进入、17时55分携物离开）与供述『大约18时左右把一台灰色平板拿出了共享办公区』之间的时间对应关系因设备时间慢6分钟且无校时证明而无法精确核对，数据同一性与时间基准均无法确认。",
+      "selected_source_ids": [
+        "BLIND-9db8ecca152a-4-10",
+        "BLIND-9db8ecca152a-4-7",
+        "BLIND-9db8ecca152a-4-8",
+        "BLIND-9db8ecca152a-3-8",
+        "BLIND-9db8ecca152a-4-6",
+        "BLIND-9db8ecca152a-1-6",
+        "BLIND-9db8ecca152a-4-5",
+        "BLIND-9db8ecca152a-2-8"
+      ],
+      "source_check": {
+        "facts": [
+          {
+            "claim": "提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-10"
+            ]
+          },
+          {
+            "claim": "卷内摘录显示该提取记录使用模拟/虚构的提取对象、设备编号、存储介质和文件名，而非真实设备编号或真实哈希校验值。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-5",
+              "BLIND-9db8ecca152a-4-6",
+              "BLIND-9db8ecca152a-4-10"
+            ]
+          },
+          {
+            "claim": "卷内摘录未显示真实电子数据固定要求的具体规范，也未明确认定模拟校验标识与真实电子数据固定要求冲突。",
+            "status": "not_shown",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-10"
+            ]
+          },
+          {
+            "claim": "监控画面显示设备时间17时46分，一名穿深蓝色外套的人进入共享办公区；设备时间17时55分，该人携带灰色长方形物品离开。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-8"
+            ]
+          },
+          {
+            "claim": "犯罪嫌疑人供述大约18时左右把一台灰色平板拿出了共享办公区。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-3-8"
+            ]
+          },
+          {
+            "claim": "摄像设备显示时间比记录人员使用的标准时钟慢6分钟。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-7"
+            ]
+          },
+          {
+            "claim": "卷内记载尚未发现自动校时日志。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-7"
+            ]
+          },
+          {
+            "claim": "监控设备时间与供述时间之间的对应关系在卷内摘录中没有明确的精确核对结论。",
+            "status": "not_shown",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-7",
+              "BLIND-9db8ecca152a-4-8",
+              "BLIND-9db8ecca152a-3-8"
+            ]
+          },
+          {
+            "claim": "卷内摘录没有明确认定数据同一性无法确认。",
+            "status": "not_shown",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-10"
+            ]
+          },
+          {
+            "claim": "被害人陈述称2026年8月14日16时40分左右把一台灰色测试平板放在青梧市创研中心C座共享办公区3号储物格旁，编号为SIM-TAB-001。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-1-6"
+            ]
+          },
+          {
+            "claim": "证人称大约17时50分从走廊经过，看见一名穿深蓝色外套的人从共享办公区出来，手里拿着一个灰色长方形物品。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-2-8"
+            ]
+          },
+          {
+            "claim": "提取人员将2026年8月14日17时40分至18时10分的画面复制至模拟介质，并记录文件名为SIM-CAM-20260814-01.mp4。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-6"
+            ]
+          }
+        ],
+        "source_limit": "本核对仅基于本次提供的 selected_excerpts 及其 material_id，不覆盖六份文书全文；未在摘录中显示的内容不代表全卷不存在。"
+      },
+      "reason_check": {
+        "verdict": "unsupported",
+        "reason": "模拟校验标识SHA256-SIM-0001非真实哈希、监控设备时间慢6分钟、未发现自动校时日志、监控画面17时46分进入/17时55分携物离开、供述约18时拿走灰色平板等线索有摘录支持。但“与真实电子数据固定要求冲突”“无法精确核对”“数据同一性与时间基准均无法确认”均未在摘录中显示规范依据或明确结论；且设备慢6分钟可将17时55分校为约18时01分，与供述“大约18时左右”并不当然无法对应。原结论混有有据线索与过度推断，不能按原conflict措辞发布。",
+        "preserve_point": "提取记录使用模拟校验标识SHA256-SIM-0001而非真实哈希值，并标注仅用于测试字段抽取；监控设备显示时间比标准时钟慢6分钟且尚未发现自动校时日志；监控画面设备时间17时46分进入、17时55分携物离开，与供述约18时左右拿走灰色平板存在需结合校时说明核对的线索。",
+        "narrow_issue": "提取记录以模拟校验标识代替真实哈希值、监控设备时间慢6分钟且未见自动校时日志，是否影响该电子数据的同一性认定和时间对应关系的精确核对，尚需真实电子数据固定规范、设备原始日志及校时材料核实。"
+      }
+    },
+    {
+      "id": "F-BLIND-09",
+      "type": "procedure",
+      "rule_ref": "R-crime264-elm3",
+      "statement": "本块提取笔录未见提取人员二人签名及资质信息的记载（本块仅呈现局部文本），需全卷核验；如确无侦查/提取人员二人签章，属取证程序违法，应当补正或作出合理解释，不能补正的应当排除。",
+      "selected_source_ids": [
+        "BLIND-9db8ecca152a-4-6",
+        "BLIND-9db8ecca152a-4-7",
+        "BLIND-9db8ecca152a-4-9",
+        "BLIND-9db8ecca152a-4-3",
+        "BLIND-9db8ecca152a-4-1",
+        "BLIND-9db8ecca152a-4-2",
+        "BLIND-9db8ecca152a-4-5",
+        "BLIND-9db8ecca152a-4-8"
+      ],
+      "source_check": {
+        "facts": [
+          {
+            "claim": "所给04_电子数据提取笔录摘录未显示提取人员二人签名的记载。",
+            "status": "not_shown",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-1",
+              "BLIND-9db8ecca152a-4-2",
+              "BLIND-9db8ecca152a-4-3",
+              "BLIND-9db8ecca152a-4-5",
+              "BLIND-9db8ecca152a-4-6",
+              "BLIND-9db8ecca152a-4-7",
+              "BLIND-9db8ecca152a-4-8",
+              "BLIND-9db8ecca152a-4-9"
+            ]
+          },
+          {
+            "claim": "所给04_电子数据提取笔录摘录未显示提取人员资质信息的记载。",
+            "status": "not_shown",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-1",
+              "BLIND-9db8ecca152a-4-2",
+              "BLIND-9db8ecca152a-4-3",
+              "BLIND-9db8ecca152a-4-5",
+              "BLIND-9db8ecca152a-4-6",
+              "BLIND-9db8ecca152a-4-7",
+              "BLIND-9db8ecca152a-4-8",
+              "BLIND-9db8ecca152a-4-9"
+            ]
+          },
+          {
+            "claim": "所给04_电子数据提取笔录摘录未显示侦查人员二人签章的记载。",
+            "status": "not_shown",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-1",
+              "BLIND-9db8ecca152a-4-2",
+              "BLIND-9db8ecca152a-4-3",
+              "BLIND-9db8ecca152a-4-5",
+              "BLIND-9db8ecca152a-4-6",
+              "BLIND-9db8ecca152a-4-7",
+              "BLIND-9db8ecca152a-4-8",
+              "BLIND-9db8ecca152a-4-9"
+            ]
+          },
+          {
+            "claim": "摘录不能证明全卷确无提取/侦查人员二人签名、签章或资质信息，需核验全卷其他部分。",
+            "status": "not_shown",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-1",
+              "BLIND-9db8ecca152a-4-2",
+              "BLIND-9db8ecca152a-4-3",
+              "BLIND-9db8ecca152a-4-5",
+              "BLIND-9db8ecca152a-4-6",
+              "BLIND-9db8ecca152a-4-7",
+              "BLIND-9db8ecca152a-4-8",
+              "BLIND-9db8ecca152a-4-9"
+            ]
+          },
+          {
+            "claim": "提取笔录摘录提到提取人员将2026年8月14日17时40分至18时10分的画面复制至模拟介质，并记录文件名SIM-CAM-20260814-01.mp4。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-6"
+            ]
+          },
+          {
+            "claim": "提取笔录摘录提到设备显示时间比记录人员使用的标准时钟慢6分钟，且尚未发现自动校时日志。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-7"
+            ]
+          },
+          {
+            "claim": "提取笔录摘录载明模拟案号、全合成测试材料及虚构设备/存储介质编号。",
+            "status": "supported",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-2",
+              "BLIND-9db8ecca152a-4-3",
+              "BLIND-9db8ecca152a-4-5"
+            ]
+          },
+          {
+            "claim": "摘录未载明因无侦查/提取人员二人签章即属取证程序违法、应补正或合理解释、不能补正应排除的法律结论。",
+            "status": "not_shown",
+            "source_ids": [
+              "BLIND-9db8ecca152a-4-1",
+              "BLIND-9db8ecca152a-4-2",
+              "BLIND-9db8ecca152a-4-3",
+              "BLIND-9db8ecca152a-4-5",
+              "BLIND-9db8ecca152a-4-6",
+              "BLIND-9db8ecca152a-4-7",
+              "BLIND-9db8ecca152a-4-8",
+              "BLIND-9db8ecca152a-4-9"
+            ]
+          }
+        ],
+        "source_limit": "摘录仅覆盖04_电子数据提取笔录_全合成.docx的8个所选段落，未展示全卷其他部分；不能据摘录认定全卷无签名、资质信息或直接得出排除结论。"
+      },
+      "reason_check": {
+        "verdict": "unsupported",
+        "reason": "所给04电子数据提取笔录摘录未展示提取人员二人签名及资质信息，且材料明确只覆盖所选段落，不能据此认定全卷确无签名或资质；候选后段关于取证程序违法、应当补正或不能补正应当排除的法律结论和确定处理后果，在现有规则与材料中无依据，属于不应自行断言的事项。",
+        "preserve_point": "所给局部摘录未显示提取人员二人签名及资质信息，需核验全卷签章页。",
+        "narrow_issue": "所给局部摘录未显示提取人员二人签名及资质信息，需全卷核验签章页。"
+      }
+    }
+  ],
+  "dedup": {
+    "groups": []
+  },
+  "error": ""
+}
