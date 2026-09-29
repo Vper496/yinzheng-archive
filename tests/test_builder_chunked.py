@@ -1,4 +1,4 @@
-"""分块抽取（map-reduce）测试：fixture 驱动，验证合并/去重/coverage 最差判定/reduce 引用。"""
+"""分块抽取（map-reduce）测试：fixture 驱动，不调用付费模型。"""
 
 import sys
 
@@ -38,7 +38,7 @@ def test_chunked_merge_and_reduce():
         }
     }
     # 块1：产出2条（其中一条与块2重复同材料同类型）+ key_facts + coverage elm1=covered
-    # 块2：产出1条重复 + coverage elm1=partial（最差判定应胜出）、elm2=covered
+    # 块2：产出1条重复 + coverage elm1=partial、elm2=covered
     fixture = {
         "chunks": [
             {
@@ -64,7 +64,7 @@ def test_chunked_merge_and_reduce():
                         "element_id": "elm1",
                         "verdict": "covered",
                         "search_log_ids": [],
-                        "linked_material_ids": [],
+                        "linked_material_ids": ["X-01-001"],
                         "note": "",
                     }
                 ],
@@ -85,14 +85,14 @@ def test_chunked_merge_and_reduce():
                         "element_id": "elm1",
                         "verdict": "partial",
                         "search_log_ids": [],
-                        "linked_material_ids": [],
+                        "linked_material_ids": ["X-04-001"],
                         "note": "",
                     },
                     {
                         "element_id": "elm2",
                         "verdict": "covered",
                         "search_log_ids": [],
-                        "linked_material_ids": [],
+                        "linked_material_ids": ["X-06-001"],
                         "note": "",
                     },
                 ],
@@ -110,7 +110,23 @@ def test_chunked_merge_and_reduce():
                         {"material_id": "X-04-001", "quoted_text": "材料4的内容。"},
                     ],
                 },
-            ]
+            ],
+            "coverage": [
+                {
+                    "element_id": "elm1",
+                    "verdict": "partial",
+                    "search_log_ids": ["L-2", "L-unknown"],
+                    "linked_material_ids": ["X-05-001", "NOT-IN-VOLUME"],
+                    "note": "全卷证据尚不足以完整满足该要件。",
+                },
+                {
+                    "element_id": "elm2",
+                    "verdict": "covered",
+                    "search_log_ids": [],
+                    "linked_material_ids": [],
+                    "note": "规则要求证据均由 X-06-001 支持。",
+                },
+            ],
         },
     }
     # 合并：同族去重且跨材料版（reduce，引用两份材料）胜过单材料版
@@ -123,10 +139,156 @@ def test_chunked_merge_and_reduce():
     assert any("跨块时间矛盾" in s for s in by_stmt)  # 跨材料版胜出
     assert "块1发现供述与流水金额不一致且描述较长版本" not in by_stmt  # 单材料版被吞并
     assert any("块1程序问题" in s for s in by_stmt)
-    # coverage 最差判定：elm1 partial（不是 covered）
-    cv = {c["element_id"]: c["verdict"] for c in coverage}
-    assert cv["elm1"] == "partial" and cv["elm2"] == "covered"
+    # reduce 给全卷状态；材料链接始终并入所有 map 块的有效结果。
+    cv = {c["element_id"]: c for c in coverage}
+    assert cv["elm1"]["verdict"] == "partial"
+    assert cv["elm1"]["linked_material_ids"] == ["X-01-001", "X-04-001", "X-05-001"]
+    assert cv["elm1"]["search_log_ids"] == ["L-2"]
+    assert cv["elm2"]["verdict"] == "covered"
+    assert cv["elm2"]["linked_material_ids"] == ["X-06-001"]
     assert "chunked" in meta["prompt_version"]
+
+
+@pytest.mark.parametrize(
+    ("other_verdict", "reduce_verdict", "expected"),
+    [
+        ("partial", "missing", "partial"),
+        ("covered", "covered", "covered"),
+    ],
+)
+def test_chunked_coverage_keeps_cross_chunk_evidence_and_active_crime(
+    monkeypatch, other_verdict, reduce_verdict, expected
+):
+    from app.agents import builder
+
+    mats = [_mat(f"C-0{i}-001", f"第{i}份材料记载日期和金额。") for i in range(1, 7)]
+    rules = {
+        "crime264": {
+            "crime_name": "盗窃罪",
+            "elements": [
+                {
+                    "element_id": "elm1",
+                    "desc": "非法占有目的",
+                    "required_evidence": [{"type": "言词证据", "desc": "相关供述"}],
+                }
+            ],
+        }
+    }
+    fixture = {
+        "chunks": [
+            {
+                "findings": [],
+                "key_facts": [{"material_id": "C-01-001", "quoted_text": "1月记载。"}],
+                "coverage": [
+                    {
+                        "element_id": "elm1",
+                        "verdict": "missing",
+                        "search_log_ids": ["L-1"],
+                        "linked_material_ids": [],
+                        "note": "本块未见。",
+                    }
+                ],
+            },
+            {
+                "findings": [],
+                "key_facts": [{"material_id": "C-04-001", "quoted_text": "4月记载。"}],
+                "coverage": [
+                    {
+                        "element_id": "elm1",
+                        "verdict": other_verdict,
+                        "search_log_ids": ["L-2"],
+                        "linked_material_ids": ["C-04-001", "NOT-IN-VOLUME"],
+                        "note": "第二块观察。",
+                    }
+                ],
+            },
+        ],
+        "reduce": {
+            "findings": [],
+            "coverage": [
+                {
+                    "element_id": "elm1",
+                    "verdict": reduce_verdict,
+                    "search_log_ids": ["L-1", "L-2"],
+                    "linked_material_ids": [],
+                    "note": (
+                        "言词证据均由 C-04-001 支持。"
+                        if reduce_verdict == "covered"
+                        else "现有支持材料不足以完整满足要件。"
+                    ),
+                }
+            ],
+        },
+    }
+    prompts = []
+    real_chat = builder.llm.chat
+
+    def capture_chat(role, system, user, **kwargs):
+        prompts.append((system, user))
+        return real_chat(role, system, user, **kwargs)
+
+    monkeypatch.setattr(builder.llm, "chat", capture_chat)
+    _, coverage, _, _ = build_chunked(
+        mats, rules, "crime264", "C", ["L-1", "L-2"], chunk_size=3, fixture=fixture
+    )
+
+    result = coverage[0]
+    assert result["verdict"] == expected
+    assert result["linked_material_ids"] == ["C-04-001"]
+    assert result["search_log_ids"] == ["L-1", "L-2"]
+    prompt_text = "\n".join(system + "\n" + user for system, user in prompts)
+    assert "crime_id=crime264" in prompt_text
+    assert "crime224" not in prompt_text
+
+
+def test_merge_findings_keeps_distinct_questions_on_same_material():
+    amount_issue = Finding(
+        type="conflict",
+        statement="流水中的到账金额与供述金额不一致",
+        rule_ref="R-crime224-elm3",
+        citations=[Citation(material_id="M1", quoted_text="到账金额为五万元")],
+    )
+    date_issue = Finding(
+        type="conflict",
+        statement="流水到账日期与合同约定付款日期不一致",
+        rule_ref="R-crime224-elm3",
+        citations=[Citation(material_id="M1", quoted_text="到账日期为三月十日")],
+    )
+
+    assert _merge_findings([amount_issue, date_issue]) == [amount_issue, date_issue]
+
+
+def test_large_dossier_keeps_fourteen_maps_and_one_reduce(monkeypatch):
+    from app.agents import builder
+
+    mats = [_mat(f"L-0{i:2d}-001", f"第{i}份材料记载日期。") for i in range(1, 70)]
+    fixture = {
+        "chunks": [
+            {
+                "findings": [],
+                "key_facts": [
+                    {"material_id": mats[i * 5]["material_id"], "quoted_text": "日期记载。"}
+                ],
+                "coverage": [],
+            }
+            for i in range(14)
+        ],
+        "reduce": {"findings": [], "coverage": []},
+    }
+    calls = []
+    real_chat = builder.llm.chat
+
+    def count_calls(role, system, user, **kwargs):
+        calls.append((role, system, user))
+        return real_chat(role, system, user, **kwargs)
+
+    monkeypatch.setattr(builder.llm, "chat", count_calls)
+    _, _, _, meta = build_chunked(
+        mats, {"crime264": {"elements": []}}, "crime264", "L", [], fixture=fixture
+    )
+
+    assert len(calls) == 15
+    assert meta["model"] == "14map+1reduce"
 
 
 def test_merge_findings_no_overlap_keeps_both():

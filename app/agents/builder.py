@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from ..schemas import Citation, Finding, dimension_of
@@ -44,10 +45,9 @@ SYSTEM = (
     "（法条依据）/consequence（法律后果），产出的程序结论须在 remediation 中引用"
     "对应 legal_basis，并在 statement 中点明 consequence（补正或排除的后果）——"
     "这是非法证据排除维度的落地要求；"
-    "7) rule_ref 格式铁律：必须严格形如 R-crime224-elm1（规则表 crime_id 的英文字面值"
-    "+ elm 编号），绝对不得写中文罪名（如 R-合同诈骗-elm1）或英文翻译"
-    "（如 R-contractfraud-elm1）——rule_ref 与规则表 crime_id 字面不匹配的结论"
-    "将被系统直接拦截，等于白写；"
+    "7) rule_ref 格式铁律：必须严格形如 R-<crime_id>-<element_id>，其中 crime_id"
+    "和 element_id 必须逐字采用当前提示指定罪名及其规则表中的值；绝对不得改写罪名"
+    "或套用其他罪名的编号——不匹配的结论将被系统直接拦截，等于白写；"
     "8) 只输出 JSON。"
 )
 
@@ -111,10 +111,19 @@ def _user_prompt(
     )
     logs_brief = "本次运行可引用的检索日志 id：" + "、".join(search_log_ids)
     return (
+        f"== 当前适用罪名 ==\n{_crime_scope(crime_id)}\n\n"
         f"== 规则表 ==\n{rule_brief}\n\n{_judicial_brief(crime_id)}\n\n"
         f"== 卷宗材料清单（缺什么在此对照）==\n{inventory}\n\n"
         f"== 卷宗材料全文 ==\n{materials_brief}\n\n"
         f"== {logs_brief} ==\n\n{_JSON_INSTR}"
+    )
+
+
+def _crime_scope(crime_id: str) -> str:
+    """把当前罪名写明，避免模型沿用其他请求或提示中的罪名编号。"""
+    return (
+        f"当前 crime_id={crime_id}。仅适用本次规则表中 {crime_id} 的构成要件；"
+        f"rule_ref 必须使用 R-{crime_id}-<element_id>，element_id 必须取自该规则表。"
     )
 
 
@@ -394,12 +403,112 @@ KEYFACTS_INSTR = (
 )
 REDUCE_SYSTEM = (
     "你是刑事案审辅助系统的跨块核对员。下面是全卷各块已采集的关键事实句"
-    "（均为卷宗原文）与各块已产出的结论清单。你的唯一任务：找出**跨材料的矛盾**——"
-    "陈述与流水的时间/金额不一致、供述与审计覆盖不一致、文书之间的口径冲突。"
+    "（均为卷宗原文）、各块覆盖观察与各块已产出的结论清单。你的任务："
+    "一、找出跨材料矛盾——陈述与流水的时间/金额不一致、供述与审计覆盖不一致、"
+    "文书之间的口径冲突；二、综合所有块的覆盖观察，给出全卷覆盖判定。"
+    "覆盖判定要求：局部 missing 只表示本块未见，不能覆盖其他块的 linked_material_ids、"
+    "partial/covered 观察或事实句；missing 仅在全卷均无支持材料时使用。只有规则要求的"
+    "证据类型均有材料支持时才判 covered，且 note 必须说明证据类型及支持材料；"
+    "证据不足但有支持材料时判 partial。"
     "硬性要求：1) 只允许引用 key_facts 中给出的原句（quoted_text 逐字）；"
     "2) 单材料内部的程序瑕疵不要重复产出（各块已查过）；"
-    "3) 没有跨块矛盾就输出空 findings；4) 只输出 JSON。"
+    "3) 覆盖数组需按当前罪名规则表逐要件输出；4) 只输出 JSON。"
 )
+
+
+_COVERAGE_VERDICTS = {"covered", "partial", "missing", "not_applicable", "disputed"}
+
+
+def _coverage_rules_brief(crime_rules: dict) -> str:
+    """Reduce 仅需当前罪名的要件与必要证据标准，避免再复制完整规则表。"""
+    elements = []
+    for element in crime_rules.get("elements", []):
+        elements.append(
+            {
+                "element_id": element.get("element_id", ""),
+                "desc": element.get("desc", ""),
+                "required_evidence": element.get("required_evidence", []),
+            }
+        )
+    return json.dumps({"elements": elements}, ensure_ascii=False, separators=(",", ":"))
+
+
+def _merge_coverage(
+    crime_rules: dict,
+    observations: dict[str, list[dict]],
+    reduced: list[dict],
+    material_ids: set[str],
+    search_log_ids: list[str],
+) -> list[dict]:
+    """按全卷观察合并覆盖；局部 missing 不可抹掉其他块的证据链接。"""
+    reduced_by_elm = {
+        cv.get("element_id"): cv for cv in reduced if isinstance(cv, dict) and cv.get("element_id")
+    }
+    valid_logs = set(search_log_ids)
+    merged: list[dict] = []
+
+    for element in crime_rules.get("elements", []):
+        eid = element.get("element_id")
+        if not eid:
+            continue
+        seen = observations.get(eid, [])
+        aggregate = dict(reduced_by_elm.get(eid) or {})
+        coverage_sources = [*seen, aggregate] if aggregate else seen
+        linked = list(
+            dict.fromkeys(
+                mid
+                for cv in coverage_sources
+                for mid in (
+                    cv.get("linked_material_ids", [])
+                    if isinstance(cv.get("linked_material_ids", []), list)
+                    else []
+                )
+                if isinstance(mid, str) and mid in material_ids
+            )
+        )
+        logs = list(
+            dict.fromkeys(
+                log_id
+                for cv in coverage_sources
+                for log_id in (
+                    cv.get("search_log_ids", [])
+                    if isinstance(cv.get("search_log_ids", []), list)
+                    else []
+                )
+                if isinstance(log_id, str) and log_id in valid_logs
+            )
+        )
+        verdict = aggregate.get("verdict")
+        if verdict not in _COVERAGE_VERDICTS:
+            # Without a usable whole-volume reduction, local positive signals are
+            # enough for partial, never enough to claim complete coverage.
+            states = {cv.get("verdict") for cv in seen}
+            if states == {"not_applicable"}:
+                verdict = "not_applicable"
+            elif states == {"disputed"}:
+                verdict = "disputed"
+            elif linked or states & {"covered", "partial"}:
+                verdict = "partial"
+            else:
+                verdict = "missing"
+
+        local_positive = any(cv.get("verdict") in {"covered", "partial"} for cv in seen)
+        # A reducer may still echo a local missing verdict. Retain the evidence
+        # signal from every block instead of letting that one observation win.
+        if verdict == "missing" and (linked or local_positive):
+            verdict = "partial"
+        # A covered verdict needs at least one concrete link into this volume.
+        if verdict == "covered" and (not linked or not str(aggregate.get("note", "")).strip()):
+            verdict = "partial" if local_positive else "missing"
+
+        aggregate.update(
+            element_id=eid,
+            verdict=verdict,
+            search_log_ids=logs,
+            linked_material_ids=linked,
+        )
+        merged.append(aggregate)
+    return merged
 
 
 def build_chunked(
@@ -422,8 +531,9 @@ def build_chunked(
     rule_brief = json.dumps(crime_rules, ensure_ascii=False)
     logs_brief = "本次运行可引用的检索日志 id：" + "、".join(search_log_ids)
     all_findings: list[Finding] = []
-    coverage_by_elm: dict[str, dict] = {}
+    coverage_observations: dict[str, list[dict]] = {}
     key_facts: list[dict] = []
+    material_ids = {m.get("material_id") for m in materials if m.get("material_id")}
     chunks = [materials[i : i + chunk_size] for i in range(0, len(materials), chunk_size)]
     chunk_fixtures = (fixture or {}).get("chunks", [])
 
@@ -433,6 +543,7 @@ def build_chunked(
         )
         chunk_brief = "\n".join(f"[{m['material_id']}|{m['doc_type']}]\n{m['text']}" for m in chunk)
         user = (
+            f"== 当前适用罪名 ==\n{_crime_scope(crime_id)}\n\n"
             f"== 规则表 ==\n{rule_brief}\n\n"
             f"== 全卷材料清单（仅供了解结构）==\n{inventory}\n\n"
             f"== 本块材料全文（第{n}/{len(chunks)}块，仅可引用这些）==\n{chunk_brief}\n\n"
@@ -457,18 +568,40 @@ def build_chunked(
             eid = cv.get("element_id")
             if not eid:
                 continue
-            rank = {"covered": 0, "partial": 1, "missing": 2}
-            prev = coverage_by_elm.get(eid)
-            if prev is None or rank.get(cv.get("verdict"), 0) > rank.get(prev.get("verdict"), 0):
-                coverage_by_elm[eid] = cv
+            coverage_observations.setdefault(eid, []).append(
+                {
+                    "chunk": n,
+                    "verdict": cv.get("verdict"),
+                    "search_log_ids": cv.get("search_log_ids", []),
+                    "linked_material_ids": cv.get("linked_material_ids", []),
+                    "note": cv.get("note", ""),
+                }
+            )
 
     # reduce：跨块矛盾核对（用采集到的全卷事实句做语料，引用可被 Locator 验证）
     reduce_findings: list[Finding] = []
+    reduce_coverage: list[dict] = []
     if key_facts:
         facts_brief = "\n".join(f"[{k['material_id']}] {k['quoted_text']}" for k in key_facts)
         findings_brief = "\n".join(f"- [{f.type}] {f.statement}" for f in all_findings) or "（无）"
+        coverage_lines = []
+        for eid, observations in coverage_observations.items():
+            for cv in observations:
+                block_ids = cv["linked_material_ids"]
+                if not isinstance(block_ids, list):
+                    block_ids = []
+                linked = [mid for mid in block_ids if isinstance(mid, str) and mid in material_ids]
+                note = str(cv.get("note", ""))[:80]
+                coverage_lines.append(
+                    f"- {eid} 块{cv['chunk']}: {cv['verdict']}；"
+                    f"linked={','.join(linked) or '无'}；观察={note or '无'}"
+                )
+        coverage_brief = "\n".join(coverage_lines) or "（各块未给覆盖观察）"
         reduce_user = (
+            f"== 当前适用罪名 ==\n{_crime_scope(crime_id)}\n"
+            f"全卷覆盖标准：{_coverage_rules_brief(crime_rules)}\n\n"
             f"== 各块结论清单 ==\n{findings_brief}\n\n"
+            f"== 各块覆盖观察（局部 missing 仅表示本块未见）==\n{coverage_brief}\n\n"
             f"== 全卷关键事实句 ==\n{facts_brief}\n\n{_JSON_INSTR}"
         )
         r_fx = {"builder": fixture["reduce"]} if fixture and "reduce" in fixture else None
@@ -480,9 +613,12 @@ def build_chunked(
             r_data = json.loads(_extract_json(r_reply.content))
         for c in r_data.get("findings", []):
             reduce_findings.append(to_finding(c))
+        reduce_coverage = r_data.get("coverage", [])
 
     merged = _merge_findings(all_findings + reduce_findings)
-    coverage = list(coverage_by_elm.values())
+    coverage = _merge_coverage(
+        crime_rules, coverage_observations, reduce_coverage, material_ids, search_log_ids
+    )
     meta = {
         "provider": "chunked-map-reduce",
         "model": f"{len(chunks)}map+1reduce",
@@ -506,8 +642,7 @@ def build_chunked(
 
 
 def _merge_findings(findings: list[Finding]) -> list[Finding]:
-    """跨块去重：同 (type, rule_ref) 且引用材料重叠 ≥1 → 视为同一问题族，保留：
-    ① 引用跨文档数更多者（跨材料矛盾 > 单材料观察）；② 同跨度和长 statement。"""
+    """只合并同类型、同要件、引用重叠且表述相近的问题；保留跨度更广的版本。"""
 
     def norm(r: str) -> str:
         m = re.search(r"elm\w+", r or "")
@@ -515,6 +650,25 @@ def _merge_findings(findings: list[Finding]) -> list[Finding]:
 
     def span(f: Finding) -> int:
         return len({c.material_id.rsplit("-", 1)[0] for c in f.citations})
+
+    def statement_similarity(a: Finding, b: Finding) -> float:
+        left = re.sub(r"[\W_]+", "", a.statement.casefold())
+        right = re.sub(r"[\W_]+", "", b.statement.casefold())
+        if not left or not right:
+            return 0.0
+        return SequenceMatcher(None, left, right).ratio()
+
+    def shares_quote(a: Finding, b: Finding) -> bool:
+        by_material: dict[str, set[str]] = {}
+        for citation in a.citations:
+            quote = re.sub(r"[\W_]+", "", citation.quoted_text.casefold())
+            if quote:
+                by_material.setdefault(citation.material_id, set()).add(quote)
+        for citation in b.citations:
+            quote = re.sub(r"[\W_]+", "", citation.quoted_text.casefold())
+            if quote and quote in by_material.get(citation.material_id, set()):
+                return True
+        return False
 
     kept: list[Finding] = []
     for f in findings:
@@ -524,6 +678,10 @@ def _merge_findings(findings: list[Finding]) -> list[Finding]:
                 k.type == f.type
                 and norm(k.rule_ref) == norm(f.rule_ref)
                 and {c.material_id for c in k.citations} & {c.material_id for c in f.citations}
+                and (
+                    statement_similarity(k, f) >= 0.78
+                    or (span(k) != span(f) and shares_quote(k, f))
+                )
             ):
                 dup_idx = i
                 break

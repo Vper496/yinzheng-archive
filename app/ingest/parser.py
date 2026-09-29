@@ -1,21 +1,27 @@
 """卷宗解析 ingest（P0-3）：docx → 契约 §1 段落级 Material。
 
 红线与口径：
-- text **不清洗不改写**（溯源对象）——怪字符/首尾空白/换行原样保留；只跳过纯空白段（空白不是材料）
+- 段落原文**不清洗不改写**（溯源对象）；表格行仅以制表符连接单元格原文；纯空白不编号
 - seq 只对非空白段从 1 计数（空白段不占号）
 - material_id：正式案例三段；BLIND 会话增加唯一 session_id 段；数字段**不定长不补零**（D18 裁决）
 - source_file 记规范路径 data/cases/{case_id}/{文件名}（与被解析文件的实际位置解耦）
 - meta 为检索加权槽位（金额/日期/问答角色），**不作为结论依据**（契约 §1）
-- 局限（v1，段落式文书够用）：只读正文段落，不读表格/页眉页脚——表格型审计报告
-  转换留待 P1 按需扩展（五册模板均为段落式）
+- 正文按段落/表格的阅读顺序读取；表格每个非空行生成一个 Material，仅以制表符连接单元格原文
+- 表格首个非空行独立成为表头 Material，不复制或标注到数据行；§1 没有表格结构字段，Material.text 不能表达列头与值的关联
+- 局限：不读取页眉页脚、图片/OCR、脚注或嵌套表格；表格内容只覆盖正文直接包含的表格
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 from docx import Document
+from docx.document import Document as DocumentObject
+from docx.oxml.ns import qn
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 
 from ..schemas import DocType, Material
 
@@ -34,6 +40,21 @@ DOC_TYPE_KEYWORDS: list[tuple[str, DocType]] = [
 
 _DATE_RE = re.compile(r"\d{4}年\d{1,2}月\d{1,2}日")
 _AMOUNT_RE = re.compile(r"\d+(?:\.\d+)?\s*[万亿]?元")
+
+
+def _iter_body_blocks(document: DocumentObject) -> Iterator[Paragraph | Table]:
+    """按 Word 正文 XML 顺序产出段落和表格，忽略节属性等非正文块。"""
+    for child in document.element.body.iterchildren():
+        if child.tag == qn("w:p"):
+            yield Paragraph(child, document)
+        elif child.tag == qn("w:tbl"):
+            yield Table(child, document)
+
+
+def _table_material_texts(table: Table) -> list[str]:
+    """仅用分隔符线性化单元格原文；契约没有字段承载表格行列关联。"""
+    rows = [[cell.text for cell in row.cells] for row in table.rows]
+    return ["\t".join(cells) for cells in rows if any(cell.strip() for cell in cells)]
 
 
 def guess_doc_type(filename: str) -> DocType:
@@ -88,24 +109,28 @@ def parse_docx(
     document = Document(str(path))
     materials: list[Material] = []
     para_seq = 0
-    for para in document.paragraphs:
-        text = para.text  # 不清洗不改写（含首尾空白与怪字符）
-        if not text.strip():
-            continue  # 纯空白段跳过（不占 seq）
-        para_seq += 1
-        materials.append(
-            Material(
-                material_id=f"{id_prefix}{doc_seq}-{para_seq}",
-                case_id=case_id,
-                doc_type=doc_type,  # type: ignore[arg-type]
-                title=title,
-                source_file=source_file,
-                page=0,  # docx 记 0（契约 §1）
-                seq=para_seq,
-                text=text,
-                meta=_extract_meta(text, doc_type),
+    for block in _iter_body_blocks(document):
+        if isinstance(block, Paragraph):
+            texts = [block.text]  # 不清洗不改写（含首尾空白与怪字符）
+        else:
+            texts = _table_material_texts(block)
+        for text in texts:
+            if not text.strip():
+                continue  # 纯空白段或空白表格行跳过（不占 seq）
+            para_seq += 1
+            materials.append(
+                Material(
+                    material_id=f"{id_prefix}{doc_seq}-{para_seq}",
+                    case_id=case_id,
+                    doc_type=doc_type,  # type: ignore[arg-type]
+                    title=title,
+                    source_file=source_file,
+                    page=0,  # docx 记 0（契约 §1）
+                    seq=para_seq,
+                    text=text,
+                    meta=_extract_meta(text, doc_type),
+                )
             )
-        )
     return materials
 
 

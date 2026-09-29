@@ -123,10 +123,12 @@ class Auditor:
             seq += 1
             reasons: list[str] = []
 
+            # 每类 Finding 都必须指向本案规则表中的要件，不能只检查 gap。
+            if not self._valid_rule_ref(f.rule_ref):
+                reasons.append(f"规则引用无效：{f.rule_ref}")
+
             if f.type == "gap":
                 # gap 类：无原文可引，grounding = 规则引用 + 真实检索日志 + 口径开头
-                if not self._valid_rule_ref(f.rule_ref):
-                    reasons.append(f"规则引用无效：{f.rule_ref}")
                 if not self._valid_log_ids(f.search_log_ids):
                     reasons.append("检索日志引用缺失或不存在（防伪造校验）")
                 if f.statement and not f.statement.startswith("在已检索范围内未发现"):
@@ -193,15 +195,17 @@ class Auditor:
 
     def _valid_rule_ref(self, rule_ref: str) -> bool:
         """rule_ref 形如 R-crime224-elm3：校验 crime 与 elm 均在规则表内。"""
-        if not rule_ref.startswith("R-"):
+        if not isinstance(rule_ref, str):
             return False
-        try:
-            _, crime, elm = rule_ref.split("-")
-        except ValueError:
+        prefix = f"R-{self.crime_id}-"
+        if not rule_ref.startswith(prefix):
             return False
-        crime_rules = self.rules.get(crime, {})
+        elm = rule_ref[len(prefix) :]
+        if not elm:
+            return False
+        crime_rules = self.rules.get(self.crime_id, {})
         elms = {e.get("element_id") for e in crime_rules.get("elements", [])}
-        return crime == self.crime_id and elm in elms
+        return elm in elms
 
     def _valid_log_ids(self, log_ids: list[str]) -> bool:
         """gap 类 grounding：引用的日志必须真实存在于检索账本（语义仲裁裁决 B，2026-09-23）。

@@ -2,6 +2,7 @@
 
 测试自建 docx（python-docx），不依赖外部文件；全部产物过 Material v1.0 校验。
 """
+
 from __future__ import annotations
 
 import sys
@@ -22,13 +23,66 @@ def _make_docx(path: Path, paragraphs: list[str]) -> Path:
     return path
 
 
+def test_table_rows_follow_body_reading_order_with_headers_and_values(tmp_path: Path):
+    doc = Document()
+    doc.add_paragraph("表格前段")
+    table = doc.add_table(rows=3, cols=2)
+    table.cell(0, 0).text = "材料编号"
+    table.cell(0, 1).text = "内容"
+    table.cell(1, 0).text = "01"
+    table.cell(1, 1).text = "收据"
+    table.cell(2, 0).text = "02"
+    table.cell(2, 1).text = "转账记录"
+    doc.add_paragraph("表格后段")
+    f = tmp_path / "03_审计报告.docx"
+    doc.save(str(f))
+
+    mats = parse_docx(f, "A", doc_seq=3)
+
+    assert [m.text for m in mats] == [
+        "表格前段",
+        "材料编号\t内容",
+        "01\t收据",
+        "02\t转账记录",
+        "表格后段",
+    ]
+    assert [m.material_id for m in mats] == [f"A-3-{seq}" for seq in range(1, 6)]
+    assert mats[2].text.split("\t") == ["01", "收据"]
+
+
+def test_table_blank_rows_do_not_consume_seq_and_cell_text_is_preserved(tmp_path: Path):
+    doc = Document()
+    table = doc.add_table(rows=4, cols=2)
+    table.cell(0, 0).text = "项目"
+    table.cell(0, 1).text = "说明"
+    table.cell(1, 0).text = "费用"
+    table.cell(1, 1).text = "  第一行\n第二行  "
+    table.cell(3, 0).text = "签名"
+    table.cell(3, 1).text = "  "
+    f = tmp_path / "04_审计报告.docx"
+    doc.save(str(f))
+
+    mats = parse_docx(f, "A", doc_seq=4)
+
+    assert [m.text for m in mats] == [
+        "项目\t说明",
+        "费用\t  第一行\n第二行  ",
+        "签名\t  ",
+    ]
+    assert [m.seq for m in mats] == [1, 2, 3]
+    assert mats[1].text.split("\t") == ["费用", "  第一行\n第二行  "]
+
+
 def test_normal_docx_to_contract_materials(tmp_path: Path):
-    f = _make_docx(tmp_path / "01_讯问笔录.docx", [
-        "问：你说一下与董某等人签订劳务承包协议的经过。",
-        "",
-        "   ",
-        "答：「某小区一期工程」是我虚构的，共收取保证金25万元。",
-    ])
+    f = _make_docx(
+        tmp_path / "01_讯问笔录.docx",
+        [
+            "问：你说一下与董某等人签订劳务承包协议的经过。",
+            "",
+            "   ",
+            "答：「某小区一期工程」是我虚构的，共收取保证金25万元。",
+        ],
+    )
     mats = parse_docx(f, "A", doc_seq=1)
     assert len(mats) == 2, "空白段必须跳过且不占 seq"
     assert [m.seq for m in mats] == [1, 2]
@@ -53,9 +107,12 @@ def test_text_never_rewritten_weird_chars(tmp_path: Path):
 
 
 def test_date_meta_extraction(tmp_path: Path):
-    f = _make_docx(tmp_path / "02_审计报告.docx", [
-        "经审计，2024年1月15日至2024年3月20日间，收到转款合计250,000元。",
-    ])
+    f = _make_docx(
+        tmp_path / "02_审计报告.docx",
+        [
+            "经审计，2024年1月15日至2024年3月20日间，收到转款合计250,000元。",
+        ],
+    )
     mats = parse_docx(f, "A", doc_seq=2)
     meta = mats[0].meta or {}
     assert "2024年1月15日" in meta.get("dates", [])

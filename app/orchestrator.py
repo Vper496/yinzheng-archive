@@ -13,17 +13,14 @@ from pathlib import Path
 
 import yaml
 
-from .agents import builder, reconciler
+from .agents import builder, reconciler, semantic_audit
 from .agents.adjudicator import Adjudicator
 from .agents.auditor import Auditor
 from .audit import make_record
-from .config import MODEL_ROUTES
 from .corroboration import chain_closure_score, find_corroboration_pairs
 from .evidence.locator import Locator
 from .knowledge import BM25Index
 from .schemas import AuditRecord, PipelineEvent, SearchLog
-
-AUDITOR_PROMPT_VERSION = "auditor-v0.4"
 
 
 def AUDITOR_BASIS(auditor: Auditor, materials: list[dict]) -> dict:
@@ -337,6 +334,65 @@ def review_iter(
         )
         seq += 1
 
+    # The structural Auditor checks provenance, not whether a cited paragraph
+    # supports the proposed conclusion. Review the surviving cited candidates
+    # in batches once, after both Builder and Reconciler have contributed.
+    semantic_result = None
+    if not mock:
+        yield PipelineEvent(
+            seq=seq,
+            stage="auditor",
+            event_type="stage_started",
+            payload={"mode": "semantic", "candidates": len(passed)},
+            message="独立内容复核：逐条核对引文是否支撑结论",
+        )
+        seq += 1
+        semantic_result = semantic_audit.review(passed, materials, rules, crime_id)
+        if semantic_result.performed:
+            passed = semantic_result.findings
+            intercepted += len(semantic_result.rejected)
+            for finding, reason in semantic_result.rejected:
+                yield PipelineEvent(
+                    seq=seq,
+                    stage="auditor",
+                    event_type="finding_intercepted",
+                    payload={
+                        "reason": "semantic_unsupported",
+                        "type": finding.type,
+                        "statement_head": finding.statement[:40],
+                        "detail": reason,
+                    },
+                    message=f"内容复核拦截 [{finding.type}] {finding.statement[:24]}…：{reason}",
+                )
+                seq += 1
+        yield PipelineEvent(
+            seq=seq,
+            stage="auditor",
+            event_type="stage_completed",
+            payload={
+                "mode": "semantic",
+                "performed": semantic_result.performed,
+                "rejected": len(semantic_result.rejected),
+                "uncertain": [
+                    {"statement_head": finding.statement[:40], "reason": reason}
+                    for finding, reason in semantic_result.uncertain
+                ],
+                "engine": (
+                    f"{semantic_result.provider}/{semantic_result.model}"
+                    if semantic_result.performed
+                    else "unavailable"
+                ),
+                "error": semantic_result.error,
+            },
+            message=(
+                f"独立内容复核完成：拦截 {len(semantic_result.rejected)} 条，"
+                f"待人工核对 {len(semantic_result.uncertain)} 条"
+                if semantic_result.performed
+                else "独立内容复核不可用：保留来源校验结果，未宣称完成语义审计"
+            ),
+        )
+        seq += 1
+
     # Stage 4 · Adjudicator（完整性门/去重/排序）
     yield PipelineEvent(
         seq=seq,
@@ -552,14 +608,26 @@ def review_iter(
             seq += 1
 
     # Stage 5 · 审计记录
+    auditor_model = (
+        f"{semantic_result.provider}/{semantic_result.model}"
+        if semantic_result and semantic_result.performed
+        else "python/structural-only"
+    )
     models = {
         "builder": f"{b_meta['provider']}/{b_meta['model']}",
-        "auditor": f"{MODEL_ROUTES['auditor'].provider}/{MODEL_ROUTES['auditor'].model}",
+        "auditor": auditor_model,
     }
     record = make_record(
         case_id=case_id,
         models=models,
-        prompt_versions={"builder": b_meta["prompt_version"], "auditor": AUDITOR_PROMPT_VERSION},
+        prompt_versions={
+            "builder": b_meta["prompt_version"],
+            "auditor": (
+                semantic_audit.PROMPT_VERSION
+                if semantic_result and semantic_result.performed
+                else "none"
+            ),
+        },
         conclusions=final,
         intercepted=intercepted,
         escalation_count=0,
