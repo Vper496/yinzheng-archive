@@ -4,6 +4,7 @@
 Key 就绪后零代码切换：同一接口，OpenAI 兼容 REST。
 审计要求：每次真实调用记录 provider/model/版本（进 AuditRecord）。
 """
+
 from __future__ import annotations
 
 import json
@@ -29,21 +30,36 @@ def _mock_reply(role: str, prompt: str, fixture: dict[str, Any] | None) -> str:
     return json.dumps({"findings": [], "coverage": []}, ensure_ascii=False)
 
 
-def chat(role: str, system: str, user: str, *, fixture: dict | None = None,
-         json_mode: bool = True, force_mock: bool = False) -> LLMReply:
+def chat(
+    role: str,
+    system: str,
+    user: str,
+    *,
+    fixture: dict | None = None,
+    json_mode: bool = True,
+    force_mock: bool = False,
+) -> LLMReply:
     """按角色路由调用大模型（整包版）。Key 缺失或 force_mock → Mock。
     委托 chat_iter 单实现；reply.content 恒为权威全文。"""
     reply: LLMReply | None = None
-    for kind, val in chat_iter(role, system, user, fixture=fixture,
-                               json_mode=json_mode, force_mock=force_mock):
+    for kind, val in chat_iter(
+        role, system, user, fixture=fixture, json_mode=json_mode, force_mock=force_mock
+    ):
         if kind == "reply":
             reply = val
     assert reply is not None, "chat_iter 必然产出 reply"
     return reply
 
 
-def chat_iter(role: str, system: str, user: str, *, fixture: dict | None = None,
-              json_mode: bool = True, force_mock: bool = False):
+def chat_iter(
+    role: str,
+    system: str,
+    user: str,
+    *,
+    fixture: dict | None = None,
+    json_mode: bool = True,
+    force_mock: bool = False,
+):
     """流式版 chat（D22 真流式）：逐步 yield ("delta", 文本增量)，最后 yield ("reply", LLMReply)。
 
     真实调用在模型生成过程中持续吐增量——消费方（builder.build_stream）据此
@@ -61,21 +77,24 @@ def chat_iter(role: str, system: str, user: str, *, fixture: dict | None = None,
 
     # 真实调用：OpenAI 兼容 REST（智谱/DeepSeek 均兼容）
     import requests  # 延迟导入，Mock 模式零依赖
+
     endpoints = {
         "zhipu": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
         "deepseek": "https://api.deepseek.com/chat/completions",
     }
     payload = {
         "model": route.model,
-        "messages": [{"role": "system", "content": system},
-                     {"role": "user", "content": user}],
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "temperature": route.temperature,
         # 思考型 flash（glm-5.3-flash 默认带思考链）+大 JSON：默认 max_tokens(1024)必截断
         "max_tokens": 16384,
         "stream": True,  # 流式：字节持续到达，超时语义可靠且进度可见
         # glm-5.3 系始终思考：low 档防思考链吃光 max_tokens（实测 trivial 任务 102→4 tokens）
-        **({"reasoning_effort": route.reasoning_effort}
-           if route.provider == "zhipu" and route.reasoning_effort else {}),
+        **(
+            {"reasoning_effort": route.reasoning_effort}
+            if route.provider == "zhipu" and route.reasoning_effort
+            else {}
+        ),
         **({"response_format": {"type": "json_object"}} if json_mode else {}),
     }
     # 生成大 JSON 全程可达数分钟（案例实测端到端 8~17 分钟）；读超时=字节间隔上限
@@ -108,13 +127,21 @@ def chat_iter(role: str, system: str, user: str, *, fixture: dict | None = None,
             content = "".join(collected).strip()
             if not content:
                 raise RuntimeError("流式返回空 content（思考链耗尽或截断，检查 max_tokens）")
-            yield ("reply", LLMReply(content=content, provider=route.provider,
-                                     model=route.model, mock=False))
+            yield (
+                "reply",
+                LLMReply(content=content, provider=route.provider, model=route.model, mock=False),
+            )
             return
-        except (requests.Timeout, requests.ConnectionError) as e:
+        except (
+            requests.Timeout,
+            requests.ConnectionError,
+            requests.exceptions.ChunkedEncodingError,
+        ) as e:
             last_err = e
-            print(f"[llm] {route.provider} 第{attempt}次超时/断连，{'重试' if attempt == 1 else '放弃'}",
-                  flush=True)
+            print(
+                f"[llm] {route.provider} 第{attempt}次超时/断连，{'重试' if attempt == 1 else '放弃'}",
+                flush=True,
+            )
             if attempt == 1:
                 yield ("reset", None)  # 通知增量消费方清空状态，防重试导致重复候选
     raise RuntimeError(f"LLM 调用重试后仍失败（{route.provider}/{route.model}）") from last_err
