@@ -114,7 +114,11 @@ class JevGates:
     def coverage_verdict(self, element_desc: str, evidence_digest: str) -> GateResult:
         choices = list(CRITERIA_COVERAGE)
         prompt = (
-            f"判断要件「{element_desc}」的证据覆盖情况。\n现有证据摘要：{evidence_digest[:600]}"
+            f"判断要件「{element_desc}」的证据覆盖情况。\n现有证据摘要：{evidence_digest}\n"
+            "判定标准：" + json.dumps(CRITERIA_COVERAGE, ensure_ascii=False) + "\n"
+            "材料记载冲突或关键核验尚待补充属于证据未完整覆盖，应判partial；"
+            "disputed仅用于明确的学理或实务法律争议，不能用它代替事实待查。"
+            "不能只因材料类型已经存在就忽略其中未解释的关键差异而判covered。"
         )
         return self._with_fallback(
             lambda: _via_jev(self.client, prompt, choices, CRITERIA_COVERAGE),

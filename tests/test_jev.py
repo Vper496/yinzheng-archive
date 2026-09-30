@@ -4,12 +4,13 @@
 ③置信度过低 → 降级；④四插槽输出形状与合法性。
 """
 
+import json
 import sys
 
 import pytest
 
 sys.path.insert(0, ".")
-from app.jev import JevClient, JevGates
+from app.jev import JevClient, JevGates  # noqa: E402
 
 
 def _ok_transport(choice: str, confidence: float = 0.9):
@@ -102,3 +103,35 @@ def test_criteria_carries_substantive_standard():
     assert "形式补正" in crit["low"] or "补充即可" in crit["low"]
     # prompt 须含禁止一律判高的纪律
     assert "一律判 high" in captured["prompt"] or "禁止" in captured["prompt"]
+
+
+@pytest.mark.parametrize("degraded", [False, True])
+def test_coverage_keeps_full_evidence_and_the_same_criteria_on_both_routes(monkeypatch, degraded):
+    from app.agents.llm import LLMReply
+    from app.jev.gates import CRITERIA_COVERAGE, llm
+
+    observed = {}
+    digest = "材料已在卷。" * 180 + "末尾明确记载同一对象数值冲突，解释与核验仍待补充。"
+
+    def transport(model, prompt, choices, timeout, criteria=None):
+        observed["jev_prompt"] = prompt
+        assert digest in prompt
+        assert criteria == CRITERIA_COVERAGE
+        if degraded:
+            raise TimeoutError("模拟服务不可用")
+        return _ok_transport("partial")(model, prompt, choices, timeout, criteria)
+
+    def chat(role, system, user, **kwargs):
+        assert role == "auditor"
+        observed["fallback_prompt"] = user
+        assert digest in user
+        assert all(standard in user for standard in CRITERIA_COVERAGE.values())
+        return LLMReply(json.dumps({"choice": "partial", "confidence": 0.9}), "test", "test", False)
+
+    monkeypatch.setattr(llm, "chat", chat)
+    result = JevGates(client=JevClient(transport=transport)).coverage_verdict("客观结果", digest)
+    assert result.choice == "partial" and result.degraded == degraded
+    if degraded:
+        assert observed["fallback_prompt"].startswith(observed["jev_prompt"])
+    else:
+        assert "fallback_prompt" not in observed

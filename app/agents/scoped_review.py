@@ -15,10 +15,12 @@ from pathlib import Path
 from ..schemas import Finding
 from . import llm
 
-PROMPT_VERSION = "scoped-review-v5"
+PROMPT_VERSION = "scoped-review-v6"
 
 SOURCE_SYSTEM = (
     "你只负责核对卷内事实，不判断罪名、证据排除或最终结论。"
+    "只核对当前candidate包含的事实主张；相邻段落用于核实或反驳这些主张，"
+    "不得另外发掘不属于当前候选的其他异常或冲突。"
     "每个 material_id 是一段材料；同一个 source_file 的多个编号属于同一文书。"
     "文书目录覆盖本次输入的全部文书，摘录只覆盖所选段落。"
     "同一个 source_file 的相邻段落也可能记载候选声称缺失的手续，须逐段核对。"
@@ -35,6 +37,8 @@ REASON_SYSTEM = (
     "依据材料核对结果、当前少量原文和规则摘要；不要推定未展示材料全卷不存在。"
     "若一句话混有正确线索和错误推断，原结论判 unsupported 或 uncertain，"
     "在 preserve_point 中保留有据线索。"
+    "preserve_point与narrow_issue只能保留原候选内部的有据子主张，"
+    "不能从随附文书换成另一项原候选没有提出的问题。"
     "conflict 要区分不能并存的事实与统计分类口径错误；收到款项不等于知道付款人具体遭遇。"
     "procedure 不能从同文书其他段落未重复签名或哈希推定违规。"
     "若候选只是说'本块未见'，而同一文书另一段已记载该手续，原结论不成立；"
@@ -49,6 +53,8 @@ REASON_SYSTEM = (
 )
 TRIAGE_SYSTEM = (
     "你只判断上一层收窄建议是否含有值得进入待人工核验列表的具体问题。"
+    "仅处理原candidate及上一层preserve_point/narrow_issue中的问题；"
+    "禁止另找所附事实表中的其他异常，不能用另一问题替代当前被否定的候选。"
     "保留条件：所给材料明确支持两项不能并存的记载、同一对象的编号/数值不一致，"
     "或材料明确记载关键事实尚未查清且与当前要件直接相关。"
     "也保留材料明确记载、会影响证据解释的具体异常事实，且相关核验依据明确未附或未查清的线索；"
@@ -57,13 +63,15 @@ TRIAGE_SYSTEM = (
     "演示编号的内部记载仍可互相核对，但不能据此推定真实证据被调包或违法。"
     "只有正常流程、已有手续、泛称'本块未见'、摘录不完整、假设性违法、"
     "需要进一步核对才能知道是否有问题的空泛建议，均不保留。"
-    "如果原结论含有错误部分，但有另一项独立、具体且有原文支持的异常，只保留后者。"
+    "如果原结论内部同时包含错误部分和另一项独立、具体且有原文支持的异常，只保留后者。"
     "issue 只写需要核查的事实差异或明确待查环节，不写定罪、排除或补正的确定后果。"
     '只输出 JSON：{"keep_pending":true|false,"issue":"具体待核问题或空串",'
     '"source_ids":["所给material_id"],"reason":"简短理由"}。'
 )
 DEDUP_SYSTEM = (
     "你只负责比较这些已单独核对的候选结论是否针对同一事实核心。"
+    "以effective_issue为当前有效表述：已确认项取statement，待核项取triage.issue；"
+    "原statement或type不同不能阻止同一有效事实问题合并。"
     "不同金额、时间、资金方向、取证步骤或法律争点不得合并；"
     "同一问题换说法可以合并，即使引用段落不完全相同。"
     '只输出 JSON：{"groups":[{"ids":["...","..."],"reason":"..."}]}。'
@@ -399,6 +407,7 @@ def review(
                             "reason_check": item["reason_check"],
                             "triage": item["triage"],
                             "checked_source_ids": _reviewed_core(item)["source_ids"],
+                            "effective_issue": _reviewed_core(item)["issue"],
                         }
                         for item in eligible
                     ]

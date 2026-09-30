@@ -390,7 +390,20 @@ def test_confirmed_cross_type_duplicates_require_the_same_grounded_core(
         )
     responses.append(_reply({"groups": [{"ids": ["q0", "q1"], "reason": "模型提议同一问题"}]}))
     replies = iter(responses)
-    result = review([first, second], materials, {}, "crime133", chat_fn=lambda *_: next(replies))
+
+    def chat(role, system, user):
+        from app.agents.scoped_review import DEDUP_SYSTEM
+
+        if system == DEDUP_SYSTEM:
+            issues = json.loads(user)["issues"]
+            assert issues[0]["effective_issue"] == first.statement
+            assert issues[1]["effective_issue"] == (
+                first.statement if second_verdict == "uncertain" else second.statement
+            )
+            assert set(issues[0]["checked_source_ids"]) == {"M-1", "M-2"}
+        return next(replies)
+
+    result = review([first, second], materials, {}, "crime133", chat_fn=chat)
     assert result.performed and not result.error
     assert result.pending == []
     assert result.findings == ([first, second] if different_value else [first])

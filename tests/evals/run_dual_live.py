@@ -167,6 +167,7 @@ def main() -> None:
         "app/agents/llm.py",
         "app/orchestrator.py",
         "app/api/app.py",
+        "app/jev/gates.py",
     ]
     report = {
         "purpose": "preregistered dual-live synthetic diagnostic, not contest evaluation",
