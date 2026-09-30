@@ -9,7 +9,7 @@ from pathlib import Path
 from ..schemas import Citation, Finding
 from . import builder, llm
 
-PROMPT_VERSION = "functional-builder-v1"
+PROMPT_VERSION = "functional-builder-v2"
 FACT_SYSTEM = (
     "[functional:extract] 你只整理这一整份文书中的原子事实，不提出问题或法律结论。"
     "每个material_id是一段，同一文书各段须一起读取。保留人物、对象、编号、数值、时间、"
@@ -37,23 +37,47 @@ COMMON_SYSTEM = (
     '"remediation":"需核查事项"}]}。没有具体问题则findings为空。'
 )
 CONFLICT_SYSTEM = (
-    "[functional:conflicts] 你只比对跨文书事实，包括同一对象的编号、数值、部位、等级、"
-    "时间及统计口径。先核对是否同一对象、同一时点或同一版本，"
-    "不同时间或可并存事实不必矛盾。问题应引用差异两侧的fact_ids。"
-) + COMMON_SYSTEM
+    (
+        "[functional:conflicts] 你只比对跨文书事实，包括同一对象的编号、数值、部位、等级、"
+        "时间及统计口径。先核对是否同一对象、同一时点或同一版本，"
+        "不同时间或可并存事实不必矛盾。问题应引用差异两侧的fact_ids。"
+    )
+    + COMMON_SYSTEM
+    + (
+        "本任务type只允许conflict，不报缺口或程序。每项独立差异单独一个候选，"
+        "不能把不同属性的两项差异塞进一句结论；rule_ref选择与该差异最直接相关的要件，"
+        "不能因其可能间接影响多个要件就复制多份候选。"
+    )
+)
 PROCEDURE_SYSTEM = (
-    "[functional:procedure] 你只根据程序事实卡和程序核对规则找具体程序待查事项。"
-    "相邻段落记录的签名、资质、交接、告知与时机均有效，不能要求每段重复。"
-    "条件性核对项先判断本案是否触发；规则法条未核实或后果附条件时不得作确定推断。"
-) + COMMON_SYSTEM
+    (
+        "[functional:procedure] 你只根据程序事实卡和程序核对规则找具体程序待查事项。"
+        "相邻段落记录的签名、资质、交接、告知与时机均有效，不能要求每段重复。"
+        "条件性核对项先判断本案是否触发；规则法条未核实或后果附条件时不得作确定推断。"
+    )
+    + COMMON_SYSTEM
+    + (
+        "本任务type只允许procedure。跨文书编号、部位、数值或等级差异由独立任务负责，"
+        "本任务不得重复产出这些冲突。只是法律评价尚待综合审查而取证已齐备时，不构成程序缺陷。"
+    )
+)
 ELEMENT_SYSTEM = (
-    "[functional:element] 你只分析当前一个要件与全卷事实的关系。"
-    "逐类说明哪些证据已有、哪些关键环节明确待查，识别本案实际适用的路径；"
-    "本案没有加重结果或特定程序线索时，不能把其材料列为必缺。"
-    "不要给covered/partial/missing分类，该分类由独立判断门完成。"
-    '除findings外增加analysis对象：{"fact_ids":["与要件相关的事实"],'
-    '"note":"逐类说明已有证据、待查环节以及不适用路径及理由"}。'
-) + COMMON_SYSTEM
+    (
+        "[functional:element] 你只分析当前一个要件与全卷事实的关系。"
+        "逐类说明哪些证据已有、哪些关键环节明确待查，识别本案实际适用的路径；"
+        "本案没有加重结果或特定程序线索时，不能把其材料列为必缺。"
+        "不要给covered/partial/missing分类，该分类由独立判断门完成。"
+        '除findings外增加analysis对象：{"fact_ids":["与要件相关的事实"],'
+        '"note":"逐类说明已有证据、待查环节以及不适用路径及理由"}。'
+    )
+    + COMMON_SYSTEM
+    + (
+        "本任务findings只允许gap：仅报告当前要件实际适用路径的必要证据或明确待查环节。"
+        "跨文书差异和程序手续由其他专项任务负责，不在此重复产出，必要时在analysis.note说明影响。"
+        "已经明确的成年人年龄不会因其他要件的等级差异变成不确定年龄；"
+        "未触发加重结果时在analysis.note解释不适用，findings为空，不能先报缺再说不适用。"
+    )
+)
 MERGE_SYSTEM = (
     "[functional:assemble] 你只汇总已有候选，识别同一事实问题的重复项。"
     "不生成新结论、不改变候选内容，不合并不同数值、部位、时间或独立争点。"
@@ -116,12 +140,16 @@ def _fact_ids(value: object, facts: dict[str, dict]) -> list[str]:
     return list(dict.fromkeys(value))
 
 
-def _candidates(data: dict, facts: dict[str, dict], refs: set[str], logs: dict) -> list[dict]:
+def _candidates(
+    data: dict, facts: dict[str, dict], refs: set[str], logs: dict, allowed_types: set[str]
+) -> list[dict]:
     raw = data.get("findings")
     if not isinstance(raw, list):
         raise ValueError("Specialist requires a findings array")
     result = []
     for candidate in raw:
+        if candidate.get("type") not in allowed_types:
+            raise ValueError("Specialist exceeded its assigned finding type")
         if candidate.get("rule_ref") not in refs:
             raise ValueError("Specialist references a foreign rule")
         ids = _fact_ids(candidate.get("fact_ids"), facts)
@@ -153,13 +181,11 @@ def _assemble(data: dict, candidates: list[dict]) -> list[Finding]:
         raise ValueError("Assembly requires duplicate groups")
     by_id = {f"c{index}": candidate for index, candidate in enumerate(candidates)}
     removed: set[str] = set()
-    seen: set[str] = set()
     for group in groups:
         if not isinstance(group, list) or len(group) < 2 or len(group) != len(set(group)):
             raise ValueError("Invalid assembly duplicate group")
-        if any(mid not in by_id or mid in seen for mid in group):
-            raise ValueError("Assembly references an unknown or reused candidate")
-        seen.update(group)
+        if any(mid not in by_id for mid in group):
+            raise ValueError("Assembly references an unknown candidate")
         first = by_id[group[0]]
         # A model's duplicate proposal cannot suppress an independent source fact.
         if all(
@@ -258,6 +284,7 @@ def build(
         by_fact,
         refs,
         logs,
+        {"conflict"},
     )
     procedure_facts = [
         fact
@@ -281,6 +308,7 @@ def build(
             procedure_by_id,
             refs,
             logs,
+            {"procedure"},
         )
     )
     coverage = []
@@ -297,7 +325,7 @@ def build(
                 "facts": facts,
             },
         )
-        candidates.extend(_candidates(data, by_fact, {ref}, logs))
+        element_candidates = _candidates(data, by_fact, {ref}, logs, {"gap"})
         analysis = data.get("analysis", {})
         linked = _fact_ids(analysis.get("fact_ids"), by_fact)
         note = analysis.get("note")
@@ -306,6 +334,8 @@ def build(
         gate = coverage_gate.coverage_verdict(element.get("desc", ""), note)
         if gate.choice not in builder._COVERAGE_VERDICTS:
             raise ValueError("Coverage gate returned an invalid verdict")
+        if gate.choice != "not_applicable":
+            candidates.extend(element_candidates)
         coverage.append(
             {
                 "element_id": element["element_id"],

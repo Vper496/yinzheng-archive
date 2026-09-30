@@ -152,6 +152,34 @@ def test_assembly_cannot_merge_different_facts_even_if_model_says_duplicate():
     assert len(result) == 2
 
 
+def test_assembly_overlapping_groups_preserve_independent_facts():
+    from app.schemas import Finding
+
+    candidates = [
+        {
+            "finding": Finding(type="conflict", statement="混合", rule_ref="R-crime234-elm3"),
+            "fact_ids": ["f0", "f1", "f2"],
+        },
+        {
+            "finding": Finding(type="conflict", statement="部位", rule_ref="R-crime234-elm3"),
+            "fact_ids": ["f0", "f1"],
+        },
+        {
+            "finding": Finding(type="conflict", statement="等级", rule_ref="R-crime234-elm3"),
+            "fact_ids": ["f0", "f2"],
+        },
+    ]
+    result = functional_builder._assemble(
+        {"duplicate_groups": [["c0", "c1"], ["c0", "c2"]]}, candidates
+    )
+    assert len(result) == 3
+
+
+def test_specialist_cannot_publish_other_tasks_finding_types():
+    with pytest.raises(ValueError, match="assigned finding type"):
+        functional_builder._candidates({"findings": [{"type": "conflict"}]}, {}, set(), {}, {"gap"})
+
+
 def test_functional_pipeline_passes_grounded_candidates_to_real_review_path(monkeypatch):
     from app import orchestrator
     from app.agents.scoped_review import ScopedReviewResult
