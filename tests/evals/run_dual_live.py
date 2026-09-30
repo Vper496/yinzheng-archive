@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from app.agents import llm  # noqa: E402
+from app.agents import llm, scoped_review  # noqa: E402
 from app.config import MODEL_ROUTES, llm_ready  # noqa: E402
 from app.orchestrator import RunOutcome, load_rules, review_iter  # noqa: E402
 from app.schemas import Material  # noqa: E402
@@ -60,7 +60,16 @@ def main() -> None:
         if kwargs.get("force_mock") or kwargs.get("fixture"):
             raise RuntimeError("Dual-live run cannot use fixtures or Mock")
         task_match = re.search(r"\[functional:([^]]+)\]", system)
-        task = task_match.group(1) if task_match else "review_or_gate"
+        task = (
+            task_match.group(1)
+            if task_match
+            else {
+                scoped_review.SOURCE_SYSTEM: "source_check",
+                scoped_review.REASON_SYSTEM: "reason_check",
+                scoped_review.TRIAGE_SYSTEM: "triage",
+                scoped_review.DEDUP_SYSTEM: "dedup",
+            }.get(system, "review_or_gate")
+        )
         begun = time.monotonic()
         with lock:
             call = {

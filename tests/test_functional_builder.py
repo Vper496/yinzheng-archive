@@ -85,6 +85,8 @@ def _chat(role, system, user):
         return _reply({"findings": []})
     if system == functional_builder.ELEMENT_SYSTEM:
         assert payload["rule_ref"] == "R-crime234-elm3"
+        assert payload["specialist_findings"][0]["type"] == "conflict"
+        assert payload["specialist_findings"][0]["fact_ids"] == ["f0", "f2"]
         return _reply(
             {
                 "findings": [],
@@ -223,6 +225,22 @@ def test_assembly_overlapping_groups_preserve_independent_facts():
         {"duplicate_groups": [["c0", "c1"], ["c0", "c2"]]}, candidates
     )
     assert len(result) == 3
+
+
+def test_assembly_reversed_overlapping_duplicates_cannot_remove_every_copy():
+    from app.schemas import Finding
+
+    candidates = [
+        {
+            "finding": Finding(type="conflict", statement=f"同一问题{index}", rule_ref="R-X"),
+            "fact_ids": ["f0", "f1"],
+        }
+        for index in range(3)
+    ]
+    result = functional_builder._assemble(
+        {"duplicate_groups": [["c0", "c1"], ["c1", "c0"], ["c2", "c1"]]}, candidates
+    )
+    assert result == [candidates[0]["finding"]]
 
 
 def test_specialist_cannot_publish_other_tasks_finding_types():

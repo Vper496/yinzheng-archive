@@ -15,7 +15,7 @@ from pathlib import Path
 from ..schemas import Finding
 from . import llm
 
-PROMPT_VERSION = "scoped-review-v4"
+PROMPT_VERSION = "scoped-review-v5"
 
 SOURCE_SYSTEM = (
     "你只负责核对卷内事实，不判断罪名、证据排除或最终结论。"
@@ -111,6 +111,54 @@ def _same_pending_problem(left: dict, right: dict) -> bool:
     right_pairs = _bigrams(right_triage["issue"])
     total = len(left_pairs) + len(right_pairs)
     return bool(total) and 2 * len(left_pairs & right_pairs) / total >= 0.5
+
+
+def _reviewed_core(item: dict) -> dict:
+    if item["reason_check"]["verdict"] != "supported":
+        return item["triage"]
+    return {
+        "issue": item["finding"].statement,
+        "source_ids": list(
+            dict.fromkeys(
+                mid
+                for fact in item["source_check"]["facts"]
+                if fact["status"] == "supported"
+                for mid in fact["source_ids"]
+            )
+        ),
+    }
+
+
+def _same_reviewed_problem(left: dict, right: dict) -> bool:
+    if all(item["reason_check"]["verdict"] != "supported" for item in (left, right)):
+        return _same_pending_problem(left, right)
+    if left["finding"].rule_ref != right["finding"].rule_ref:
+        return False
+    left_core, right_core = _reviewed_core(left), _reviewed_core(right)
+    left_ids, right_ids = set(left_core["source_ids"]), set(right_core["source_ids"])
+    if (
+        not left_ids
+        or not right_ids
+        or len(left_ids & right_ids) < min(2, len(left_ids), len(right_ids))
+    ):
+        return False
+    left_issue, right_issue = left_core["issue"], right_core["issue"]
+    left_anchors, right_anchors = _issue_anchors(left_issue), _issue_anchors(right_issue)
+    if left_anchors - right_anchors and right_anchors - left_anchors:
+        return False
+    from .adjudicator import Adjudicator
+
+    left_numbers = Adjudicator._statement_numeric_anchors(left_issue)
+    right_numbers = Adjudicator._statement_numeric_anchors(right_issue)
+    if any(
+        values and right_numbers[kind] and values != right_numbers[kind]
+        for kind, values in left_numbers.items()
+    ):
+        return False
+    left_pairs, right_pairs = _bigrams(left_issue), _bigrams(right_issue)
+    # A gap can repeat the same core inside a longer explanation of missing records.
+    smaller = min(len(left_pairs), len(right_pairs))
+    return bool(smaller) and len(left_pairs & right_pairs) / smaller >= 0.5
 
 
 def _inventory(materials: list[dict]) -> list[dict]:
@@ -326,6 +374,7 @@ def review(
                     "id": item_id,
                     "finding": finding,
                     "sources": sources,
+                    "source_check": evidence,
                     "reason_check": judgment,
                     "triage": triage,
                 }
@@ -349,6 +398,7 @@ def review(
                             "statement": item["finding"].statement,
                             "reason_check": item["reason_check"],
                             "triage": item["triage"],
+                            "checked_source_ids": _reviewed_core(item)["source_ids"],
                         }
                         for item in eligible
                     ]
@@ -385,17 +435,19 @@ def review(
     duplicate_of: dict[str, str] = {}
     for group in groups:
         members = [by_result_id[item_id] for item_id in group["ids"]]
-        # Adjudicator handles confirmed findings. Pending proposals are grouped
-        # by the narrower issue and its sources; original candidate types may differ.
-        if any(item["reason_check"]["verdict"] == "supported" for item in members):
-            continue
-        if any(not _same_pending_problem(members[0], item) for item in members[1:]):
+        # Cross-type copies also need a common grounded core; model groups alone
+        # cannot erase a separate amount, time, object or source-supported issue.
+        if any(not _same_reviewed_problem(members[0], item) for item in members[1:]):
             continue
 
-        def rank(item: dict) -> tuple[int, int]:
+        def rank(item: dict) -> tuple[bool, int, int]:
             cited = {citation.material_id for citation in item["finding"].citations}
-            supported = set(item["triage"]["source_ids"])
-            return (len(cited & supported), len(supported))
+            supported = set(_reviewed_core(item)["source_ids"])
+            return (
+                item["reason_check"]["verdict"] == "supported",
+                len(cited & supported),
+                len(supported),
+            )
 
         winner = max(members, key=rank)
         duplicate_of.update(

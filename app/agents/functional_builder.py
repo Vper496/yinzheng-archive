@@ -10,7 +10,7 @@ from typing import TypeVar
 from ..schemas import Citation, Finding
 from . import builder, llm
 
-PROMPT_VERSION = "functional-builder-v3"
+PROMPT_VERSION = "functional-builder-v4"
 T = TypeVar("T")
 FACT_SYSTEM = (
     "[functional:extract] 你只整理这一整份文书中的原子事实，不提出问题或法律结论。"
@@ -31,6 +31,7 @@ COMMON_SYSTEM = (
     "未触发的替代犯罪路径不得报缺；没有凶器线索不能要求凶器扣押。"
     "禁止直接推出有罪、无罪、调包、造假、排除证据或补正的确定法律后果。"
     "用fact_ids指向所给事实，不自造引文、材料位置或检索日志。"
+    "事实编号只放fact_ids数组，statement、remediation和analysis.note使用自然语言，不夹带fNN编号。"
     "type只能gap/conflict/procedure；rule_ref严格使用本次给出的编号。"
     "rule_ref是内部R-罪名-要件编号，不是法条名称、条号或legal_basis；"
     "只能逐字选用输入rules中的rule_ref（单要件任务使用输入rule_ref）。"
@@ -78,6 +79,8 @@ ELEMENT_SYSTEM = (
     + (
         "本任务findings只允许gap：仅报告当前要件实际适用路径的必要证据或明确待查环节。"
         "跨文书差异和程序手续由其他专项任务负责，不在此重复产出，必要时在analysis.note说明影响。"
+        "输入specialist_findings列出专项已发现的问题；这些问题所缺的解释、更正、复核或告知记录"
+        "也属于原专项问题，不得换成gap重复报告。只在analysis.note说明其对本要件的影响。"
         "已经明确的成年人年龄不会因其他要件的等级差异变成不确定年龄；"
         "未触发加重结果时在analysis.note解释不适用，findings为空，不能先报缺再说不适用。"
     )
@@ -210,7 +213,13 @@ def _assemble(data: dict, candidates: list[dict]) -> list[Finding]:
     if not isinstance(groups, list):
         raise ValueError("Assembly requires duplicate groups")
     by_id = {f"c{index}": candidate for index, candidate in enumerate(candidates)}
-    removed: set[str] = set()
+    representatives = {mid: mid for mid in by_id}
+
+    def representative(mid: str) -> str:
+        while representatives[mid] != mid:
+            mid = representatives[mid]
+        return mid
+
     for group in groups:
         if (
             not isinstance(group, list)
@@ -229,8 +238,11 @@ def _assemble(data: dict, candidates: list[dict]) -> list[Finding]:
             and set(item["fact_ids"]) == set(first["fact_ids"])
             for item in (by_id[mid] for mid in group)
         ):
-            removed.update(group[1:])
-    return [item["finding"] for mid, item in by_id.items() if mid not in removed]
+            roots = {representative(mid) for mid in group}
+            winner = min(roots, key=lambda mid: int(mid[1:]))
+            for mid in roots:
+                representatives[mid] = winner
+    return [item["finding"] for mid, item in by_id.items() if representative(mid) == mid]
 
 
 def build(
@@ -374,6 +386,15 @@ def build(
             lambda data: _candidates(data, procedure_by_id, refs, logs, {"procedure"}),
         )
     )
+    specialist_findings = [
+        {
+            "type": item["finding"].type,
+            "statement": item["finding"].statement,
+            "rule_ref": item["finding"].rule_ref,
+            "fact_ids": item["fact_ids"],
+        }
+        for item in candidates
+    ]
     coverage = []
     for element in elements:
         ref = f"R-{crime_id}-{element['element_id']}"
@@ -386,6 +407,7 @@ def build(
                 "element": element,
                 "document_inventory": inventory,
                 "facts": facts,
+                "specialist_findings": specialist_findings,
             },
             lambda data, ref=ref: (
                 _candidates(data, by_fact, {ref}, logs, {"gap"}),

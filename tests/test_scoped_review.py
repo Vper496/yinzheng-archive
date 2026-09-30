@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from app.agents.llm import LLMReply
 from app.agents.scoped_review import _sources, review
 from app.orchestrator import RunOutcome, review_iter
@@ -325,3 +327,72 @@ def test_pending_dedup_uses_narrow_issue_across_original_types():
     assert result.performed
     assert len(result.pending) == 1
     assert result.duplicate_groups[0]["ids"] == ["q0", "q1"]
+
+
+@pytest.mark.parametrize(
+    "second_verdict,different_value",
+    [("supported", False), ("uncertain", False), ("supported", True)],
+)
+def test_confirmed_cross_type_duplicates_require_the_same_grounded_core(
+    second_verdict, different_value
+):
+    first = Finding(
+        type="conflict",
+        statement="同一样本YS041的报告记载96mg/100ml，原始记录记载67mg/100ml，数值差异尚无解释",
+        rule_ref="R-crime133-elm2",
+        citations=[Citation(material_id="M-1", quoted_text="96mg/100ml")],
+    )
+    second = Finding(
+        type="gap",
+        statement=(
+            "在已检索范围内未发现同一样本的报告96mg/100ml与原始记录"
+            + ("60" if different_value else "67")
+            + "mg/100ml数值差异的解释"
+        ),
+        rule_ref=first.rule_ref,
+    )
+    materials = [
+        {"material_id": "M-1", "source_file": "报告.txt", "text": "YS041为96mg/100ml"},
+        {"material_id": "M-2", "source_file": "记录.txt", "text": "YS041为67mg/100ml及60mg/100ml"},
+    ]
+    source = _reply(
+        {
+            "facts": [
+                {"claim": "两项数值有据", "status": "supported", "source_ids": ["M-1", "M-2"]}
+            ],
+            "source_limit": "选中原文",
+        }
+    )
+    supported = _reply(
+        {"verdict": "supported", "reason": "数值差异有据", "preserve_point": "", "narrow_issue": ""}
+    )
+    responses = [source, supported, source]
+    responses.append(
+        _reply(
+            {
+                "verdict": second_verdict,
+                "reason": "只保留有据差异",
+                "preserve_point": "数值差异",
+                "narrow_issue": "数值差异",
+            }
+        )
+    )
+    if second_verdict != "supported":
+        responses.append(
+            _reply(
+                {
+                    "keep_pending": True,
+                    "issue": first.statement,
+                    "source_ids": ["M-1", "M-2"],
+                    "reason": "差异有据",
+                }
+            )
+        )
+    responses.append(_reply({"groups": [{"ids": ["q0", "q1"], "reason": "模型提议同一问题"}]}))
+    replies = iter(responses)
+    result = review([first, second], materials, {}, "crime133", chat_fn=lambda *_: next(replies))
+    assert result.performed and not result.error
+    assert result.pending == []
+    assert result.findings == ([first, second] if different_value else [first])
+    if not different_value:
+        assert result.rejected[0][1] == "duplicate of q0"
