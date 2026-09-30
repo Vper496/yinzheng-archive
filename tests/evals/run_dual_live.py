@@ -143,6 +143,7 @@ def main() -> None:
                 "conflicts": 1,
                 "procedure": 1,
                 "assemble": 1,
+                "rule_assignment": 1,
                 "element": len(
                     load_rules(ROOT / "data/standards/element_rules.yaml")[args.crime_id][
                         "elements"

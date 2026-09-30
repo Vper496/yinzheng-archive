@@ -93,6 +93,16 @@ def _chat(role, system, user):
                 "analysis": {"fact_ids": ["f0", "f2"], "note": "左右侧各有记载，差异待核"},
             }
         )
+    if system == functional_builder.RULE_SYSTEM:
+        assert payload["allowed_rules"] == [{"rule_ref": "R-crime234-elm3", "desc": "伤害行为结果"}]
+        return _reply(
+            {
+                "assignments": [
+                    {"id": item["id"], "rule_ref": "R-crime234-elm3"}
+                    for item in payload["candidates"]
+                ]
+            }
+        )
     assert system == functional_builder.MERGE_SYSTEM
     return _reply({"duplicate_groups": [], "note": "独立问题"})
 
@@ -112,6 +122,7 @@ def test_functional_tasks_preserve_whole_document_and_verified_sources():
         "conflicts",
         "procedure",
         "element:elm3",
+        "rule_assignment",
         "assemble",
     ]
     assert meta["provider"] == "zhipu"
@@ -246,6 +257,39 @@ def test_assembly_reversed_overlapping_duplicates_cannot_remove_every_copy():
 def test_specialist_cannot_publish_other_tasks_finding_types():
     with pytest.raises(ValueError, match="assigned finding type"):
         functional_builder._candidates({"findings": [{"type": "conflict"}]}, {}, set(), {}, {"gap"})
+
+
+def test_rule_assignment_preserves_sources_and_cannot_use_an_inactive_element():
+    from app.schemas import Citation, Finding
+
+    original = Finding(
+        type="conflict",
+        statement="等级差异",
+        rule_ref="R-X-inactive",
+        citations=[Citation(material_id="M1", quoted_text="原文")],
+    )
+    candidates = [{"finding": original, "fact_ids": ["f0", "f1"]}]
+    result = functional_builder._assign_rules(
+        {"assignments": [{"id": "c0", "rule_ref": "R-X-active"}]},
+        candidates,
+        {"R-X-active"},
+        {"R-X-active": ["L1"]},
+    )
+    assert result[0]["finding"].rule_ref == "R-X-active"
+    assert result[0]["finding"].search_log_ids == ["L1"]
+    assert result[0]["finding"].citations == original.citations
+    assert result[0]["finding"].statement == original.statement
+    assert result[0]["fact_ids"] == candidates[0]["fact_ids"]
+    assert original.rule_ref == "R-X-inactive"
+    with pytest.raises(ValueError, match="allowed rule"):
+        functional_builder._assign_rules(
+            {"assignments": [{"id": "c0", "rule_ref": "R-X-inactive"}]},
+            candidates,
+            {"R-X-active"},
+            {},
+        )
+    with pytest.raises(ValueError, match="omitted candidates"):
+        functional_builder._assign_rules({"assignments": []}, candidates, {"R-X-active"}, {})
 
 
 def test_functional_pipeline_passes_grounded_candidates_to_real_review_path(monkeypatch):

@@ -400,7 +400,7 @@ def test_confirmed_cross_type_duplicates_require_the_same_grounded_core(
             assert issues[1]["effective_issue"] == (
                 first.statement if second_verdict == "uncertain" else second.statement
             )
-            assert set(issues[0]["checked_source_ids"]) == {"M-1", "M-2"}
+            assert set(issues[0]["checked_source_ids"]) == {"M-1"}
         return next(replies)
 
     result = review([first, second], materials, {}, "crime133", chat_fn=chat)
@@ -409,3 +409,32 @@ def test_confirmed_cross_type_duplicates_require_the_same_grounded_core(
     assert result.findings == ([first, second] if different_value else [first])
     if not different_value:
         assert result.rejected[0][1] == "duplicate of q0"
+
+
+@pytest.mark.parametrize("different_topic", [False, True])
+def test_same_sources_allow_paraphrases_but_preserve_independent_topics(different_topic):
+    from app.agents.scoped_review import _same_reviewed_problem
+
+    statements = (
+        ["A041合同价格1000元与B041登记价格2000元矛盾", "A041合同数量10件与B041登记数量12件矛盾"]
+        if different_topic
+        else [
+            "A041合同价格1000元与B041登记价格2000元矛盾",
+            "依据A041和B041，交易单据显示2000元，相较1000元约定存在价款差额，应核对",
+        ]
+    )
+    items = [
+        {
+            "finding": Finding(
+                type="conflict",
+                statement=statement,
+                rule_ref="R-X",
+                citations=[Citation(material_id=mid, quoted_text="原文") for mid in ("M1", "M2")],
+            ),
+            "source_check": {"facts": [{"status": "supported", "source_ids": ["M1", "M2"]}]},
+            "reason_check": {"verdict": "supported"},
+            "triage": None,
+        }
+        for statement in statements
+    ]
+    assert _same_reviewed_problem(*items) is not different_topic

@@ -15,7 +15,7 @@ from pathlib import Path
 from ..schemas import Finding
 from . import llm
 
-PROMPT_VERSION = "scoped-review-v6"
+PROMPT_VERSION = "scoped-review-v7"
 
 SOURCE_SYSTEM = (
     "你只负责核对卷内事实，不判断罪名、证据排除或最终结论。"
@@ -39,6 +39,8 @@ REASON_SYSTEM = (
     "在 preserve_point 中保留有据线索。"
     "preserve_point与narrow_issue只能保留原候选内部的有据子主张，"
     "不能从随附文书换成另一项原候选没有提出的问题。"
+    "材料只支持某人陈述未收到通知时，不能据此确认机关实际上未送达、未告知或未保障权利；"
+    "含这些扩展的原结论应判uncertain，保留当事人陈述并收窄为核查通知记录。"
     "conflict 要区分不能并存的事实与统计分类口径错误；收到款项不等于知道付款人具体遭遇。"
     "procedure 不能从同文书其他段落未重复签名或哈希推定违规。"
     "若候选只是说'本块未见'，而同一文书另一段已记载该手续，原结论不成立；"
@@ -124,16 +126,18 @@ def _same_pending_problem(left: dict, right: dict) -> bool:
 def _reviewed_core(item: dict) -> dict:
     if item["reason_check"]["verdict"] != "supported":
         return item["triage"]
+    checked = list(
+        dict.fromkeys(
+            mid
+            for fact in item["source_check"]["facts"]
+            if fact["status"] == "supported"
+            for mid in fact["source_ids"]
+        )
+    )
+    cited = {citation.material_id for citation in item["finding"].citations}
     return {
         "issue": item["finding"].statement,
-        "source_ids": list(
-            dict.fromkeys(
-                mid
-                for fact in item["source_check"]["facts"]
-                if fact["status"] == "supported"
-                for mid in fact["source_ids"]
-            )
-        ),
+        "source_ids": [mid for mid in checked if not cited or mid in cited],
     }
 
 
@@ -163,6 +167,18 @@ def _same_reviewed_problem(left: dict, right: dict) -> bool:
         for kind, values in left_numbers.items()
     ):
         return False
+    left_topics = Adjudicator._statement_topics(left_issue)
+    right_topics = Adjudicator._statement_topics(right_issue)
+    if left_topics and right_topics and left_topics.isdisjoint(right_topics):
+        return False
+    left_tags = Adjudicator._statement_issue_tags(left_issue)
+    right_tags = Adjudicator._statement_issue_tags(right_issue)
+    if left_tags and right_tags and left_tags != right_tags:
+        return False
+    # An explicit model group with the same two grounded sources need not use
+    # similar words; numeric, object and independent-topic guards still apply.
+    if left_ids == right_ids and len(left_ids) >= 2:
+        return True
     left_pairs, right_pairs = _bigrams(left_issue), _bigrams(right_issue)
     # A gap can repeat the same core inside a longer explanation of missing records.
     smaller = min(len(left_pairs), len(right_pairs))

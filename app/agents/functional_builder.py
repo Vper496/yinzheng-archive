@@ -10,7 +10,7 @@ from typing import TypeVar
 from ..schemas import Citation, Finding
 from . import builder, llm
 
-PROMPT_VERSION = "functional-builder-v4"
+PROMPT_VERSION = "functional-builder-v5"
 T = TypeVar("T")
 FACT_SYSTEM = (
     "[functional:extract] 你只整理这一整份文书中的原子事实，不提出问题或法律结论。"
@@ -89,6 +89,14 @@ MERGE_SYSTEM = (
     "[functional:assemble] 你只汇总已有候选，识别同一事实问题的重复项。"
     "不生成新结论、不改变候选内容，不合并不同数值、部位、时间或独立争点。"
     '只输出JSON：{"duplicate_groups":[["c0","c1"]],"note":"汇总依据"}。'
+)
+RULE_SYSTEM = (
+    "[functional:rule_assignment] 你只核对已有候选应归属哪个要件，不增删问题或改写内容。"
+    "结合要件描述、适用性分析与候选的事实核心，选最直接相关的内部rule_ref。"
+    "allowed_rules只包含本案实际适用或仍需核查的要件；未触发的加重或替代路径不得选用。"
+    "普通构成的疑点不能仅因涉及结果或等级，就挂到未触发的加重路径。"
+    "每个候选编号恰好出现一次，不创造规则或编号。"
+    '只输出JSON：{"assignments":[{"id":"c0","rule_ref":"所给编号"}]}。'
 )
 
 
@@ -206,6 +214,36 @@ def _analysis(data: dict, facts: dict[str, dict]) -> tuple[list[str], str]:
     if not isinstance(note, str) or not note.strip():
         raise ValueError("Element analysis requires an evidence explanation")
     return linked, note
+
+
+def _assign_rules(data: dict, candidates: list[dict], refs: set[str], logs: dict) -> list[dict]:
+    assignments = data.get("assignments")
+    if not isinstance(assignments, list):
+        raise ValueError("Rule assignment requires an assignments array")
+    by_id = {f"c{index}": item for index, item in enumerate(candidates)}
+    assigned = {}
+    for item in assignments:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("id"), str)
+            or item["id"] not in by_id
+            or item["id"] in assigned
+            or not isinstance(item.get("rule_ref"), str)
+            or item["rule_ref"] not in refs
+        ):
+            raise ValueError("Rule assignment must use each candidate once and an allowed rule")
+        assigned[item["id"]] = item["rule_ref"]
+    if set(assigned) != set(by_id):
+        raise ValueError("Rule assignment omitted candidates")
+    return [
+        {
+            **item,
+            "finding": item["finding"].model_copy(
+                update={"rule_ref": assigned[mid], "search_log_ids": logs[assigned[mid]]}
+            ),
+        }
+        for mid, item in by_id.items()
+    ]
 
 
 def _assemble(data: dict, candidates: list[dict]) -> list[Finding]:
@@ -448,6 +486,24 @@ def build(
                 "message": f"要件覆盖判断完成：{element['element_id']}（{gate.engine}）",
             }
         )
+    active_refs = {
+        f"R-{crime_id}-{item['element_id']}"
+        for item in coverage
+        if item["verdict"] != "not_applicable"
+    }
+    candidates = call(
+        "rule_assignment",
+        RULE_SYSTEM,
+        {
+            "allowed_rules": [item for item in rule_brief if item["rule_ref"] in active_refs],
+            "coverage": coverage,
+            "candidates": [
+                {"id": f"c{index}", **item["finding"].model_dump(mode="json")}
+                for index, item in enumerate(candidates)
+            ],
+        },
+        lambda data: _assign_rules(data, candidates, active_refs, logs),
+    )
     findings = call(
         "assemble",
         MERGE_SYSTEM,
