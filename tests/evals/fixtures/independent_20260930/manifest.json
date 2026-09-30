@@ -1,0 +1,70 @@
+{
+  "frozen_head": "61ecf9fbe59c20702d129fefca290fe343639863",
+  "source_commit": "10d1b8bb5236efcd3c18814102bca9dad3d55a5b",
+  "cases": {
+    "case01": {
+      "crime_id": "crime312",
+      "documents": 7,
+      "materials": 21,
+      "input_sha256": "093751e35ac85f854dfa6feaa5b3b10530174314e25880813af61ccb5ed46365",
+      "expectations_sha256": "b4aa48842005ca2646049314f0695a7843528cbac2240f47ec14e9ebbde28f6f"
+    },
+    "case02": {
+      "crime_id": "crime312",
+      "documents": 7,
+      "materials": 21,
+      "input_sha256": "564571b9e3432ef9aeb754d9a86b4754e50f07378ba029e4ee8fa21fd003e73b",
+      "expectations_sha256": "2d6aaa6266f9b957d5b54f72802d8a610ed01ea1dbd91b5e0819fff3280f046d"
+    },
+    "case03": {
+      "crime_id": "crime303",
+      "documents": 6,
+      "materials": 18,
+      "input_sha256": "eb364e2ffacd7a8c5be6bcafdcbb09522caddd04d91580acc2aa1e15a2dd2fd9",
+      "expectations_sha256": "97f229297e97183623797b83c52ca627c11b5998e2185a79edfbdf085988589c"
+    }
+  },
+  "frozen_files_sha256": {
+    "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/agents/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/agents/adjudicator.py": "bd72e64c04d22e4763f33116c882b1d4142e4e87a5d3d9f46ba4416f00bc17dd",
+    "app/agents/auditor.py": "e002fb622e4acfad32b3f9fb733fcbb8d00745b167f935e6fcc155757d75f70c",
+    "app/agents/builder.py": "bcdf5e935c39f4e5dbcbdd5e3244e1d1b104b8c4e31cd097b760b2c1f467e74b",
+    "app/agents/functional_builder.py": "3e8497953698aee83f577224fa48c71b4e78f9036622b06a32b5a01465ce93bf",
+    "app/agents/llm.py": "420881ae68d011f2012c077019c4d160870d26c2cf912ce1bc57ee3f147fbe3c",
+    "app/agents/reconciler.py": "50ec0072ea0f870c87f1562eab75135c247e0121c072390164ca652f01be2859",
+    "app/agents/scoped_review.py": "9843209ef2795532127ab0cfe92f342021c5fd7f843c877b011216e8ba8794ac",
+    "app/agents/semantic_audit.py": "f2ce1dc89dce210d91f0c9a5f6498025bdcef9e62a2487c0de3be05883055f9d",
+    "app/api/__init__.py": "800c3274b26d09a35e533d7b892e33212ab1a00125500d1097332fed57ee3d72",
+    "app/api/__main__.py": "c227b251aff971919b9361095d1a2f265b81f5ecff1521f609e49eb244ec9325",
+    "app/api/app.py": "6795044bcedf308c12b6d31575ac12cfc204b09e194fba0ea0ddbcac3bff9125",
+    "app/api/runstore.py": "782e71fe218f518cb99f79c4ccd8f9629b3ac9241ce530890ff993112d3ca824",
+    "app/audit.py": "c28c92570559d4fc243d9d624a28f2e97e976b625b742e40480104a3af870e1f",
+    "app/cli.py": "442e9701f68edd381e06c4732ca0a42c50cffbd3fb51929ffa7fe24646943d05",
+    "app/config.py": "a7ddd46014a867356528ef374af01fd874bcf88bf320f291a2f6e7f8b120f23f",
+    "app/corroboration/__init__.py": "07a6272dd4c66bd0c3216d0fa967e3a9a6c457f4e984df08e1fa5010b3899da4",
+    "app/documents/indictment.py": "9e8c736b174d4bd1323c07fbf260cda078c934bc8c47150e4a6edd1618223380",
+    "app/evidence/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/evidence/locator.py": "77e71d8faec7e1bd0fdc7f710d78ab46cec316bc14b076db5a1590f6a18b8725",
+    "app/ingest/__init__.py": "3f88f5b4da7ad4a596b59f151bec5e11ce89473e0d1d36e76cd276375148a3a3",
+    "app/ingest/generator.py": "23701243014aa2093de65eec919508497307b2047724bd6f26a2629e2ea56ec4",
+    "app/ingest/parser.py": "4d254cc278ef2b09ad04ac9c80f8c4b1fb00ff91b3e00a3e7c710a8e5d4ccce6",
+    "app/jev/__init__.py": "a549837faf37fb51ecf9d697f9c968a36ff436ae27a3594f185205795aa4a72f",
+    "app/jev/client.py": "fb8d9750b2c338790f3e09b1b8ecf7b071d3c24a0457b3ce86317dfa4f65a5b3",
+    "app/jev/gates.py": "4b04afa676af38d5ad32018f0261678ce2cfd90a4a5b72282633ca321dacb21c",
+    "app/knowledge/__init__.py": "c85d258afebf0ec86b6ffb6be47aab700d848bfb81c4ec86274e3e7f38b58fa7",
+    "app/knowledge/bm25.py": "b905d121e9c3907bb287ad76ac3a33ed757a0cbca5790d77a3dfe232ebd6f909",
+    "app/knowledge/kb_builder.py": "b3a0b8af348c5207746ccdf6e11390b7ab7fe8efce5bc540f6db71e7c1a9543a",
+    "app/knowledge/law_store.py": "415d2b0c12c8390ed8c33d899226d3daf59f6802b2cecc67f07fde8a76439d66",
+    "app/knowledge/vector_backend.py": "2a1a5ed4034cd8be8a48ee20cfdef278aaa302b070ab57fdd17f689fd81372d1",
+    "app/orchestrator.py": "fb4a41e6a9e23b50552525441924ba061f525d93032ce4b6fecab9f0956fb258",
+    "app/schemas.py": "a87b574b4e3944658652cef42e98625b2cae4a0107baf86539f6defac88d9d9c",
+    "app/timeline/__init__.py": "b2df8aad3d7c2bedd1f27d256420080ad95ef537ec9f982addab2a91d1d04cd7",
+    "app/timeline/extractor.py": "ed83a9c0426200e336b6619e77aaa32e9cee21acaa3b50399972f019ed20a9ac",
+    "data/standards/element_rules.yaml": "e45c7e04eead34ec76aaae5c29c6bf45cc38067b87304fcb96e3af8fa47c4317",
+    "data/standards/evidence_review_rules.yaml": "9d0f231208c960913004cfe99a57b5a1ca570566d3209f9c65fd37a666d6bc3f",
+    "data/standards/extract_judicial_rules.py": "2c76778a3170fd3e05c2ca6dca9beb799b041012afb9020806ed91d9a96f4f9e",
+    "data/standards/judicial_rules.json": "8a083126e48474796db0b9a178608b33e12487fb8ed1a844eddb33e8e6391b34"
+  },
+  "runner_sha256": "70b22e6e0694624180a65c77fa748d9bd1d56e81d6f70adab8bbaf21d086836d"
+}

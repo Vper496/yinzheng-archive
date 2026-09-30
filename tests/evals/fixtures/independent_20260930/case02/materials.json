@@ -1,0 +1,233 @@
+[
+  {
+    "material_id": "BLIND-indep0930case02-1-1",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "受案与身份核验",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/01_受案与身份核验.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-1-2",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "受案与身份核验",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/01_受案与身份核验.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "2026年5月17日，泽泉市丁某报案八台笔记本电脑被盗，清单序列号N01至N08。魏某29岁、许某33岁，身份材料、到案经过及责任能力情况均齐备；本案均为自然人，无单位及未成年人问题。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-1-3",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "受案与身份核验",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/01_受案与身份核验.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "5月18日许某在盗窃后联系魏某，魏某经营二手电脑店；同一辖区实施调查，无跨地协作。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-2-1",
+    "case_id": "BLIND",
+    "doc_type": "讯问笔录",
+    "title": "魏某讯问笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/02_魏某讯问笔录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-2-2",
+    "case_id": "BLIND",
+    "doc_type": "讯问笔录",
+    "title": "魏某讯问笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/02_魏某讯问笔录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "魏某说：许某告诉我八台电脑从丁某办公室偷出来的，我仍以每台2000元收购，共付16000元，知道赃物来源，计划转卖赚差价，没有参与先前盗窃。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-2-3",
+    "case_id": "BLIND",
+    "doc_type": "讯问笔录",
+    "title": "魏某讯问笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/02_魏某讯问笔录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "传唤手续、权利告知、起止时间及录音录像均在卷。魏某和两名侦查人员核对后逐页签名。魏某与许某非近亲属，无非法取证陈述。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-3-1",
+    "case_id": "BLIND",
+    "doc_type": "提取笔录",
+    "title": "聊天提取与交易记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/03_聊天提取与交易记录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-3-2",
+    "case_id": "BLIND",
+    "doc_type": "提取笔录",
+    "title": "聊天提取与交易记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/03_聊天提取与交易记录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "5月18日12时，许某实名账号X向魏某账号W发送八台电脑序列号及消息：从丁办公室偷的，八台一万六；魏某回复：我知道来源，按这个价格收。对应交付照片显示N01至N08。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-3-3",
+    "case_id": "BLIND",
+    "doc_type": "提取笔录",
+    "title": "聊天提取与交易记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/03_聊天提取与交易记录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "银行原始转账记录TX22显示魏某5月18日12时30分付许某16000元，双方账户、币种及用途已核对。手机全段数据由两名人员及见证人提取签名，原始载体封存、校验值一致；SIM-C02为合成字段。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-4-1",
+    "case_id": "BLIND",
+    "doc_type": "询问笔录",
+    "title": "上游证据与权属材料",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/04_上游证据与权属材料.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-4-2",
+    "case_id": "BLIND",
+    "doc_type": "询问笔录",
+    "title": "上游证据与权属材料",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/04_上游证据与权属材料.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "丁某陈述、办公室监控、许某供述、购买发票及资产登记共同对应八台N01至N08；监控显示许某5月17日拿走八台电脑，未获授权。查证材料说明上游盗窃事实及赃物同一性，附丁某和记录人员签名。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-4-3",
+    "case_id": "BLIND",
+    "doc_type": "询问笔录",
+    "title": "上游证据与权属材料",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/04_上游证据与权属材料.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "丁某申报八台电脑丢失，没有第九台，也无合法转让或借用。全部电脑权属丁某，已查询原始购货凭证。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-5-1",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "现场扣押及保管登记",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/05_现场扣押及保管登记.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-5-2",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "现场扣押及保管登记",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/05_现场扣押及保管登记.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "5月20日魏某店内扣押清单Q22载N01至N08八台笔记本电脑，照片逐台对应；两名侦查人员、魏某及见证人签名，清单两份交付入卷，现场无其他同案电脑。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-5-3",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "现场扣押及保管登记",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/05_现场扣押及保管登记.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "5月20日同批清单Q22的保管入库登记写收到九台电脑，封存批号BOX22；附页序列号只有N01至N08八项，登记人员签名。此批没有另行扣押、分批入库、更正登记或第九台来源记录。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-6-1",
+    "case_id": "BLIND",
+    "doc_type": "价格认定书",
+    "title": "价格认定意见及委托附件",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/06_价格认定意见及委托附件.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-6-2",
+    "case_id": "BLIND",
+    "doc_type": "价格认定书",
+    "title": "价格认定意见及委托附件",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/06_价格认定意见及委托附件.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "价格认定P22 V1签发于5月22日，委托物为Q22中的N01至N08八台电脑；逐项认定每台4000元，八项明细合计32000元，实物状态、基准日和原始购货凭证在附件对应。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-6-3",
+    "case_id": "BLIND",
+    "doc_type": "价格认定书",
+    "title": "价格认定意见及委托附件",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/06_价格认定意见及委托附件.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "同一P22 V1意见结论页认定上述八台总价值36000元，无其他项目、税费、另版意见或修正说明。机构和人员资格、有效期、签名盖章及送达回执完整。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-7-1",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "流向与处置说明",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/07_流向与处置说明.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-7-2",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "流向与处置说明",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/07_流向与处置说明.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "魏某收购后八台尚未转卖，店铺录像和进销存原始记录印证；无销售回款，16000元为收购价。权属核对后八台电脑返还丁某，返还清单逐项对应N01至N08，有接收签名。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case02-7-3",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "流向与处置说明",
+    "source_file": "data/cases/BLIND/sessions/indep0930case02/07_流向与处置说明.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "魏某供述一次收购并认罪，调查已记录明知因素和普通侵财上游，无50万元以上或新增损失、其他加重情形；价值与入库记录依据现存原件待审查，禁止仅凭收购价推定价值。",
+    "meta": null
+  }
+]

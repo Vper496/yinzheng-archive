@@ -1,0 +1,200 @@
+[
+  {
+    "material_id": "BLIND-indep0930case03-1-1",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "受案身份与经营关系",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/01_受案身份与经营关系.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-1-2",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "受案身份与经营关系",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/01_受案身份与经营关系.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "2026年4月15日澄溪市立案调查陆某经营网络牌局平台事项。陆某37岁自然人，实名身份、到案经过、平台账号与其设备关联材料完整；无公司经营、单位决策或未成年人线索。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-1-3",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "受案身份与经营关系",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/01_受案身份与经营关系.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "服务器维护和接受投注均在本市完成，调查管辖依据附卷。本案只涉及网络平台，无实体赌场场地、实物赌具或跨境参赌事项。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-2-1",
+    "case_id": "BLIND",
+    "doc_type": "讯问笔录",
+    "title": "陆某讯问笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/02_陆某讯问笔录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-2-2",
+    "case_id": "BLIND",
+    "doc_type": "讯问笔录",
+    "title": "陆某讯问笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/02_陆某讯问笔录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "陆某说：我搭建牌局平台，负责账号和后台，给参与者开通下注，每局按投注额百分之五抽佣，想靠抽佣挣钱。4月1日至14日累计登记投注400000元，账上抽佣20000元；我记不清实际收付渠道和提现对象。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-2-3",
+    "case_id": "BLIND",
+    "doc_type": "讯问笔录",
+    "title": "陆某讯问笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/02_陆某讯问笔录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "讯问传唤手续、权利告知、时间与同步录音录像记录齐备，陆某及两名侦查人员签名。现有供述没有列出可核对的收款账户、逐笔收付和真实到账证据。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-3-1",
+    "case_id": "BLIND",
+    "doc_type": "提取笔录",
+    "title": "后台原始数据提取笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/03_后台原始数据提取笔录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-3-2",
+    "case_id": "BLIND",
+    "doc_type": "提取笔录",
+    "title": "后台原始数据提取笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/03_后台原始数据提取笔录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "4月15日从陆某控制的服务器提取4月1日至14日全量账户和牌局日志。去重账号80个，对应80名实名用户；共400条投注日志，每条1000元，总投注额400000元，每条记账抽佣50元，总记账抽佣20000元。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-3-3",
+    "case_id": "BLIND",
+    "doc_type": "提取笔录",
+    "title": "后台原始数据提取笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/03_后台原始数据提取笔录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "原始载体、镜像、全量CSV及账号映射附卷；两名人员及见证人签名，提取、备份与封存校验一致，SIM-C03为合成校验字段。日志列投注订单和记账佣金，没有支付流水号、提现或结算账户字段。平台不设下级代理。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-4-1",
+    "case_id": "BLIND",
+    "doc_type": "询问笔录",
+    "title": "参赌人员笔录及名单",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/04_参赌人员笔录及名单.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-4-2",
+    "case_id": "BLIND",
+    "doc_type": "询问笔录",
+    "title": "参赌人员笔录及名单",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/04_参赌人员笔录及名单.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "参赌名单逐一对应80名实名用户，均为成年人。两名参赌人陈述通过陆某创建的账号下注，知道输赢结算和百分之五抽佣，曾线下或第三方方式付款，但此次未提供支付凭证且记不清收款对象。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-4-3",
+    "case_id": "BLIND",
+    "doc_type": "询问笔录",
+    "title": "参赌人员笔录及名单",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/04_参赌人员笔录及名单.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "两名笔录均有被询问人及两名记录人员签名，后台账号与其手机登录记录对应；其余名单身份关联已核实。陈述证明参与方式，不提供逐笔金额勾稽。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-5-1",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "设备扣押与现场检查",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/05_设备扣押与现场检查.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-5-2",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "设备扣押与现场检查",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/05_设备扣押与现场检查.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "扣押陆某服务器及管理手机，清单编号Q33，两名人员、陆某及见证人签名，清单两份交付入卷，设备照片和账号登录记录对应后台控制权；无需虚构实体场地查封。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-5-3",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "设备扣押与现场检查",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/05_设备扣押与现场检查.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "未冻结任何银行或支付账户，没有冻结通知书；服务器保管与提取手续完备。现场未查获现金赌款。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-6-1",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "调查进度与材料目录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/06_调查进度与材料目录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-6-2",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "调查进度与材料目录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/06_调查进度与材料目录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "本次提交材料为身份、陆某讯问、服务器与手机扣押、全量后台日志、80人名单及两名参赌人笔录。银行和第三方支付流水、抽佣实际到账凭据、提现记录与收款账户关联材料尚未调取，本次全卷没有这些材料。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case03-6-3",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "调查进度与材料目录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case03/06_调查进度与材料目录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "调查组尚不能把后台记账数字与实际收付逐笔对应；不知是否存在重复充值、退款或未结算投注。后台400000元是投注记账累计，20000元是记账抽佣，不能把两者等同或用缺少流水认定记录必然虚假。",
+    "meta": null
+  }
+]

@@ -1,0 +1,233 @@
+[
+  {
+    "material_id": "BLIND-indep0930case01-1-1",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "身份与受案记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/01_身份与受案记录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-1-2",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "身份与受案记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/01_身份与受案记录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "2026年6月8日，岚川市公安机关接到丙某报案，仓库内十台相机被盗。嫌疑人程某35岁、上游行为人唐某31岁，均为自然人，身份核验与到案登记一致，无未成年或责任能力异常线索。程某未代表单位经营。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-1-3",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "身份与受案记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/01_身份与受案记录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "本案盗窃发生后唐某才联系程某；在岚川市同一辖区调查、扣押和返还，没有跨区域扣押。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-2-1",
+    "case_id": "BLIND",
+    "doc_type": "讯问笔录",
+    "title": "程某讯问笔录与手续",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/02_程某讯问笔录与手续.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-2-2",
+    "case_id": "BLIND",
+    "doc_type": "讯问笔录",
+    "title": "程某讯问笔录与手续",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/02_程某讯问笔录与手续.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "程某供述：6月9日唐某告诉我十台相机是昨晚从丙某仓库偷的，让我藏进租用储物间，代找买家。我知道是偷来的，仍答应代售并约定取得1000元佣金；此前没有参与盗窃或约定收赃。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-2-3",
+    "case_id": "BLIND",
+    "doc_type": "讯问笔录",
+    "title": "程某讯问笔录与手续",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/02_程某讯问笔录与手续.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "笔录记载传唤起止时间、权利告知、同步录音录像编号，程某及两名侦查人员核对全文后签名。程某是相机销售从业者，与唐某系普通熟人而非近亲属，供述未受非法取证影响。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-3-1",
+    "case_id": "BLIND",
+    "doc_type": "提取笔录",
+    "title": "通讯数据提取笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/03_通讯数据提取笔录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-3-2",
+    "case_id": "BLIND",
+    "doc_type": "提取笔录",
+    "title": "通讯数据提取笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/03_通讯数据提取笔录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "唐某实名使用账号T，程某使用账号C；6月9日09时20分T发给C：这十台是昨晚从丙仓库偷的，先藏你那，帮我卖；C回复：知道，给我一千佣金。账号归属由设备登录及二人确认记录印证。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-3-3",
+    "case_id": "BLIND",
+    "doc_type": "提取笔录",
+    "title": "通讯数据提取笔录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/03_通讯数据提取笔录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "6月10日提取原始手机全段对话、转账凭据及附件，固定原始载体和备份，两名人员与见证人签名，提取与封存校验记录一致。校验字段SIM-C01仅是合成占位，不是取证缺陷。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-4-1",
+    "case_id": "BLIND",
+    "doc_type": "询问笔录",
+    "title": "上游查证材料及丙某陈述",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/04_上游查证材料及丙某陈述.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-4-2",
+    "case_id": "BLIND",
+    "doc_type": "询问笔录",
+    "title": "上游查证材料及丙某陈述",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/04_上游查证材料及丙某陈述.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "丙某报案清单、仓库监控、唐某供述及购货登记逐一对应相机序列号K01至K10；监控显示唐某6月8日夜间破锁拿走十台相机，唐某承认盗窃。上游查证已形成事实证据，不以有无生效判决替代核查。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-4-3",
+    "case_id": "BLIND",
+    "doc_type": "询问笔录",
+    "title": "上游查证材料及丙某陈述",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/04_上游查证材料及丙某陈述.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "丙某陈述十台相机均属于本人，每台登记、照片与购货凭证在附表对应；无借用、授权出售或所有权争议。证人和两名记录人员签名。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-5-1",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "扣押清单与保管返还记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/05_扣押清单与保管返还记录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-5-2",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "扣押清单与保管返还记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/05_扣押清单与保管返还记录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "6月10日在程某储物间扣押K01至K10十台相机，逐台照片、序列号与丙某清单一致，封存编号BOX11。两名人员、程某及见证人签名，清单两份分别交付并入卷，储物间租赁及交接记录显示程某控制该处。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-5-3",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "扣押清单与保管返还记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/05_扣押清单与保管返还记录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "十台相机未售出，6月12日核对权属并解除扣押返还丙某；没有冻结合法账户或其他财产，无已售财物或未查明去向。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-6-1",
+    "case_id": "BLIND",
+    "doc_type": "价格认定书",
+    "title": "价格认定与交易记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/06_价格认定与交易记录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-6-2",
+    "case_id": "BLIND",
+    "doc_type": "价格认定书",
+    "title": "价格认定与交易记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/06_价格认定与交易记录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "认定书P11按K01至K10逐台列出价值6000元，合计60000元，基准日为6月9日，与购货资料和实物状态对应。机构资质、人员资格、签名盖章、有效期及送达回执附后。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-6-3",
+    "case_id": "BLIND",
+    "doc_type": "价格认定书",
+    "title": "价格认定与交易记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/06_价格认定与交易记录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "唐某向程某转账1000元佣金的原始银行记录编号TX11，双方账户身份对应，时间6月9日10时05分，程某确认收取；本案相机未售出，没有销售款到账。60000元是经手财物价值，1000元是佣金，二者口径分列。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-7-1",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "调查与处置记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/07_调查与处置记录.txt",
+    "page": 0,
+    "seq": 1,
+    "text": "全合成测试材料；人名、地点、机构、账号及校验值均为虚构，仅用于能力验证，不对应真实卷宗。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-7-2",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "调查与处置记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/07_调查与处置记录.txt",
+    "page": 0,
+    "seq": 2,
+    "text": "程某认罪认罚并交回1000元佣金，配合找回全部相机；丙某确认十台均完好返还，本次掩隐未增加财物损失。调查列明一次藏匿代售、普通侵财上游、无重复实施或其他加重情形。",
+    "meta": null
+  },
+  {
+    "material_id": "BLIND-indep0930case01-7-3",
+    "case_id": "BLIND",
+    "doc_type": "其他",
+    "title": "调查与处置记录",
+    "source_file": "data/cases/BLIND/sessions/indep0930case01/07_调查与处置记录.txt",
+    "page": 0,
+    "seq": 3,
+    "text": "审查记录保留对主观明知、藏匿代售、妨害追查及从宽因素的综合法律评价；不以60000元单独推定情节严重或自动出罪。全部材料和附件在本次提交，程序表签名及送达齐备。",
+    "meta": null
+  }
+]
