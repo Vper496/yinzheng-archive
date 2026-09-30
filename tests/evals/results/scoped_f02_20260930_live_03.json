@@ -1,0 +1,49 @@
+{
+  "purpose": "frozen finding regression of production scoped review",
+  "timestamp_utc": "2026-09-30T03:13:44.612075+00:00",
+  "commit": "b0bd183409f11bb43efe304c3a2ade6b13f2628a",
+  "code_sha256": "03b7a5b18f464ab55ded61ff89ebc4b4e7a5c12f23a391325fee7f831a1171a3",
+  "case": "theft",
+  "finding_id": "F-BLIND-02",
+  "input_sha256": "3e13719535716661ba2899c38d09f53cd2c6e621c91c7bbf21a005409d7ef42c",
+  "source_report_sha256": "336f72d08ce77b2e9737353b2662a6ca61fa881b5fda8c76f9d6093a212bea29",
+  "calls": [
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 6283,
+      "prompt_sha256": "c0ae97998e851d5c47d0203c87fa0e3953d6203f299a48c8980246a44c82b444",
+      "elapsed_s": 29.83
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 8736,
+      "prompt_sha256": "67e40aba36fa97f77d68799d1ff002da3279c2495ad8ed1978f0e581105af4bb",
+      "elapsed_s": 11.58
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 4624,
+      "prompt_sha256": "aef47a1a4ae48a10541a3dabb5c3bb3909ff41e0b04925edb7f6c1c89d308205",
+      "elapsed_s": 14.75
+    }
+  ],
+  "performed": true,
+  "error": "",
+  "confirmed": [],
+  "pending_review": [],
+  "rejected": [
+    {
+      "finding_id": "F-BLIND-02",
+      "reason": "原结论将明确仅供测试字段抽取的模拟校验标识SHA256-SIM-0001作为真实哈希缺失和电子数据固定冲突的取证疑点，依据不足；该标识属演示占位，不是待核的真实哈希缺失。设备时间慢6分钟、未发现自动校时日志等线索有据，但“无法精确核对”“数据同一性无法确认”“时间基准无法确认”系摘录未显示的推断，不能按原冲突结论发布。"
+    }
+  ]
+}

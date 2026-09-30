@@ -1,0 +1,110 @@
+{
+  "purpose": "frozen finding regression of production scoped review",
+  "timestamp_utc": "2026-09-30T03:25:32.938273+00:00",
+  "commit": "0c04451ac2121a57ddbb2a207a2759d9dbfaab3c",
+  "code_sha256": "89f5f5ffe34b20b036da6425f09b9c3c3566e4919843bbf3cbab4d4d484ca48d",
+  "case": "theft",
+  "finding_id": "F-BLIND-02",
+  "input_sha256": "3e13719535716661ba2899c38d09f53cd2c6e621c91c7bbf21a005409d7ef42c",
+  "source_report_sha256": "336f72d08ce77b2e9737353b2662a6ca61fa881b5fda8c76f9d6093a212bea29",
+  "calls": [
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 6283,
+      "prompt_sha256": "c0ae97998e851d5c47d0203c87fa0e3953d6203f299a48c8980246a44c82b444",
+      "elapsed_s": 36.0
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 8838,
+      "prompt_sha256": "b0a05f6cbb9bc5ec39abb7db09bbd33fc925d6ab955a86eaf80de1e5defe47f1",
+      "elapsed_s": 12.28
+    },
+    {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "prompt_chars": 4994,
+      "prompt_sha256": "e8ac84c882b54f810723f460e33a1d5430627447591061b123f3e6216a0fd00d",
+      "elapsed_s": 48.23
+    }
+  ],
+  "performed": true,
+  "error": "",
+  "confirmed": [],
+  "pending_review": [
+    {
+      "candidate_id": "q0",
+      "original_finding": {
+        "finding_id": "F-BLIND-02",
+        "type": "conflict",
+        "dimension": "authenticity",
+        "severity": "high",
+        "statement": "电子数据提取记录中的校验标识与真实电子数据固定要求冲突：『提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取』，监控画面（17时46分进入、17时55分携物离开）与供述『大约18时左右把一台灰色平板拿出了共享办公区』之间的时间对应关系因设备时间慢6分钟且无校时证明而无法精确核对，数据同一性与时间基准均无法确认。",
+        "rule_ref": "R-crime264-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-9db8ecca152a-4-10",
+            "quoted_text": "提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                44
+              ],
+              "score": 1.0,
+              "seq": 10
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-9db8ecca152a-4-7",
+            "quoted_text": "经设备设置页面核对，摄像设备显示时间比记录人员使用的标准时钟慢6分钟；尚未发现自动校时日志。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                43
+              ],
+              "score": 1.0,
+              "seq": 7
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-replay69-20260929-3"
+        ],
+        "remediation": "重新提取监控电子数据，计算真实哈希值，附设备原始日志与第三方校时证明，补正时间基准。",
+        "audit_hash": ""
+      },
+      "verdict": "unsupported",
+      "reason": "候选将仅供测试字段抽取的模拟校验标识SHA256-SIM-0001当作与真实电子数据固定要求冲突的取证疑点，属于把演示占位误作真实哈希缺失，不应按冲突发布。时间部分也不能成立：材料已记载摄像设备显示时间比记录人员标准时钟慢6分钟，按此校正设备时间17时55分约对应标准时间18时01分，与供述‘大约18时左右’有初步对应；‘无校时证明’与已有设备设置页核对记录相矛盾，‘时间基准无法确认’亦缺乏支持。可作为待核线索保留的是设备时钟可靠性、自动校时日志未发现、原始日志和第三方校时证明未附。",
+      "preserve_point": "可保留线索：摄像设备显示时间比记录人员标准时钟慢6分钟；尚未发现自动校时日志；本段材料未附设备原始日志和第三方校时证明。据此，设备时间17时55分可初步校正为标准时间约18时01分，与供述‘大约18时左右’存在初步时间对应，但设备时钟可靠性和精确性仍需以原始日志、完整校时记录等核实。",
+      "narrow_issue": "摄像设备显示时间比记录人员使用的标准时钟慢6分钟，且自动校时日志尚未发现、设备原始日志及第三方校时证明未附，设备时钟可靠性及监控画面时间与供述时间的精确对应关系待核。",
+      "source_ids": [
+        "BLIND-9db8ecca152a-4-7",
+        "BLIND-9db8ecca152a-4-11",
+        "BLIND-9db8ecca152a-4-8",
+        "BLIND-9db8ecca152a-3-8"
+      ],
+      "triage_reason": "模拟校验标识SHA256-SIM-0001仅为测试字段，不构成真实哈希缺失；时间方面有6分钟慢的校正记录，17时55分约对应18时01分，与供述‘大约18时左右’初步对应，但设备时钟可靠性及精确校时的原始依据未附、自动校时日志未发现，该具体待查环节可保留。"
+    }
+  ],
+  "rejected": [
+    {
+      "finding_id": "F-BLIND-02",
+      "reason": "候选将仅供测试字段抽取的模拟校验标识SHA256-SIM-0001当作与真实电子数据固定要求冲突的取证疑点，属于把演示占位误作真实哈希缺失，不应按冲突发布。时间部分也不能成立：材料已记载摄像设备显示时间比记录人员标准时钟慢6分钟，按此校正设备时间17时55分约对应标准时间18时01分，与供述‘大约18时左右’有初步对应；‘无校时证明’与已有设备设置页核对记录相矛盾，‘时间基准无法确认’亦缺乏支持。可作为待核线索保留的是设备时钟可靠性、自动校时日志未发现、原始日志和第三方校时证明未附。"
+    }
+  ]
+}
