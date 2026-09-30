@@ -105,6 +105,52 @@ def test_invalid_model_source_id_moves_unverified_candidate_to_pending():
     assert "invalid fact or source" in result.error
 
 
+@pytest.mark.parametrize("status", ["not_shown", "contradicted"])
+def test_conclusion_check_cannot_confirm_a_claim_rejected_by_the_source_check(status):
+    finding = _finding("设备时间慢6分钟且全卷没有校时记录")
+    replies = iter(
+        [
+            _reply(
+                {
+                    "facts": [
+                        {"claim": "设备时间慢6分钟", "status": "supported", "source_ids": ["M-1"]},
+                        {"claim": "全卷没有校时记录", "status": status, "source_ids": []},
+                    ],
+                    "source_limit": "仅选中材料",
+                }
+            ),
+            _reply(
+                {
+                    "verdict": "supported",
+                    "reason": "结论层误判全部有据",
+                    "preserve_point": "",
+                    "narrow_issue": "",
+                }
+            ),
+            _reply(
+                {
+                    "keep_pending": True,
+                    "issue": "设备时间慢6分钟，核查校时情况",
+                    "source_ids": ["M-1"],
+                    "reason": "仅保留有据异常",
+                }
+            ),
+        ]
+    )
+    result = review(
+        [finding],
+        [{"material_id": "M-1", "source_file": "记录.txt", "text": "设备时间慢6分钟"}],
+        {},
+        "crime264",
+        chat_fn=lambda *_: next(replies),
+    )
+    assert result.performed and result.calls == 3
+    assert result.findings == []
+    assert len(result.pending) == 1
+    assert result.pending[0]["verdict"] == ("uncertain" if status == "not_shown" else "unsupported")
+    assert "材料核对未支持全部事实主张" in result.pending[0]["reason"]
+
+
 def test_payment_error_moves_every_candidate_to_pending():
     findings = [_finding("设备时间慢6分钟"), _finding("缺少校时日志")]
 

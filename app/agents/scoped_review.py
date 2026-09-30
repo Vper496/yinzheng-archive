@@ -15,7 +15,7 @@ from pathlib import Path
 from ..schemas import Finding
 from . import llm
 
-PROMPT_VERSION = "scoped-review-v8"
+PROMPT_VERSION = "scoped-review-v9"
 
 SOURCE_SYSTEM = (
     "你只负责核对卷内事实，不判断罪名、证据排除或最终结论。"
@@ -378,6 +378,23 @@ def review(
                 raise RuntimeError("scoped review unexpectedly used a Mock response")
             judgment = _reason_check(reply.content)
             provider, model = reply.provider, reply.model
+            if judgment["verdict"] == "supported" and (
+                not evidence["facts"]
+                or any(fact["status"] != "supported" for fact in evidence["facts"])
+            ):
+                # A conclusion check cannot override an unresolved source claim.
+                judgment = {
+                    **judgment,
+                    "verdict": (
+                        "unsupported"
+                        if any(fact["status"] == "contradicted" for fact in evidence["facts"])
+                        else "uncertain"
+                    ),
+                    "reason": (
+                        "材料核对未支持全部事实主张，原结论不得作为已确认结果。结论层原意见："
+                        + judgment["reason"]
+                    ),
+                }
             triage = None
             if judgment["verdict"] != "supported":
                 triage_user = json.dumps(
