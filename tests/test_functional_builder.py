@@ -152,6 +152,56 @@ def test_assembly_cannot_merge_different_facts_even_if_model_says_duplicate():
     assert len(result) == 2
 
 
+@pytest.mark.parametrize("corrected", [True, False])
+def test_invalid_procedure_rule_is_regenerated_and_revalidated(corrected):
+    procedure_requests = []
+    phases = []
+
+    def chat(role, system, user):
+        phases.append(system)
+        if system != functional_builder.PROCEDURE_SYSTEM:
+            return _chat(role, system, user)
+        payload = json.loads(user)
+        procedure_requests.append(payload)
+        if len(procedure_requests) == 2:
+            assert "R-crime234-elm3" in payload["output_validation_error"]
+            assert payload["facts"] == procedure_requests[0]["facts"]
+            assert payload["rules"] == procedure_requests[0]["rules"]
+            assert "刑诉法" in payload["previous_invalid_output"]
+        return _reply(
+            {
+                "findings": [
+                    {
+                        "type": "procedure",
+                        "statement": "同一登记手续待核",
+                        "rule_ref": (
+                            "R-crime234-elm3"
+                            if corrected and len(procedure_requests) == 2
+                            else "刑诉法相关规定"
+                        ),
+                        "fact_ids": ["f1"],
+                    }
+                ]
+            }
+        )
+
+    if corrected:
+        findings, _, events, _ = functional_builder.build(
+            MATERIALS, RULES, "crime234", "T", ["L-T-1"], chat_fn=chat, gates=Gates()
+        )
+        assert len(findings) == 2
+        assert findings[1].rule_ref == "R-crime234-elm3"
+        assert findings[1].citations[0].material_id == "T-1-2"
+        assert sum(e["payload"].get("output_valid") is False for e in events) == 1
+    else:
+        with pytest.raises(ValueError, match="rule_ref must be"):
+            functional_builder.build(
+                MATERIALS, RULES, "crime234", "T", ["L-T-1"], chat_fn=chat, gates=Gates()
+            )
+        assert functional_builder.ELEMENT_SYSTEM not in phases
+    assert len(procedure_requests) == 2
+
+
 def test_assembly_overlapping_groups_preserve_independent_facts():
     from app.schemas import Finding
 

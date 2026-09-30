@@ -142,7 +142,7 @@ def main() -> None:
             }
         )
         actual_tasks = Counter(call["task"] for call in calls if call["role"] == "builder")
-        if actual_tasks != expected_tasks:
+        if any(actual_tasks[task] < count for task, count in expected_tasks.items()):
             raise RuntimeError("Not all real GLM functional tasks ran")
         if not any(call.get("provider") == "deepseek" for call in calls):
             raise RuntimeError("No real DeepSeek calls ran")

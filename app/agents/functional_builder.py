@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from pathlib import Path
+from typing import TypeVar
 
 from ..schemas import Citation, Finding
 from . import builder, llm
 
-PROMPT_VERSION = "functional-builder-v2"
+PROMPT_VERSION = "functional-builder-v3"
+T = TypeVar("T")
 FACT_SYSTEM = (
     "[functional:extract] 你只整理这一整份文书中的原子事实，不提出问题或法律结论。"
     "每个material_id是一段，同一文书各段须一起读取。保留人物、对象、编号、数值、时间、"
@@ -30,6 +32,8 @@ COMMON_SYSTEM = (
     "禁止直接推出有罪、无罪、调包、造假、排除证据或补正的确定法律后果。"
     "用fact_ids指向所给事实，不自造引文、材料位置或检索日志。"
     "type只能gap/conflict/procedure；rule_ref严格使用本次给出的编号。"
+    "rule_ref是内部R-罪名-要件编号，不是法条名称、条号或legal_basis；"
+    "只能逐字选用输入rules中的rule_ref（单要件任务使用输入rule_ref）。"
     "gap表述以'在已检索范围内未发现'开头，只能描述本次输入范围，"
     "已有初步线索但待查的情况必须保留已有线索，不能说全卷全无。"
     '输出JSON：{"findings":[{"type":"conflict","statement":"具体候选",'
@@ -97,7 +101,11 @@ def _object(reply: llm.LLMReply) -> dict:
 def _facts(data: dict, document: list[dict], offset: int) -> list[dict]:
     by_id = {material["material_id"]: material for material in document}
     read_ids = data.get("read_material_ids")
-    if not isinstance(read_ids, list) or set(read_ids) != set(by_id):
+    if (
+        not isinstance(read_ids, list)
+        or any(not isinstance(mid, str) for mid in read_ids)
+        or set(read_ids) != set(by_id)
+    ):
         raise ValueError("Fact extraction did not account for every document paragraph")
     raw = data.get("facts")
     if not isinstance(raw, list):
@@ -113,9 +121,16 @@ def _facts(data: dict, document: list[dict], offset: int) -> list[dict]:
         if not isinstance(citations, list) or not citations:
             raise ValueError("Atomic fact requires original citations")
         for citation in citations:
+            if not isinstance(citation, dict):
+                raise ValueError("Atomic fact citation must be an object")
             mid = citation.get("material_id")
             quote = citation.get("quoted_text")
-            if mid not in by_id or not isinstance(quote, str) or not quote.strip():
+            if (
+                not isinstance(mid, str)
+                or mid not in by_id
+                or not isinstance(quote, str)
+                or not quote.strip()
+            ):
                 raise ValueError("Atomic fact references an unknown source")
             if quote not in by_id[mid]["text"]:
                 raise ValueError("Atomic fact quote is not verbatim in its source")
@@ -148,10 +163,14 @@ def _candidates(
         raise ValueError("Specialist requires a findings array")
     result = []
     for candidate in raw:
-        if candidate.get("type") not in allowed_types:
+        if not isinstance(candidate, dict):
+            raise ValueError("Specialist candidate must be an object")
+        if not isinstance(candidate.get("type"), str) or candidate["type"] not in allowed_types:
             raise ValueError("Specialist exceeded its assigned finding type")
-        if candidate.get("rule_ref") not in refs:
-            raise ValueError("Specialist references a foreign rule")
+        if not isinstance(candidate.get("rule_ref"), str) or candidate["rule_ref"] not in refs:
+            raise ValueError("Specialist rule_ref must be one of: " + ", ".join(sorted(refs)))
+        if not isinstance(candidate.get("statement"), str) or not candidate["statement"].strip():
+            raise ValueError("Specialist requires a nonempty statement")
         ids = _fact_ids(candidate.get("fact_ids"), facts)
         if candidate.get("type") != "gap" and not ids:
             raise ValueError("Cited specialist finding requires source facts")
@@ -175,6 +194,17 @@ def _candidates(
     return result
 
 
+def _analysis(data: dict, facts: dict[str, dict]) -> tuple[list[str], str]:
+    analysis = data.get("analysis")
+    if not isinstance(analysis, dict):
+        raise ValueError("Element requires an analysis object")
+    linked = _fact_ids(analysis.get("fact_ids"), facts)
+    note = analysis.get("note")
+    if not isinstance(note, str) or not note.strip():
+        raise ValueError("Element analysis requires an evidence explanation")
+    return linked, note
+
+
 def _assemble(data: dict, candidates: list[dict]) -> list[Finding]:
     groups = data.get("duplicate_groups")
     if not isinstance(groups, list):
@@ -182,7 +212,12 @@ def _assemble(data: dict, candidates: list[dict]) -> list[Finding]:
     by_id = {f"c{index}": candidate for index, candidate in enumerate(candidates)}
     removed: set[str] = set()
     for group in groups:
-        if not isinstance(group, list) or len(group) < 2 or len(group) != len(set(group)):
+        if (
+            not isinstance(group, list)
+            or any(not isinstance(mid, str) for mid in group)
+            or len(group) < 2
+            or len(group) != len(set(group))
+        ):
             raise ValueError("Invalid assembly duplicate group")
         if any(mid not in by_id for mid in group):
             raise ValueError("Assembly references an unknown candidate")
@@ -224,21 +259,58 @@ def build(
     phases: list[str] = []
     provider = model = ""
 
-    def call(phase: str, system: str, payload: dict) -> dict:
+    def call(phase: str, system: str, payload: dict, validate: Callable[[dict], T]) -> T:
         nonlocal provider, model
-        reply = model_chat("builder", system, json.dumps(payload, ensure_ascii=False))
-        data = _object(reply)
-        provider, model = reply.provider, reply.model
-        phases.append(phase)
-        events.append(
-            {
-                "stage": "builder",
-                "event_type": "builder_progress",
-                "payload": {"mode": "functional", "task": phase, "calls": len(phases)},
-                "message": f"GLM 功能任务完成：{phase}",
-            }
-        )
-        return data
+        request = payload
+        for attempt in range(2):
+            reply = model_chat("builder", system, json.dumps(request, ensure_ascii=False))
+            provider, model = reply.provider, reply.model
+            phases.append(phase)
+            try:
+                value = validate(_object(reply))
+            except ValueError as exc:
+                events.append(
+                    {
+                        "stage": "builder",
+                        "event_type": "builder_progress",
+                        "payload": {
+                            "mode": "functional",
+                            "task": phase,
+                            "calls": len(phases),
+                            "output_valid": False,
+                            "validation_error": str(exc),
+                        },
+                        "message": f"GLM 输出校验未通过：{phase}",
+                    }
+                )
+                if attempt:
+                    raise
+                # Ask the responsible task to repair; code never remaps rules or citations.
+                request = {
+                    **payload,
+                    "output_validation_error": str(exc),
+                    "previous_invalid_output": reply.content,
+                    "correction_instruction": (
+                        "上一份输出未通过校验。按原任务和原输入重新生成完整JSON，"
+                        "修正错误字段；不得创造规则编号、事实编号或引文。"
+                    ),
+                }
+                continue
+            events.append(
+                {
+                    "stage": "builder",
+                    "event_type": "builder_progress",
+                    "payload": {
+                        "mode": "functional",
+                        "task": phase,
+                        "calls": len(phases),
+                        "output_valid": True,
+                    },
+                    "message": f"GLM 功能任务完成：{phase}",
+                }
+            )
+            return value
+        raise AssertionError("Unreachable validation retry state")
 
     documents: dict[str, list[dict]] = {}
     for material in materials:
@@ -256,7 +328,7 @@ def build(
     ]
     facts: list[dict] = []
     for source, document in documents.items():
-        data = call(
+        extracted = call(
             "extract",
             FACT_SYSTEM,
             {
@@ -265,26 +337,22 @@ def build(
                     {"material_id": m["material_id"], "text": m["text"]} for m in document
                 ],
             },
+            lambda data, document=document: _facts(data, document, len(facts)),
         )
-        facts.extend(_facts(data, document, len(facts)))
+        facts.extend(extracted)
     by_fact = {fact["fact_id"]: fact for fact in facts}
     rule_brief = [
         {"rule_ref": f"R-{crime_id}-{e['element_id']}", "desc": e.get("desc", "")} for e in elements
     ]
-    candidates = _candidates(
-        call(
-            "conflicts",
-            CONFLICT_SYSTEM,
-            {
-                "crime_id": crime_id,
-                "rules": rule_brief,
-                "facts": facts,
-            },
-        ),
-        by_fact,
-        refs,
-        logs,
-        {"conflict"},
+    candidates = call(
+        "conflicts",
+        CONFLICT_SYSTEM,
+        {
+            "crime_id": crime_id,
+            "rules": rule_brief,
+            "facts": facts,
+        },
+        lambda data: _candidates(data, by_fact, refs, logs, {"conflict"}),
     )
     procedure_facts = [
         fact
@@ -293,28 +361,23 @@ def build(
     ]
     procedure_by_id = {fact["fact_id"]: fact for fact in procedure_facts}
     candidates.extend(
-        _candidates(
-            call(
-                "procedure",
-                PROCEDURE_SYSTEM,
-                {
-                    "crime_id": crime_id,
-                    "rules": rule_brief,
-                    "procedure_checks": crime.get("procedure_checks", []),
-                    "document_inventory": inventory,
-                    "facts": procedure_facts,
-                },
-            ),
-            procedure_by_id,
-            refs,
-            logs,
-            {"procedure"},
+        call(
+            "procedure",
+            PROCEDURE_SYSTEM,
+            {
+                "crime_id": crime_id,
+                "rules": rule_brief,
+                "procedure_checks": crime.get("procedure_checks", []),
+                "document_inventory": inventory,
+                "facts": procedure_facts,
+            },
+            lambda data: _candidates(data, procedure_by_id, refs, logs, {"procedure"}),
         )
     )
     coverage = []
     for element in elements:
         ref = f"R-{crime_id}-{element['element_id']}"
-        data = call(
+        element_candidates, (linked, note) = call(
             "element:" + element["element_id"],
             ELEMENT_SYSTEM,
             {
@@ -324,13 +387,11 @@ def build(
                 "document_inventory": inventory,
                 "facts": facts,
             },
+            lambda data, ref=ref: (
+                _candidates(data, by_fact, {ref}, logs, {"gap"}),
+                _analysis(data, by_fact),
+            ),
         )
-        element_candidates = _candidates(data, by_fact, {ref}, logs, {"gap"})
-        analysis = data.get("analysis", {})
-        linked = _fact_ids(analysis.get("fact_ids"), by_fact)
-        note = analysis.get("note")
-        if not isinstance(note, str) or not note.strip():
-            raise ValueError("Element analysis requires an evidence explanation")
         gate = coverage_gate.coverage_verdict(element.get("desc", ""), note)
         if gate.choice not in builder._COVERAGE_VERDICTS:
             raise ValueError("Coverage gate returned an invalid verdict")
@@ -365,7 +426,7 @@ def build(
                 "message": f"要件覆盖判断完成：{element['element_id']}（{gate.engine}）",
             }
         )
-    assembled = call(
+    findings = call(
         "assemble",
         MERGE_SYSTEM,
         {
@@ -378,8 +439,8 @@ def build(
                 for index, item in enumerate(candidates)
             ]
         },
+        lambda data: _assemble(data, candidates),
     )
-    findings = _assemble(assembled, candidates)
     events.append(
         {
             "stage": "builder",
