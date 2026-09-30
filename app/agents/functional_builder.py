@@ -10,7 +10,7 @@ from typing import TypeVar
 from ..schemas import Citation, Finding
 from . import builder, llm
 
-PROMPT_VERSION = "functional-builder-v5"
+PROMPT_VERSION = "functional-builder-v6"
 T = TypeVar("T")
 FACT_SYSTEM = (
     "[functional:extract] 你只整理这一整份文书中的原子事实，不提出问题或法律结论。"
@@ -78,6 +78,8 @@ ELEMENT_SYSTEM = (
     + COMMON_SYSTEM
     + (
         "本任务findings只允许gap：仅报告当前要件实际适用路径的必要证据或明确待查环节。"
+        "analysis.note开头先说明本案是否触发当前要件的路径，再解释证据；"
+        "未触发时明确写本案不适用该路径，不能称实际适用路径缺失认定基础或应补材料。"
         "跨文书差异和程序手续由其他专项任务负责，不在此重复产出，必要时在analysis.note说明影响。"
         "输入specialist_findings列出专项已发现的问题；这些问题所缺的解释、更正、复核或告知记录"
         "也属于原专项问题，不得换成gap重复报告。只在analysis.note说明其对本要件的影响。"

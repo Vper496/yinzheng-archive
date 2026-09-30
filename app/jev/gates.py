@@ -116,6 +116,9 @@ class JevGates:
         prompt = (
             f"判断要件「{element_desc}」的证据覆盖情况。\n现有证据摘要：{evidence_digest}\n"
             "判定标准：" + json.dumps(CRITERIA_COVERAGE, ensure_ascii=False) + "\n"
+            "先判断本案是否触发当前要件的加重或替代路径。未触发就选not_applicable，"
+            "该路径的材料没有提供不能改选missing或partial。"
+            "只有本案实际要审查的适用要件，才继续判断材料覆盖程度。"
             "材料记载冲突或关键核验尚待补充属于证据未完整覆盖，应判partial；"
             "disputed仅用于明确的学理或实务法律争议，不能用它代替事实待查。"
             "不能只因材料类型已经存在就忽略其中未解释的关键差异而判covered。"

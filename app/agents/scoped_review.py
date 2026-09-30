@@ -15,7 +15,7 @@ from pathlib import Path
 from ..schemas import Finding
 from . import llm
 
-PROMPT_VERSION = "scoped-review-v7"
+PROMPT_VERSION = "scoped-review-v8"
 
 SOURCE_SYSTEM = (
     "你只负责核对卷内事实，不判断罪名、证据排除或最终结论。"
@@ -57,6 +57,8 @@ TRIAGE_SYSTEM = (
     "你只判断上一层收窄建议是否含有值得进入待人工核验列表的具体问题。"
     "仅处理原candidate及上一层preserve_point/narrow_issue中的问题；"
     "禁止另找所附事实表中的其他异常，不能用另一问题替代当前被否定的候选。"
+    "当事人明确陈述尚未收到应核对的通知，属于具体待核线索，可保留该陈述并核验通知记录；"
+    "不能认定机关实际上未通知或违法。全合成标注只限制外推，不能否定材料内部明示事实。"
     "保留条件：所给材料明确支持两项不能并存的记载、同一对象的编号/数值不一致，"
     "或材料明确记载关键事实尚未查清且与当前要件直接相关。"
     "也保留材料明确记载、会影响证据解释的具体异常事实，且相关核验依据明确未附或未查清的线索；"
