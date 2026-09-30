@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from .agents import builder, reconciler, scoped_review, semantic_audit
+from .agents import builder, functional_builder, reconciler, scoped_review, semantic_audit
 from .agents.adjudicator import Adjudicator
 from .agents.auditor import Auditor
 from .audit import make_record
@@ -67,6 +67,7 @@ def review_iter(
     mock: bool = False,
     run_id: str | None = None,
     scoped_review_enabled: bool = False,
+    functional_builder_enabled: bool = False,
 ):
     """生成器版案审（P0.5）：逐个 yield PipelineEvent，最后 yield RunOutcome。
 
@@ -179,17 +180,22 @@ def review_iter(
             audited_stmts.add(f.statement)
             return sub_passed, yield_out
 
-        if len(materials) > builder.AUTO_CHUNK_THRESHOLD:
+        if functional_builder_enabled or len(materials) > builder.AUTO_CHUNK_THRESHOLD:
             # ---- 大卷宗：分块 map-reduce（B 席夜间队列，批处理路径）----
             yield PipelineEvent(
                 seq=seq,
                 stage="builder",
                 event_type="stage_started",
                 payload={
-                    "chunked": True,
+                    "chunked": not functional_builder_enabled,
+                    "functional": functional_builder_enabled,
                     "chunks": (len(materials) + builder.CHUNK_SIZE - 1) // builder.CHUNK_SIZE,
                 },
-                message=f"大卷宗分块抽取（{len(materials)} 段材料 > {builder.AUTO_CHUNK_THRESHOLD} 阈值，map-reduce）",
+                message=(
+                    "GLM 按功能抽取：文书事实 / 跨文书差异 / 程序 / 要件 / 汇总"
+                    if functional_builder_enabled
+                    else f"大卷宗分块抽取（{len(materials)} 段材料，map-reduce）"
+                ),
             )
             seq += 1
             yield PipelineEvent(
@@ -200,7 +206,10 @@ def review_iter(
                 message="Auditor 幻觉护栏复核：引用定位与日志对账",
             )
             seq += 1
-            findings, coverage, b_events, b_meta = builder.build_chunked(
+            build_fn = (
+                functional_builder.build if functional_builder_enabled else builder.build_chunked
+            )
+            findings, coverage, b_events, b_meta = build_fn(
                 materials, rules, crime_id, run_id, list(element_logs.values())
             )
             for e in b_events:

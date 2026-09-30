@@ -262,6 +262,7 @@ def _run_worker(
             mock=mock,
             run_id=run_id,
             scoped_review_enabled=True,
+            functional_builder_enabled=True,
         ):
             if isinstance(item, PipelineEvent):
                 store.push_event(run_id, item.model_dump(mode="json"))
