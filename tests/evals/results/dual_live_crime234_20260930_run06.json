@@ -1,0 +1,1639 @@
+{
+  "purpose": "preregistered dual-live synthetic diagnostic, not contest evaluation",
+  "timestamp_utc": "2026-09-30T05:45:03.037417+00:00",
+  "preregistration_commit": "7557f3d",
+  "commit": "75d1a875bee4ddedd4fe0298d2246c6a50986ca5",
+  "code_sha256": {
+    "app/agents/functional_builder.py": "ff38ea06cecb99744a9ad9788c3ad63c160d711a204f426529a767705d5ba141",
+    "app/agents/scoped_review.py": "f8ea443dec21e6bd4b392c0b0875829e5962b8ac1fee4d97a5993dac8548cbdc",
+    "app/agents/llm.py": "0486d3030753df1490f938c75334c79d5b641a11ea741b493428a76045191ccd",
+    "app/orchestrator.py": "fb4a41e6a9e23b50552525441924ba061f525d93032ce4b6fecab9f0956fb258",
+    "app/api/app.py": "6795044bcedf308c12b6d31575ac12cfc204b09e194fba0ea0ddbcac3bff9125",
+    "app/jev/gates.py": "b51ec818511ec985269026e3e3d391ad3db62b52e81f18380db06e63025d2a33"
+  },
+  "input": {
+    "crime_id": "crime234",
+    "sha256": "ac6f7666bb25d5df7b4db97c149091bfc51a52285f218029ab21407770f12dec",
+    "materials": 26,
+    "documents": 8
+  },
+  "dual_live_completed": true,
+  "error": "",
+  "elapsed_s": 335.64,
+  "model_calls": [
+    {
+      "id": 1,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "68bc588c52e16c143150b8ab4c214577e0ce15d52f4675ca289a73205043cf8d",
+      "prompt_chars": 778,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 3.61
+    },
+    {
+      "id": 2,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "5f7545ef9c7e163aaac2ef384880c3e21845cf4c40e8c3e6b5d971bdf55f1597",
+      "prompt_chars": 759,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 7.83
+    },
+    {
+      "id": 3,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "3e24b258b606d87a6cbdff3f757afe11ed40565fa1081b7573a63c48e52e706b",
+      "prompt_chars": 747,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 6.39
+    },
+    {
+      "id": 4,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "a7465964a366954e4e29043437e4af2444fd2756fc1c5fb5157d5c4c0383327a",
+      "prompt_chars": 898,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 9.77
+    },
+    {
+      "id": 5,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "460c4ca94a8c3d3709e26c155e02e5ad8b7c136aef676aaa87c11c50a3db8d96",
+      "prompt_chars": 793,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 8.98
+    },
+    {
+      "id": 6,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "5473f9e3565545aaf910b75942cc668761299a3df59103e17147d0c0145f24f9",
+      "prompt_chars": 890,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 10.66
+    },
+    {
+      "id": 7,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "05f212fc6fbfb1d507bcc56f3d0f21fb99ced5623c93b9114fe82a4769015137",
+      "prompt_chars": 779,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 7.53
+    },
+    {
+      "id": 8,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "55edcf900624fc5850e4807827195391d5b2217f2222e4fafc5701a79e5f22da",
+      "prompt_chars": 812,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 7.12
+    },
+    {
+      "id": 9,
+      "role": "builder",
+      "task": "conflicts",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "2ef14b8a5fd07610791e2418bbabc226b60b6bfdaca80893476367d4b0eb4349",
+      "prompt_chars": 14078,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 9.78
+    },
+    {
+      "id": 10,
+      "role": "builder",
+      "task": "procedure",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "31145ea3440c03ba0db2e79e3d09c2a84823c790c985e7ca47f881e3ca1e708e",
+      "prompt_chars": 13102,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 10.36
+    },
+    {
+      "id": 11,
+      "role": "builder",
+      "task": "element",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "f0beb258952334b0e09d1f488b1a5e1dcd576cc793d52071f6452d3b856e26b9",
+      "prompt_chars": 16293,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 7.67
+    },
+    {
+      "id": 12,
+      "role": "auditor",
+      "task": "review_or_gate",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "d5d11c7fc715ce18339e17f86ad656db7b51186b157e8f28757d30bcd2a0b2ef",
+      "prompt_chars": 880,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 3.73
+    },
+    {
+      "id": 13,
+      "role": "builder",
+      "task": "element",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "2957527a527e783da5d457eb04ab856997cf484f18d961cbffc9a4a5ad7bfa2c",
+      "prompt_chars": 16318,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 11.3
+    },
+    {
+      "id": 14,
+      "role": "builder",
+      "task": "element",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "6a4a34defaf701880e5c9ee7a71e35a62d6ae63e887fc5f32b06edcff0420c80",
+      "prompt_chars": 16404,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 13.73
+    },
+    {
+      "id": 15,
+      "role": "builder",
+      "task": "element",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "659381ad59ef195caf75619cfcdda478d7147425c84bbb3ffb769af6f2c04b2c",
+      "prompt_chars": 16350,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 20.02
+    },
+    {
+      "id": 16,
+      "role": "auditor",
+      "task": "review_or_gate",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "f209556b31737566c99d08c8d28647d701ded79a74316e41336c6ab1226259ad",
+      "prompt_chars": 1104,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 12.62
+    },
+    {
+      "id": 17,
+      "role": "builder",
+      "task": "rule_assignment",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "c0367b0aa610a9045c9043e333473aec3a3c6dccc368960279f47a194f9aa888",
+      "prompt_chars": 6308,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 3.0
+    },
+    {
+      "id": 18,
+      "role": "builder",
+      "task": "assemble",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "ce86af1178759bb3b19985449d7e7be530ede98b80840ecca38a87bee4273dd8",
+      "prompt_chars": 2997,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 3.23
+    },
+    {
+      "id": 19,
+      "role": "auditor",
+      "task": "source_check",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "ef4484e77db831f2ae93a69171efd3638eb9fb0281325ceb4d0eaa934b9f38cb",
+      "prompt_chars": 3299,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 14.78
+    },
+    {
+      "id": 20,
+      "role": "auditor",
+      "task": "reason_check",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "a5ec6fb9ea9666c87b18e55fb26c8b06acc8cc134780fdad39968a174fbb0d36",
+      "prompt_chars": 3760,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 12.08
+    },
+    {
+      "id": 21,
+      "role": "auditor",
+      "task": "source_check",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "1317dfd7912af17307e5753caf4fa0693fedbaf619a0949b97ca411dcd76c08c",
+      "prompt_chars": 2457,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 12.11
+    },
+    {
+      "id": 22,
+      "role": "auditor",
+      "task": "reason_check",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "70f4886daaa8c0dc4998b8234ef311468eddf86b8796f912d0e5bfc367b77328",
+      "prompt_chars": 3277,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 35.09
+    },
+    {
+      "id": 23,
+      "role": "auditor",
+      "task": "triage",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "784a247dc35c16dcbebb403ae6c694dbd02e432af4d3c20e7ae88dbf615dfb9d",
+      "prompt_chars": 2313,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 13.03
+    },
+    {
+      "id": 24,
+      "role": "auditor",
+      "task": "source_check",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "b55fa2380d4dc6082c356202f77c8c3647831f07c11c33ca9d0d2559cdb644e7",
+      "prompt_chars": 2878,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 27.56
+    },
+    {
+      "id": 25,
+      "role": "auditor",
+      "task": "reason_check",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "7acbd25fb79182883a654faf5a191d57c5dba4deb37f8fd1a76d9ecc320ac023",
+      "prompt_chars": 3637,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 22.62
+    },
+    {
+      "id": 26,
+      "role": "auditor",
+      "task": "triage",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "d061ad4872ca2c15f4f53397c845015e632c77d788d1fc308574e175b15f5b88",
+      "prompt_chars": 2345,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 13.09
+    },
+    {
+      "id": 27,
+      "role": "auditor",
+      "task": "dedup",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "fb5722c916c180ab963f81de40459945e5850b22e5d64235b6136e9b10c656ca",
+      "prompt_chars": 1993,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 2.31
+    },
+    {
+      "id": 28,
+      "role": "auditor",
+      "task": "review_or_gate",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "8a8ef8e3104b9ff44102827dd7342525a6a8627421462cce95c0010aba3027c8",
+      "prompt_chars": 313,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 3.81
+    },
+    {
+      "id": 29,
+      "role": "auditor",
+      "task": "review_or_gate",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "d5d11c7fc715ce18339e17f86ad656db7b51186b157e8f28757d30bcd2a0b2ef",
+      "prompt_chars": 880,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 5.38
+    },
+    {
+      "id": 30,
+      "role": "auditor",
+      "task": "review_or_gate",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "38ed0bc3c2e7bdb5f0e4b19a4996faf51e98ecc856f400478452d4b0e7ea0c16",
+      "prompt_chars": 942,
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "mock": false,
+      "elapsed_s": 14.3
+    }
+  ],
+  "counts_by_provider": {
+    "zhipu": 16,
+    "deepseek": 14
+  },
+  "findings": [
+    {
+      "finding_id": "F-BLIND-01",
+      "type": "conflict",
+      "dimension": "legality",
+      "severity": "high",
+      "statement": "影像XR041记载拍摄部位为左前臂、诊断为左尺骨骨折，而鉴定意见JD041版本V1在引用同一影像XR041的情况下写明乙某右尺骨骨折，左右侧不一致且报告未作解释。",
+      "rule_ref": "R-crime234-elm3",
+      "evidence_refs": [],
+      "citations": [
+        {
+          "state": "verified",
+          "material_id": "BLIND-test23401-5-2",
+          "quoted_text": "2026年7月12日21时10分，乙某急诊病历记载左前臂压痛肿胀。影像编号XR041，拍摄部位左前臂，诊断左尺骨骨折；右前臂未见损伤。病历与影像报告由医师签名。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              31,
+              54
+            ],
+            "score": 1.0,
+            "seq": 2
+          }
+        },
+        {
+          "state": "verified",
+          "material_id": "BLIND-test23401-6-3",
+          "quoted_text": "JD041版本V1引用影像XR041，写明乙某右尺骨骨折，损伤程度为轻伤二级。报告没有左右侧差异的解释，没有注明引用了其他影像。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              18
+            ],
+            "score": 1.0,
+            "seq": 3
+          }
+        },
+        {
+          "state": "verified",
+          "material_id": "BLIND-test23401-6-3",
+          "quoted_text": "JD041版本V1引用影像XR041，写明乙某右尺骨骨折，损伤程度为轻伤二级。报告没有左右侧差异的解释，没有注明引用了其他影像。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              18,
+              27
+            ],
+            "score": 1.0,
+            "seq": 3
+          }
+        },
+        {
+          "state": "verified",
+          "material_id": "BLIND-test23401-6-3",
+          "quoted_text": "JD041版本V1引用影像XR041，写明乙某右尺骨骨折，损伤程度为轻伤二级。报告没有左右侧差异的解释，没有注明引用了其他影像。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              36,
+              48
+            ],
+            "score": 1.0,
+            "seq": 3
+          }
+        }
+      ],
+      "search_log_ids": [
+        "L-dual-live-20260930053927-3"
+      ],
+      "remediation": "需核查JD041出具机构，确认骨折侧别系笔误还是引用影像有误，必要时要求补充说明或重新鉴定。",
+      "audit_hash": ""
+    }
+  ],
+  "pending_review": [
+    {
+      "candidate_id": "q1",
+      "original_finding": {
+        "finding_id": "",
+        "type": "conflict",
+        "dimension": "legality",
+        "severity": "high",
+        "statement": "鉴定机构签发登记就同一意见（乙某、JD041、版本V1、2026年8月20日签发）登记损伤程度为轻微伤，而意见正文结论为轻伤二级，两份文书对同一对象同一版本记载的损伤程度不一致，且登记未说明差异、无复核更正记录。",
+        "rule_ref": "R-crime234-elm3",
+        "evidence_refs": [],
+        "citations": [
+          {
+            "state": "verified",
+            "material_id": "BLIND-test23401-6-3",
+            "quoted_text": "JD041版本V1引用影像XR041，写明乙某右尺骨骨折，损伤程度为轻伤二级。报告没有左右侧差异的解释，没有注明引用了其他影像。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                27,
+                36
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test23401-7-2",
+            "quoted_text": "鉴定机构签发登记载明乙某、意见编号JD041、版本V1、签发日期2026年8月20日，登记损伤程度为轻微伤。登记由经办人员签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                8,
+                25
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test23401-7-2",
+            "quoted_text": "鉴定机构签发登记载明乙某、意见编号JD041、版本V1、签发日期2026年8月20日，登记损伤程度为轻微伤。登记由经办人员签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                25,
+                39
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test23401-7-2",
+            "quoted_text": "鉴定机构签发登记载明乙某、意见编号JD041、版本V1、签发日期2026年8月20日，登记损伤程度为轻微伤。登记由经办人员签名。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                39,
+                49
+              ],
+              "score": 1.0,
+              "seq": 2
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test23401-7-3",
+            "quoted_text": "签发登记未说明轻微伤与JD041版本V1意见正文轻伤二级的差异；本次输入没有复核更正或另一个版本的记录。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                0,
+                31
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          },
+          {
+            "state": "verified",
+            "material_id": "BLIND-test23401-7-3",
+            "quoted_text": "签发登记未说明轻微伤与JD041版本V1意见正文轻伤二级的差异；本次输入没有复核更正或另一个版本的记录。",
+            "locator": {
+              "path": "exact",
+              "page": 0,
+              "span": [
+                31,
+                50
+              ],
+              "score": 1.0,
+              "seq": 3
+            }
+          }
+        ],
+        "search_log_ids": [
+          "L-dual-live-20260930053927-3"
+        ],
+        "remediation": "需向鉴定机构核实签发登记与意见正文损伤程度不一致的原因，确认最终有效结论是轻微伤还是轻伤二级，影响刑事追诉门槛的判断。",
+        "audit_hash": ""
+      },
+      "verdict": "uncertain",
+      "reason": "摘录支持签发登记与意见正文对乙某、JD041、版本V1、2026年8月20日分别记载轻微伤与轻伤二级，且登记未说明差异，核心冲突有据；但“无复核更正记录”若按原措辞发布超出本次摘录范围，不能据此推断全卷不存在，故原结论不宜原样发布。",
+      "preserve_point": "乙某、JD041、版本V1、2026年8月20日签发的签发登记载明损伤程度为轻微伤，而意见正文结论为轻伤二级，登记未说明差异。",
+      "narrow_issue": "同一鉴定意见（乙某、JD041、版本V1、2026年8月20日签发）的签发登记载明损伤程度为轻微伤，而意见正文结论为轻伤二级，登记未说明该差异；需核验该同一对象、同一意见编号及版本下的损伤程度记载不一致。",
+      "source_ids": [
+        "BLIND-test23401-7-2",
+        "BLIND-test23401-6-3",
+        "BLIND-test23401-7-3",
+        "BLIND-test23401-6-2"
+      ],
+      "triage_reason": "摘录明确支持同一意见的签发登记与正文对损伤程度分别记载轻微伤、轻伤二级，登记未说明差异，属于同一对象编号下的具体数值不一致，值得人工核验；本次摘录未见复核更正记录属摘录范围性表述，不单独保留。"
+    }
+  ],
+  "coverage": [
+    {
+      "element_id": "elm1",
+      "verdict": "partial",
+      "linked_material_ids": [
+        "BLIND-test23401-1-2",
+        "BLIND-test23401-6-3",
+        "BLIND-test23401-1-3"
+      ],
+      "search_log_ids": [
+        "L-dual-live-20260930053927-1"
+      ],
+      "note": "本要件为犯罪主体身份：已检索范围内身份核验记录载明甲某为36岁成年人、乙某为34岁成年人，无精神异常或未成年线索，讯问笔录按成年人一般程序制作，证据清单亦列有身份核验材料，甲某已达一般罪名16周岁及本案14周岁两档刑责年龄，主体年龄证据已具备。本案适用轻伤路径（16周岁），鉴定意见为轻伤二级；死亡、严重残疾或重伤诊断材料缺失并不影响该路径，因本案未触发重伤或死亡结果，14周岁特别年龄档的对应核查不适用，不能将重伤材料列为必缺。专项发现（XR041影像与鉴定意见左右侧不一致、签发登记轻微伤与意见正文轻伤二级不一致、鉴定结论告知记录待查）属伤情结果与鉴定程序问题，由其他专项负责，不影响本要件的主体年龄与责任能力认定，此处不重复产出。"
+    },
+    {
+      "element_id": "elm2",
+      "verdict": "covered",
+      "linked_material_ids": [
+        "BLIND-test23401-2-2",
+        "BLIND-test23401-3-2",
+        "BLIND-test23401-4-2",
+        "BLIND-test23401-4-3",
+        "BLIND-test23401-5-2",
+        "BLIND-test23401-6-3",
+        "BLIND-test23401-1-3",
+        "BLIND-test23401-8-3"
+      ],
+      "search_log_ids": [
+        "L-dual-live-20260930053927-2"
+      ],
+      "note": "本案适用路径为一般伤害故意的认定，无致死故意区分问题：全卷没有死亡或重伤诊断材料，甲某徒手击打左前臂两下、听见说疼即停止，现场无凶器，损伤程度为轻伤二级，未触发故意杀人或故意伤害致死的替代路径，故无需致死故意的专门证据，不能据此报缺。就本要件所列证据逐类看：讯问笔录已在卷且经甲某和记录人员签名，其中记载了打击部位（左前臂）、手段（徒手击打两下）、作案时故意内容（没有使用刀棍、没有想把人打死），符合要求的言词证据；被害人陈述已采集，记载其先推甲某肩膀、被击打左前臂两下、说疼后对方停止；目击证人丙某证言已采集，内容与双方陈述在推搡、退开、击打部位和停止情节上相互印证；现场视频画面亦显示击打位置为左前臂，调查说明确认起因与击打过程已采集证言和视频。上述材料足以支撑伤害故意的审查，无具体缺证或待查环节需在本要件下报告。需要说明的是，鉴定意见JD041与影像XR041的左右侧差异、签发登记与意见正文的损伤程度差异以及鉴定结论告知问题均属其他要件专项已发现的问题，此处不重复产出，但其可能影响损伤程度认定，进而间接影响罪名等级评价。"
+    },
+    {
+      "element_id": "elm3",
+      "verdict": "partial",
+      "linked_material_ids": [
+        "BLIND-test23401-2-3",
+        "BLIND-test23401-5-2",
+        "BLIND-test23401-6-3",
+        "BLIND-test23401-7-2",
+        "BLIND-test23401-7-3",
+        "BLIND-test23401-8-2",
+        "BLIND-test23401-8-3"
+      ],
+      "search_log_ids": [
+        "L-dual-live-20260930053927-3"
+      ],
+      "note": "本要件适用的路径为徒手击打致伤、以人体损伤程度鉴定意见认定是否达到轻伤二级追诉门槛。已有证据方面：鉴定意见JD041版本V1存在并写明损伤程度为轻伤二级，附有资质、委托书和签名材料；急诊病历、XR041影像、PHOTO041伤情照片齐备并与病历身份一致；现场视频、证言与病历相互印证击打部位为左前臂；现场系徒手击打，无凶器扣押不属于缺证。需要说明的是：影像XR041诊断左尺骨骨折而鉴定意见写明右尺骨骨折、签发登记记载轻微伤而意见正文为轻伤二级，两处跨文书差异已由专项任务作为conflict发现，本任务不重复产出gap；但这两处差异直接影响本要件核心审查项（鉴定意见等级是否确实达到轻伤二级以及鉴定意见与病历影像是否真正相互印证），在差异通过复核、更正或说明澄清之前，追诉门槛等级处于待查状态，其影响的解释与复核记录属于原专项问题所缺材料，不宜另立gap。乙某是否收到鉴定结论告知属于专项已发现的程序问题，同样不在本任务重复报告。无死亡、重伤或特定程序加重线索，重伤及以上路径不适用。"
+    },
+    {
+      "element_id": "elm4",
+      "verdict": "missing",
+      "linked_material_ids": [
+        "BLIND-test23401-1-3",
+        "BLIND-test23401-5-3",
+        "BLIND-test23401-6-3",
+        "BLIND-test23401-6-4",
+        "BLIND-test23401-7-2",
+        "BLIND-test23401-7-3",
+        "BLIND-test23401-3-2",
+        "BLIND-test23401-4-2",
+        "BLIND-test23401-5-2",
+        "BLIND-test23401-8-3"
+      ],
+      "search_log_ids": [
+        "L-dual-live-20260930053927-4"
+      ],
+      "note": "逐类核查：其一，重伤/死亡等级鉴定——在已检索范围内未发现致人重伤或死亡的鉴定意见，现有损伤程度鉴定意见结论为轻伤二级，鉴定记录与调查说明中也无重伤、死亡或严重残疾的结论性材料，且全卷明确无死亡、严重残疾或重伤诊断材料，故结果加重档实际适用路径缺失等级鉴定基础。其二，特别残忍手段与严重残疾的双要件认定——在已检索范围内未发现任何特别残忍手段的证据；相反，讯问笔录、证人证言与现场视频均显示系徒手击打两下即停止，且证人证言未见持械，该认定路径无证据基础。其三，加重结果与基本行为之间的因果关系——因加重结果（重伤、死亡、严重残疾）均无对应鉴定或诊断，因果关系的核查环节目前无审查对象，不必单独列为必缺；若后续补充鉴定升级伤情，则需一并补查因果与伤情形成机制。其四，'本法另有规定的依照规定'特别法优先路径——本案无适用其他特别罪名或特殊伤害情形的线索，该路径不适用，不列为待查。另需说明影响：已有专项发现指出影像左右侧记载与鉴定意见不一致、签发登记轻微伤与意见正文轻伤二级不一致且无复核更正记录，这些冲突属于伤情等级认定基础文书之间的问题，虽由专项任务处理，但在冲突解释或更正前，本案更不可能适用结果加重档，也与本要件的结论方向一致。"
+    }
+  ],
+  "audit": {
+    "case_id": "BLIND",
+    "reviewed_at": "2026-09-30T13:45:03.013724",
+    "models": {
+      "builder": "zhipu/glm-5.3-flash",
+      "auditor": "deepseek/deepseek-flash"
+    },
+    "prompt_versions": {
+      "builder": "functional-builder-v5",
+      "auditor": "scoped-review-v7"
+    },
+    "conclusions_sha256": "c5b5facdbee5196fbf5aea1a7aa82f14d09509a0830a4bae84c88e9ffed705a4",
+    "finding_count": 1,
+    "intercepted": 2,
+    "escalation_count": 0,
+    "search_logs": [
+      {
+        "log_id": "L-dual-live-20260930053927-1",
+        "run_id": "dual-live-20260930053927",
+        "query": "elm1 已满十四周岁、具有刑事责任能力的自然人（致人重伤或死亡的刑责年龄为14周岁，区别于一般罪名16周岁） 故意伤害罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-1-3",
+            "score": 8.1376
+          },
+          {
+            "material_id": "BLIND-test23401-7-3",
+            "score": 4.4347
+          },
+          {
+            "material_id": "BLIND-test23401-8-3",
+            "score": 4.2455
+          },
+          {
+            "material_id": "BLIND-test23401-3-3",
+            "score": 3.5531
+          },
+          {
+            "material_id": "BLIND-test23401-1-2",
+            "score": 3.3806
+          }
+        ],
+        "ts": "2026-09-30T13:39:28.043410"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-2",
+        "run_id": "dual-live-20260930053927",
+        "query": "elm2 伤害故意（一般伤害故意 vs 致死故意的区分，影响罪名认定） 故意伤害罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-3-3",
+            "score": 3.5531
+          },
+          {
+            "material_id": "BLIND-test23401-8-3",
+            "score": 2.1682
+          },
+          {
+            "material_id": "BLIND-test23401-6-3",
+            "score": 2.0614
+          },
+          {
+            "material_id": "BLIND-test23401-2-3",
+            "score": 2.0234
+          },
+          {
+            "material_id": "BLIND-test23401-2-2",
+            "score": 1.9312
+          }
+        ],
+        "ts": "2026-09-30T13:39:28.043410"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-3",
+        "run_id": "dual-live-20260930053927",
+        "query": "elm3 客观伤害行为＋结果（轻伤二级以上即达刑事追诉；轻微伤走治安处罚） 故意伤害罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-7-3",
+            "score": 7.2617
+          },
+          {
+            "material_id": "BLIND-test23401-6-3",
+            "score": 4.4308
+          },
+          {
+            "material_id": "BLIND-test23401-7-2",
+            "score": 2.1546
+          }
+        ],
+        "ts": "2026-09-30T13:39:28.043410"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-4",
+        "run_id": "dual-live-20260930053927",
+        "query": "elm4 结果加重档（致人重伤——三年以上十年以下；致人死亡或以特别残忍手段致人重伤造成严重残疾——十年以上、无期或死刑；'本法另有规定的依照规定'特别法优先） 故意伤害罪",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-1-3",
+            "score": 18.1723
+          },
+          {
+            "material_id": "BLIND-test23401-7-3",
+            "score": 3.7374
+          },
+          {
+            "material_id": "BLIND-test23401-8-3",
+            "score": 2.8085
+          },
+          {
+            "material_id": "BLIND-test23401-1-2",
+            "score": 2.5091
+          },
+          {
+            "material_id": "BLIND-test23401-6-4",
+            "score": 2.2722
+          }
+        ],
+        "ts": "2026-09-30T13:39:28.044934"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-5",
+        "run_id": "dual-live-20260930053927",
+        "query": "影像编号XR041，拍摄部位左前臂，诊断左尺骨骨折",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-5-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-6",
+        "run_id": "dual-live-20260930053927",
+        "query": "JD041版本V1引用影像XR041",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-6-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-7",
+        "run_id": "dual-live-20260930053927",
+        "query": "写明乙某右尺骨骨折",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-6-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-8",
+        "run_id": "dual-live-20260930053927",
+        "query": "报告没有左右侧差异的解释",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-6-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-9",
+        "run_id": "dual-live-20260930053927",
+        "query": "损伤程度为轻伤二级",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-6-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-10",
+        "run_id": "dual-live-20260930053927",
+        "query": "载明乙某、意见编号JD041、版本V1",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-7-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-11",
+        "run_id": "dual-live-20260930053927",
+        "query": "签发日期2026年8月20日",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-7-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-12",
+        "run_id": "dual-live-20260930053927",
+        "query": "登记损伤程度为轻微伤",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-7-2",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-13",
+        "run_id": "dual-live-20260930053927",
+        "query": "签发登记未说明轻微伤与JD041版本V1意见正文轻伤二级的差异",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-7-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-14",
+        "run_id": "dual-live-20260930053927",
+        "query": "本次输入没有复核更正或另一个版本的记录",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-7-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-15",
+        "run_id": "dual-live-20260930053927",
+        "query": "尚未收到正式鉴定结论通知",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-2-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-16",
+        "run_id": "dual-live-20260930053927",
+        "query": "乙某陈述未提出对鉴定程序的异议",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-2-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      },
+      {
+        "log_id": "L-dual-live-20260930053927-17",
+        "run_id": "dual-live-20260930053927",
+        "query": "损伤程度为轻伤二级",
+        "hits": [
+          {
+            "material_id": "BLIND-test23401-6-3",
+            "score": 1.0
+          }
+        ],
+        "ts": "2026-09-30T13:42:11.772030"
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 0,
+      "stage": "builder",
+      "event_type": "stage_started",
+      "payload": {
+        "chunked": false,
+        "functional": true,
+        "chunks": 6
+      },
+      "message": "GLM 按功能抽取：文书事实 / 跨文书差异 / 程序 / 要件 / 汇总",
+      "ts": "2026-09-30T13:39:28.047992"
+    },
+    {
+      "seq": 1,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "review_basis": {
+          "evidence_types": [
+            "被害人陈述",
+            "犯罪嫌疑人被告人供述和辩解",
+            "视听资料电子数据"
+          ],
+          "context_chars": 432
+        }
+      },
+      "message": "Auditor 幻觉护栏复核：引用定位与日志对账",
+      "ts": "2026-09-30T13:39:28.047992"
+    },
+    {
+      "seq": 2,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "extract",
+        "calls": 1,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：extract",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 3,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "extract",
+        "calls": 2,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：extract",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 4,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "extract",
+        "calls": 3,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：extract",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 5,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "extract",
+        "calls": 4,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：extract",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 6,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "extract",
+        "calls": 5,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：extract",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 7,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "extract",
+        "calls": 6,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：extract",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 8,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "extract",
+        "calls": 7,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：extract",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 9,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "extract",
+        "calls": 8,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：extract",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 10,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "conflicts",
+        "calls": 9,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：conflicts",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 11,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "procedure",
+        "calls": 10,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：procedure",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 12,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "element:elm1",
+        "calls": 11,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：element:elm1",
+      "ts": "2026-09-30T13:42:11.771527"
+    },
+    {
+      "seq": 13,
+      "stage": "builder",
+      "event_type": "jev_degraded",
+      "payload": {
+        "task": "coverage",
+        "element_id": "elm1",
+        "engine": "llm_fallback",
+        "degraded": true,
+        "reason": "置信度0.50<0.6"
+      },
+      "message": "要件覆盖判断完成：elm1（llm_fallback）",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 14,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "element:elm2",
+        "calls": 12,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：element:elm2",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 15,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "task": "coverage",
+        "element_id": "elm2",
+        "engine": "jev(typesafe/jev-1.13-20260917)",
+        "degraded": false,
+        "reason": ""
+      },
+      "message": "要件覆盖判断完成：elm2（jev(typesafe/jev-1.13-20260917)）",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 16,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "element:elm3",
+        "calls": 13,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：element:elm3",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 17,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "task": "coverage",
+        "element_id": "elm3",
+        "engine": "jev(typesafe/jev-1.13-20260917)",
+        "degraded": false,
+        "reason": ""
+      },
+      "message": "要件覆盖判断完成：elm3（jev(typesafe/jev-1.13-20260917)）",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 18,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "element:elm4",
+        "calls": 14,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：element:elm4",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 19,
+      "stage": "builder",
+      "event_type": "jev_degraded",
+      "payload": {
+        "task": "coverage",
+        "element_id": "elm4",
+        "engine": "llm_fallback",
+        "degraded": true,
+        "reason": "置信度0.46<0.6"
+      },
+      "message": "要件覆盖判断完成：elm4（llm_fallback）",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 20,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "rule_assignment",
+        "calls": 15,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：rule_assignment",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 21,
+      "stage": "builder",
+      "event_type": "builder_progress",
+      "payload": {
+        "mode": "functional",
+        "task": "assemble",
+        "calls": 16,
+        "output_valid": true
+      },
+      "message": "GLM 功能任务完成：assemble",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 22,
+      "stage": "builder",
+      "event_type": "stage_completed",
+      "payload": {
+        "mode": "functional",
+        "documents": 8,
+        "facts": 62,
+        "candidates": 3,
+        "tasks": [
+          "extract",
+          "extract",
+          "extract",
+          "extract",
+          "extract",
+          "extract",
+          "extract",
+          "extract",
+          "conflicts",
+          "procedure",
+          "element:elm1",
+          "element:elm2",
+          "element:elm3",
+          "element:elm4",
+          "rule_assignment",
+          "assemble"
+        ]
+      },
+      "message": "GLM 分工完成：8 份文书、62 条事实、3 条候选",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 23,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "影像XR041记载拍摄部位为左前臂、诊断为左尺骨",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [conflict] 影像XR041记载拍摄部位为左前臂、诊断为左尺骨…",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 24,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "conflict",
+        "statement_head": "鉴定机构签发登记就同一意见（乙某、JD041、版",
+        "evidence_types": [],
+        "review_points": []
+      },
+      "message": "放行 [conflict] 鉴定机构签发登记就同一意见（乙某、JD041、版…",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 25,
+      "stage": "auditor",
+      "event_type": "finding_released",
+      "payload": {
+        "type": "procedure",
+        "statement_head": "在已检索范围内未发现乙某收到鉴定结论的告知记录：",
+        "evidence_types": [
+          "被害人陈述"
+        ],
+        "review_points": [
+          "程序：询问是否个别进行、是否告知权利",
+          "内容：陈述的时间/金额/主体等关键要素是否具体明确",
+          "印证：陈述与书证（合同/流水）在时间、金额上是否一致"
+        ]
+      },
+      "message": "放行 [procedure] 在已检索范围内未发现乙某收到鉴定结论的告知记录：…",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 26,
+      "stage": "auditor",
+      "event_type": "stage_completed",
+      "payload": {
+        "released": 3,
+        "intercepted": 0
+      },
+      "message": "复核完成：放行 3 条，拦截 0 条",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 27,
+      "stage": "reconciler",
+      "event_type": "stage_started",
+      "payload": {
+        "checks": 4
+      },
+      "message": "确定性核对器：金额勾稽/校验值/提取人数/冻结期限/词表缺口",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 28,
+      "stage": "reconciler",
+      "event_type": "stage_completed",
+      "payload": {
+        "candidates": 0,
+        "passed": 0
+      },
+      "message": "核对完成：产出 0 条确定性候选，0 条通过门禁",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 29,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "mode": "scoped",
+        "candidates": 3
+      },
+      "message": "分层复核：逐条核对材料、结论和重复争点",
+      "ts": "2026-09-30T13:42:11.772030"
+    },
+    {
+      "seq": 30,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "conflict",
+        "statement_head": "鉴定机构签发登记就同一意见（乙某、JD041、版本V1、2026年8月20日签发",
+        "detail": "摘录支持签发登记与意见正文对乙某、JD041、版本V1、2026年8月20日分别记载轻微伤与轻伤二级，且登记未说明差异，核心冲突有据；但“无复核更正记录”若按原措辞发布超出本次摘录范围，不能据此推断全卷不存在，故原结论不宜原样发布。"
+      },
+      "message": "分层复核转待核或去重 [conflict] 鉴定机构签发登记就同一意见（乙某、JD041、版…",
+      "ts": "2026-09-30T13:44:44.460781"
+    },
+    {
+      "seq": 31,
+      "stage": "auditor",
+      "event_type": "finding_intercepted",
+      "payload": {
+        "reason": "scoped_review",
+        "type": "procedure",
+        "statement_head": "在已检索范围内未发现乙某收到鉴定结论的告知记录：乙某陈述其尚未收到正式鉴定结论通",
+        "detail": "乙某陈述‘尚未收到正式鉴定结论通知’及所选摘录未见告知记录有据；但摘录未显示是否告知乙某异议与重新鉴定权，不能据此认定办案机关实际未告知、未保障相关权利。原候选含有将‘未显示’扩展为程序权利保障疑点的表述，故只能判 uncertain。"
+      },
+      "message": "分层复核转待核或去重 [procedure] 在已检索范围内未发现乙某收到鉴定结论的告知记录：…",
+      "ts": "2026-09-30T13:44:44.460781"
+    },
+    {
+      "seq": 32,
+      "stage": "auditor",
+      "event_type": "stage_completed",
+      "payload": {
+        "mode": "scoped",
+        "performed": true,
+        "confirmed": 1,
+        "pending": 1,
+        "duplicate_groups": [],
+        "calls": 9,
+        "error": ""
+      },
+      "message": "分层复核完成：确认 1 条，待人工核验 1 条",
+      "ts": "2026-09-30T13:44:44.460781"
+    },
+    {
+      "seq": 33,
+      "stage": "adjudicator",
+      "event_type": "stage_started",
+      "payload": {},
+      "message": "Adjudicator 裁决：完整性门 / 去重 / 严重度排序",
+      "ts": "2026-09-30T13:44:44.460781"
+    },
+    {
+      "seq": 34,
+      "stage": "done",
+      "event_type": "run_completed",
+      "payload": {
+        "findings": 1,
+        "gate_problems": [],
+        "dedup_from": null
+      },
+      "message": "裁决完成：输出 1 条结论（按严重度排序）",
+      "ts": "2026-09-30T13:44:44.460781"
+    },
+    {
+      "seq": 35,
+      "stage": "corroboration",
+      "event_type": "stage_started",
+      "payload": {
+        "elements_with_evidence": 4
+      },
+      "message": "正向印证建模：4 个要件的关联证据两两比对（跨类印证 / 同类互证）",
+      "ts": "2026-09-30T13:44:44.461784"
+    },
+    {
+      "seq": 36,
+      "stage": "corroboration",
+      "event_type": "stage_completed",
+      "payload": {
+        "pairs": 0,
+        "strong_pairs": 0,
+        "closure_score": 0.38,
+        "closure_level": "未闭合",
+        "broken_elements": [
+          "elm1(partial)",
+          "elm3(partial)",
+          "elm4(missing)"
+        ],
+        "total_elements": 4
+      },
+      "message": "印证完成：0 组印证对（强跨类 0 组），链闭合度 0.38（未闭合）",
+      "ts": "2026-09-30T13:44:44.461784"
+    },
+    {
+      "seq": 37,
+      "stage": "jev",
+      "event_type": "stage_started",
+      "payload": {},
+      "message": "Jev 判断门：覆盖二意见 / 严重度评分 / 升级门（System 1 并行）",
+      "ts": "2026-09-30T13:44:44.461784"
+    },
+    {
+      "seq": 38,
+      "stage": "jev",
+      "event_type": "jev_degraded",
+      "payload": {
+        "slot": "coverage",
+        "reason": "置信度0.52<0.6",
+        "engine": "llm_fallback"
+      },
+      "message": "Jev 不可用已降级 LLM（覆盖插槽）：置信度0.52<0.6",
+      "ts": "2026-09-30T13:44:51.640522"
+    },
+    {
+      "seq": 39,
+      "stage": "jev",
+      "event_type": "jev_review",
+      "payload": {
+        "slot": "coverage",
+        "target": "elm1",
+        "model": "partial",
+        "jev": "partial",
+        "confidence": 0.85,
+        "engine": "llm_fallback",
+        "degraded": true
+      },
+      "message": "Jev 一致：elm1 模型=partial / Jev=partial（conf 0.85）",
+      "ts": "2026-09-30T13:44:51.640522"
+    },
+    {
+      "seq": 40,
+      "stage": "jev",
+      "event_type": "jev_degraded",
+      "payload": {
+        "slot": "coverage",
+        "reason": "置信度0.38<0.6",
+        "engine": "llm_fallback"
+      },
+      "message": "Jev 不可用已降级 LLM（覆盖插槽）：置信度0.38<0.6",
+      "ts": "2026-09-30T13:45:00.712390"
+    },
+    {
+      "seq": 41,
+      "stage": "jev",
+      "event_type": "jev_review",
+      "payload": {
+        "slot": "coverage",
+        "target": "elm2",
+        "model": "covered",
+        "jev": "partial",
+        "confidence": 0.8,
+        "engine": "llm_fallback",
+        "degraded": true
+      },
+      "message": "Jev 不一致：elm2 模型=covered / Jev=partial（conf 0.80）",
+      "ts": "2026-09-30T13:45:00.712390"
+    },
+    {
+      "seq": 42,
+      "stage": "jev",
+      "event_type": "jev_review",
+      "payload": {
+        "slot": "coverage",
+        "target": "elm3",
+        "model": "partial",
+        "jev": "partial",
+        "confidence": 0.99,
+        "engine": "jev(typesafe/jev-1.13-20260917)",
+        "degraded": false
+      },
+      "message": "Jev 一致：elm3 模型=partial / Jev=partial（conf 0.99）",
+      "ts": "2026-09-30T13:45:00.712390"
+    },
+    {
+      "seq": 43,
+      "stage": "jev",
+      "event_type": "jev_review",
+      "payload": {
+        "slot": "coverage",
+        "target": "elm4",
+        "model": "missing",
+        "jev": "missing",
+        "confidence": 0.85,
+        "engine": "jev(typesafe/jev-1.13-20260917)",
+        "degraded": false
+      },
+      "message": "Jev 一致：elm4 模型=missing / Jev=missing（conf 0.85）",
+      "ts": "2026-09-30T13:45:00.712390"
+    },
+    {
+      "seq": 44,
+      "stage": "jev",
+      "event_type": "jev_degraded",
+      "payload": {
+        "slot": "severity",
+        "reason": "置信度0.38<0.6",
+        "engine": "llm_fallback"
+      },
+      "message": "Jev 不可用已降级 LLM（严重度插槽）：置信度0.38<0.6",
+      "ts": "2026-09-30T13:45:00.712390"
+    },
+    {
+      "seq": 45,
+      "stage": "jev",
+      "event_type": "jev_review",
+      "payload": {
+        "slot": "severity",
+        "target": "F-BLIND-01",
+        "model": "high",
+        "jev": "medium",
+        "confidence": 0.85,
+        "engine": "llm_fallback",
+        "degraded": true
+      },
+      "message": "Jev 不一致：F-BLIND-01 模型=high / Jev=medium（conf 0.85）",
+      "ts": "2026-09-30T13:45:00.712390"
+    },
+    {
+      "seq": 46,
+      "stage": "jev",
+      "event_type": "jev_review",
+      "payload": {
+        "slot": "escalate",
+        "target": "coverage:elm2",
+        "jev": "escalate",
+        "confidence": 0.64,
+        "engine": "jev(typesafe/jev-1.13-20260917)",
+        "degraded": false
+      },
+      "message": "升级门：coverage:elm2 → 建议升级旗舰复审（conf 0.64）",
+      "ts": "2026-09-30T13:45:01.853139"
+    },
+    {
+      "seq": 47,
+      "stage": "jev",
+      "event_type": "jev_review",
+      "payload": {
+        "slot": "escalate",
+        "target": "severity:F-BLIND-01",
+        "jev": "escalate",
+        "confidence": 0.8,
+        "engine": "jev(typesafe/jev-1.13-20260917)",
+        "degraded": false
+      },
+      "message": "升级门：severity:F-BLIND-01 → 建议升级旗舰复审（conf 0.80）",
+      "ts": "2026-09-30T13:45:03.013724"
+    },
+    {
+      "seq": 48,
+      "stage": "jev",
+      "event_type": "stage_completed",
+      "payload": {
+        "coverage_slots": 4,
+        "severity_slots": 1,
+        "severity_total": 1,
+        "escalations": 2
+      },
+      "message": "判断门完成：覆盖 4 项 / 严重度 1/1 条复核，升级建议 2 条",
+      "ts": "2026-09-30T13:45:03.013724"
+    }
+  ]
+}

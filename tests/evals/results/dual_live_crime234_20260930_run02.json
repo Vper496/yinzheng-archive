@@ -1,0 +1,192 @@
+{
+  "purpose": "preregistered dual-live synthetic diagnostic, not contest evaluation",
+  "timestamp_utc": "2026-09-30T04:45:35.162181+00:00",
+  "preregistration_commit": "7557f3d",
+  "commit": "cf6fcf26dab59feba6a886157f464985a9a00ba1",
+  "code_sha256": {
+    "app/agents/functional_builder.py": "75cdb2b5a48f7281326d55f28f89873ef9d9b00960c5226455ac7b9c628680c7",
+    "app/agents/scoped_review.py": "89f5f5ffe34b20b036da6425f09b9c3c3566e4919843bbf3cbab4d4d484ca48d",
+    "app/agents/llm.py": "0486d3030753df1490f938c75334c79d5b641a11ea741b493428a76045191ccd",
+    "app/orchestrator.py": "fb4a41e6a9e23b50552525441924ba061f525d93032ce4b6fecab9f0956fb258",
+    "app/api/app.py": "6795044bcedf308c12b6d31575ac12cfc204b09e194fba0ea0ddbcac3bff9125"
+  },
+  "input": {
+    "crime_id": "crime234",
+    "sha256": "ac6f7666bb25d5df7b4db97c149091bfc51a52285f218029ab21407770f12dec",
+    "materials": 26,
+    "documents": 8
+  },
+  "dual_live_completed": false,
+  "error": "ValueError: Specialist references a foreign rule",
+  "elapsed_s": 91.45,
+  "model_calls": [
+    {
+      "id": 1,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "68bc588c52e16c143150b8ab4c214577e0ce15d52f4675ca289a73205043cf8d",
+      "prompt_chars": 778,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 8.66
+    },
+    {
+      "id": 2,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "5f7545ef9c7e163aaac2ef384880c3e21845cf4c40e8c3e6b5d971bdf55f1597",
+      "prompt_chars": 759,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 7.89
+    },
+    {
+      "id": 3,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "3e24b258b606d87a6cbdff3f757afe11ed40565fa1081b7573a63c48e52e706b",
+      "prompt_chars": 747,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 8.42
+    },
+    {
+      "id": 4,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "a7465964a366954e4e29043437e4af2444fd2756fc1c5fb5157d5c4c0383327a",
+      "prompt_chars": 898,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 9.41
+    },
+    {
+      "id": 5,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "460c4ca94a8c3d3709e26c155e02e5ad8b7c136aef676aaa87c11c50a3db8d96",
+      "prompt_chars": 793,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 9.89
+    },
+    {
+      "id": 6,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "5473f9e3565545aaf910b75942cc668761299a3df59103e17147d0c0145f24f9",
+      "prompt_chars": 890,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 11.69
+    },
+    {
+      "id": 7,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "05f212fc6fbfb1d507bcc56f3d0f21fb99ced5623c93b9114fe82a4769015137",
+      "prompt_chars": 779,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 7.73
+    },
+    {
+      "id": 8,
+      "role": "builder",
+      "task": "extract",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "55edcf900624fc5850e4807827195391d5b2217f2222e4fafc5701a79e5f22da",
+      "prompt_chars": 812,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 7.91
+    },
+    {
+      "id": 9,
+      "role": "builder",
+      "task": "conflicts",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "64053e95901308330c614aa401b32b105ef067e506d4fb747ecaa88cd6e05572",
+      "prompt_chars": 14629,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 4.55
+    },
+    {
+      "id": 10,
+      "role": "builder",
+      "task": "procedure",
+      "cached": false,
+      "status": "complete",
+      "prompt_sha256": "e80158611410b7ac92d11aea5141387248d77403e476f91e85a1d3e675095070",
+      "prompt_chars": 11460,
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "mock": false,
+      "elapsed_s": 14.88
+    }
+  ],
+  "counts_by_provider": {
+    "zhipu": 10
+  },
+  "findings": [],
+  "pending_review": [],
+  "coverage": [],
+  "audit": {},
+  "events": [
+    {
+      "seq": 0,
+      "stage": "builder",
+      "event_type": "stage_started",
+      "payload": {
+        "chunked": false,
+        "functional": true,
+        "chunks": 6
+      },
+      "message": "GLM 按功能抽取：文书事实 / 跨文书差异 / 程序 / 要件 / 汇总",
+      "ts": "2026-09-30T12:44:04.118512"
+    },
+    {
+      "seq": 1,
+      "stage": "auditor",
+      "event_type": "stage_started",
+      "payload": {
+        "review_basis": {
+          "evidence_types": [
+            "被害人陈述",
+            "犯罪嫌疑人被告人供述和辩解",
+            "视听资料电子数据"
+          ],
+          "context_chars": 432
+        }
+      },
+      "message": "Auditor 幻觉护栏复核：引用定位与日志对账",
+      "ts": "2026-09-30T12:44:04.118512"
+    }
+  ]
+}
