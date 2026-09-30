@@ -406,8 +406,8 @@ def review_iter(
         )
         seq += 1
         scoped_result = scoped_review.review(passed, materials, rules, crime_id)
+        passed = scoped_result.findings
         if scoped_result.performed:
-            passed = scoped_result.findings
             intercepted += len(scoped_result.rejected)
             for finding, reason in scoped_result.rejected:
                 yield PipelineEvent(
@@ -440,7 +440,10 @@ def review_iter(
                 f"分层复核完成：确认 {len(scoped_result.findings)} 条，"
                 f"待人工核验 {len(scoped_result.pending)} 条"
                 if scoped_result.performed
-                else "分层复核不可用：保留来源校验结果并记录错误"
+                else (
+                    f"分层复核不可用：{len(scoped_result.pending)} 条未经复核候选"
+                    "转待人工处理，已记录错误"
+                )
             ),
         )
         seq += 1
@@ -705,7 +708,7 @@ def review_iter(
         search_logs=locator.search_logs,
         corroboration=[p.to_dict() for p in corr_pairs],
         closure=closure,
-        pending_review=(scoped_result.pending if scoped_result and scoped_result.performed else []),
+        pending_review=(scoped_result.pending if scoped_result else []),
     )
 
 

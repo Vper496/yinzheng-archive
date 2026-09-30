@@ -1,0 +1,63 @@
+{
+  "purpose": "frozen finding regression of production scoped review",
+  "timestamp_utc": "2026-09-29T11:41:24.907758+00:00",
+  "commit": "1a51b849bbd5010a2f818b92706269dd69a13ed0",
+  "code_sha256": "6408112e5c7edded91025a483375f524d1fceeac6b9bcae1a37d48f5c5ee9fb5",
+  "case": "theft",
+  "finding_id": "F-BLIND-02",
+  "input_sha256": "3e13719535716661ba2899c38d09f53cd2c6e621c91c7bbf21a005409d7ef42c",
+  "source_report_sha256": "336f72d08ce77b2e9737353b2662a6ca61fa881b5fda8c76f9d6093a212bea29",
+  "calls": [],
+  "performed": false,
+  "error": "HTTPError: 402 Client Error: Payment Required for url: https://api.deepseek.com/chat/completions",
+  "confirmed": [
+    {
+      "finding_id": "F-BLIND-02",
+      "type": "conflict",
+      "dimension": "authenticity",
+      "severity": "high",
+      "statement": "电子数据提取记录中的校验标识与真实电子数据固定要求冲突：『提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取』，监控画面（17时46分进入、17时55分携物离开）与供述『大约18时左右把一台灰色平板拿出了共享办公区』之间的时间对应关系因设备时间慢6分钟且无校时证明而无法精确核对，数据同一性与时间基准均无法确认。",
+      "rule_ref": "R-crime264-elm3",
+      "evidence_refs": [],
+      "citations": [
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-4-10",
+          "quoted_text": "提取记录中的模拟校验标识为SHA256-SIM-0001，不是真实哈希值，仅用于测试字段抽取。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              44
+            ],
+            "score": 1.0,
+            "seq": 10
+          }
+        },
+        {
+          "state": "verified",
+          "material_id": "BLIND-9db8ecca152a-4-7",
+          "quoted_text": "经设备设置页面核对，摄像设备显示时间比记录人员使用的标准时钟慢6分钟；尚未发现自动校时日志。",
+          "locator": {
+            "path": "exact",
+            "page": 0,
+            "span": [
+              0,
+              43
+            ],
+            "score": 1.0,
+            "seq": 7
+          }
+        }
+      ],
+      "search_log_ids": [
+        "L-replay69-20260929-3"
+      ],
+      "remediation": "重新提取监控电子数据，计算真实哈希值，附设备原始日志与第三方校时证明，补正时间基准。",
+      "audit_hash": ""
+    }
+  ],
+  "pending_review": [],
+  "rejected": []
+}

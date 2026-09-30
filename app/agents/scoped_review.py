@@ -260,7 +260,7 @@ def review(
     *,
     chat_fn: Callable | None = None,
 ) -> ScopedReviewResult:
-    """Review each finding; a failed call leaves the previous findings untouched."""
+    """Review each finding; a failed call marks all candidates as unverified."""
     if not findings:
         return ScopedReviewResult(findings=[])
     model_chat = chat_fn or llm.chat
@@ -359,8 +359,23 @@ def review(
             groups = _dedup_check(reply.content, {item["id"] for item in eligible})
             provider, model = reply.provider, reply.model
     except Exception as exc:
+        error = f"{type(exc).__name__}: {str(exc)[:160]}"
         return ScopedReviewResult(
-            findings=list(findings), error=f"{type(exc).__name__}: {str(exc)[:160]}", calls=calls
+            findings=[],
+            pending=[
+                {
+                    "candidate_id": f"q{index}",
+                    "original_finding": finding.model_dump(mode="json"),
+                    "verdict": "unverified",
+                    "reason": f"分层复核未完成：{error}",
+                    "preserve_point": "",
+                    "narrow_issue": "",
+                    "source_ids": [citation.material_id for citation in finding.citations],
+                }
+                for index, finding in enumerate(findings)
+            ],
+            error=error,
+            calls=calls,
         )
 
     by_result_id = {item["id"]: item for item in results}

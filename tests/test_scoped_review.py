@@ -4,6 +4,7 @@ import json
 
 from app.agents.llm import LLMReply
 from app.agents.scoped_review import _sources, review
+from app.orchestrator import RunOutcome, review_iter
 from app.schemas import Citation, Finding
 
 
@@ -78,7 +79,7 @@ def test_mixed_claim_moves_to_pending_without_losing_independent_clue():
     assert result.pending[0]["verdict"] == "unsupported"
 
 
-def test_invalid_model_source_id_does_not_partially_change_findings():
+def test_invalid_model_source_id_moves_unverified_candidate_to_pending():
     finding = _finding("设备时间慢6分钟")
     response = _reply(
         {
@@ -95,9 +96,117 @@ def test_invalid_model_source_id_does_not_partially_change_findings():
     )
 
     assert not result.performed
-    assert result.findings == [finding]
-    assert result.pending == []
+    assert result.findings == []
+    assert len(result.pending) == 1
+    assert result.pending[0]["verdict"] == "unverified"
+    assert result.pending[0]["original_finding"] == finding.model_dump(mode="json")
     assert "invalid fact or source" in result.error
+
+
+def test_payment_error_moves_every_candidate_to_pending():
+    findings = [_finding("设备时间慢6分钟"), _finding("缺少校时日志")]
+
+    def payment_error(*_args):
+        raise RuntimeError("402 Payment Required")
+
+    result = review(
+        findings,
+        [{"material_id": "M-1", "source_file": "提取记录.txt", "text": "设备时间慢6分钟"}],
+        {},
+        "crime264",
+        chat_fn=payment_error,
+    )
+
+    assert not result.performed
+    assert result.findings == []
+    assert result.calls == 0
+    assert [item["verdict"] for item in result.pending] == ["unverified", "unverified"]
+    assert [item["original_finding"] for item in result.pending] == [
+        finding.model_dump(mode="json") for finding in findings
+    ]
+    assert "402 Payment Required" in result.error
+
+
+def test_pipeline_and_api_do_not_publish_unreviewed_finding(monkeypatch):
+    import importlib
+
+    from fastapi.testclient import TestClient
+
+    from app import orchestrator
+
+    api_module = importlib.import_module("app.api.app")
+
+    materials = [
+        {
+            "material_id": f"T-{index}-1",
+            "case_id": "T",
+            "doc_type": "询问笔录",
+            "title": f"材料{index}",
+            "source_file": f"tests/{index}.docx",
+            "page": 0,
+            "seq": 1,
+            "text": "设备时间慢6分钟。",
+        }
+        for index in range(1, 17)
+    ]
+    finding = Finding(
+        type="conflict",
+        statement="设备时间慢6分钟，需要核对时间基准",
+        rule_ref="R-crime264-elm2",
+        citations=[Citation(material_id="T-1-1", quoted_text="设备时间慢6分钟")],
+    )
+    monkeypatch.setattr(
+        orchestrator.builder,
+        "build_chunked",
+        lambda *args, **kwargs: (
+            [finding],
+            [],
+            [],
+            {"provider": "test", "model": "test", "prompt_version": "test"},
+        ),
+    )
+    monkeypatch.setattr(orchestrator.reconciler, "run", lambda *args, **kwargs: [])
+
+    def payment_error(*_args):
+        raise RuntimeError("402 Payment Required")
+
+    monkeypatch.setattr(orchestrator.scoped_review.llm, "chat", payment_error)
+    rules = {"crime264": {"elements": [{"element_id": "elm2", "desc": "盗窃行为"}]}}
+    items = list(
+        review_iter(
+            materials,
+            rules,
+            "crime264",
+            "T",
+            mock=False,
+            run_id="T-scoped-payment",
+            scoped_review_enabled=True,
+        )
+    )
+    outcome = next(item for item in items if isinstance(item, RunOutcome))
+    assert outcome.findings == []
+    assert len(outcome.pending_review) == 1
+    assert outcome.pending_review[0]["verdict"] == "unverified"
+    assert any(
+        item.stage == "auditor"
+        and item.event_type == "stage_completed"
+        and item.payload.get("mode") == "scoped"
+        and item.payload["error"] == "RuntimeError: 402 Payment Required"
+        for item in items
+        if not isinstance(item, RunOutcome)
+    )
+
+    monkeypatch.setattr(api_module, "review_iter", lambda *args, **kwargs: iter(items))
+    with TestClient(api_module.create_app()) as client:
+        response = client.post("/api/v1/cases/A/runs", json={"mock": False})
+        assert response.status_code == 200
+        run_id = response.json()["run_id"]
+        assert client.get(f"/api/v1/runs/{run_id}/events").status_code == 200
+        detail = client.get(f"/api/v1/runs/{run_id}").json()
+        listed = client.get(f"/api/v1/runs/{run_id}/findings").json()
+        assert detail["pending_review"] == outcome.pending_review
+        assert listed["items"] == []
+        assert listed["pending_review"] == outcome.pending_review
 
 
 def test_rejected_positive_facts_do_not_become_pending_issues():
