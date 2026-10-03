@@ -312,4 +312,13 @@
 
 - task_plan：用户已明确“推到main……网页后端也更新”，授权提交当前版本、推 main 和发布配套网页/后端；此前对功能收缩、8 项 Jev 相关离线失败和真实回归缺失的说明已交付，沿用当前版本，不再次扩展整改。不修改凭据或 Jev 源码，保留未纳入发布的历史输出和其他工作树。
 - progress：官网类型检查与生产构建再次通过。SSH 核实 yinzheng-api active，工作目录 /opt/yinzheng；线上当前 Python 3.10.12，三家模型 key 已配置（与旧交接的无 key 情况不同），管理员令牌未配置，force Mock 未设置。仅输出配置存在性，没有输出值。正准备隔离 Python 3.12，现有服务继续运行；准备暂存新源码、备份、无付费 Mock 冒烟、切换与核验。
-- findings：当前 .env 与业务数据应保留，不能凭旧交接把线上强制 Mock 或覆盖密钥。部署需要 Python 3.12 环境，旧 .venv 保留可回滚。发布范围和台账见 docs/plans/2026-10-03-main-release.md 与项目根后端审查/整改/main-release-selected-files.json。全量源码/选中回放记录已扫当前本地凭据，无泄漏命中；尚未 push 或切换线上。
+- findings：当前 .env 与业务数据应保留，不能凭旧交接把线上强制 Mock 或覆盖密钥。部署需要 Python 3.12 环境，旧 .venv 保留可回滚。发布范围和台账见 docs/plans/2026-10-03-main-release.md 与项目根后端审查/整改/main-release-selected-files.json。全量源码/选中回放记录已扫当前本地凭据，无泄漏命中；本条记录写入时尚未 push 或切换线上，最终结果见下节。
+
+#### main 与网站发布完成（2026-10-03）
+
+- task_plan：完成用户已授权的 main 推送、官网及后端部署；只运行显式 Mock 冒烟，不新增付费整案验证、不修改 Jev 或凭据。
+- progress：源码提交 4321e9a3774d924b54bb514dbbbaf9308c101c44 已正常 fast-forward 推至 origin/main，并核对远端一致。2026-10-03 14:05（北京时间）服务器切换至独立 Python 3.12.15 环境 /opt/yinzheng/.venv312-20261003-4321e9a；yinzheng-api active，继续监听 127.0.0.1:8001，nginx 配置和原模型运行模式保留。完整官网构建发布至 /var/www/yinzheng。
+- verification：隔离候选服务和正式服务均跑完 A 显式 Mock；正式 run_id=A-158a83be，status=done、completion_status=unverified，14 项冻结原文，SSE done，问题/规则/案例/时间线/关联接口可用。unverified 来自 Mock 跳过语义与覆盖审核的既定资格边界，不将它写成法律验收通过。62 个后端文件、15 个前端文件与 main 发布包逐字节一致；nginx 和公网 IP 的 15 个静态文件哈希核验通过。原有 1211 个数据文件保持原哈希（排除 SQLite、发布规则目录及有材料哈希保护的 A Mock fixture），.env 哈希不变；默认 mock=false，未强制全站 Mock。
+- backup：/opt/yinzheng-backups/pre-4321e9a-20261003T060511Z 保存旧 app/web/requirements、完整数据副本、私有 .env、unit 和前端目录，权限 0700；旧 .venv 保留。仅新增 systemd drop-in 90-release-runtime.conf 替换 ExecStart，旧 unit 不变。发布 manifest、隔离与正式冒烟、依赖冻结保存在 /opt/yinzheng-releases/20261003-4321e9a；运行版本另记 /opt/yinzheng/DEPLOY_VERSION.json。
+- public_access：直接访问 http://49.233.87.80 的首页、shell.html、API、已完成 Mock 结果及 SSE 均通过。http://yinzheng.online 被腾讯云跳转到 https://dnspod.qcloud.com/static/webblock.html?d=yinzheng.online 的备案页，不能宣称域名可用；该项需要用户处理腾讯云侧备案接入。未修改 DNS、nginx 或另开端口绕过拦截。公网验证采用直接连接，避免本机代理的 418 干扰。
+- remaining：此前 8 项 Jev 专属离线失败仍保留，当前没有新版完整真实模型回归或人工法律审核。发布完成不代表这些问题解决。后端运行源码为 4321e9a；后续 main 文档提交仅补发布结果，不改变运行源码。证据见 docs/plans/2026-10-03-release-verification.json；官网仍在后端 Git 仓库外。

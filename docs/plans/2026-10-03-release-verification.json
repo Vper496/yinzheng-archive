@@ -1,0 +1,60 @@
+{
+  "candidate": {
+    "health_status": "ok",
+    "default_mock": false,
+    "run_id": "A-8577564f",
+    "mock": true,
+    "status": "done",
+    "completion_status": "unverified",
+    "findings_count": 0,
+    "materials_count": 14,
+    "sse_done": true,
+    "rules_available": true,
+    "cases_available": true
+  },
+  "production": {
+    "health_status": "ok",
+    "default_mock": false,
+    "run_id": "A-158a83be",
+    "mock": true,
+    "status": "done",
+    "completion_status": "unverified",
+    "findings_count": 0,
+    "materials_count": 14,
+    "sse_done": true,
+    "rules_available": true,
+    "cases_available": true,
+    "backend_commit": "4321e9a3774d924b54bb514dbbbaf9308c101c44",
+    "deployed_at_utc": "2026-10-03T06:05:17.668036+00:00",
+    "backup": "/opt/yinzheng-backups/pre-4321e9a-20261003T060511Z",
+    "python": "3.12.15",
+    "backend_files_verified": 62,
+    "frontend_files_verified": 15,
+    "frontend_http_files_verified": 15,
+    "existing_data_files_unchanged": 1211,
+    "env_unchanged": true,
+    "case_a_fixture_updated": true,
+    "service": "active",
+    "nginx_api": "ok"
+  },
+  "public_access": {
+    "url": "http://49.233.87.80",
+    "connection": "direct",
+    "pages": {
+      "index.html": 200,
+      "shell.html": 200
+    },
+    "health": {
+      "status": "ok",
+      "mock": false
+    },
+    "static_hashes_verified": 15,
+    "existing_mock_run_access": "ok",
+    "sse_done": true,
+    "domain": {
+      "requested": "http://yinzheng.online/api/v1/health",
+      "final_url": "https://dnspod.qcloud.com/static/webblock.html?d=yinzheng.online",
+      "domain_reaches_api": false
+    }
+  }
+}

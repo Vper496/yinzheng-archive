@@ -46,3 +46,7 @@
 - 按毕鑫的组件整合要求，通过 21st MCP 取得 ibelick Animated Tabs（demo 1115），采用 motion-primitives 的 MIT 许可；用途为已认可工作台的筛选滑动背景，保留受控数据、按钮语义和减少动态模式。源码适配文件位于官网前端/src/components/ui/animated-tabs.tsx，版权及完整许可位于官网前端/public/licenses/motion-primitives.txt；来源链接和改动见官网前端/COMPONENTS.md。
 - 复用既有 React、Framer Motion、Lucide、Tailwind，不引入新 npm 包。21st 仅用于开发检索/取得组件，前端不调用该服务，凭证不写入工程。此为组件选用记录，不变更后端契约、规则或评测口径；当前仅本地验收。
 - 2026-09-29 后续状态：毕鑫指令将组件整合版部署线上；完整前端构建文件上传并核验。该项仅记部署状态，不改变组件选型及业务口径。
+
+## 2026-10-03 部署运行环境记录
+
+- 用户授权当前 main 与网站发布；服务器原 Python 3.10 不满足仓库 Python 3.12 要求。独立安装 CPython 3.12.15（PSF 许可）与 uv 0.12.22（MIT/Apache-2.0 许可）准备运行环境，uv 只用于运维和依赖安装，不加入应用 requirements。旧 Python/.venv 保留供回滚；应用及官网不新增依赖，精确已安装版本留存服务器发布目录，见 docs/plans/2026-10-03-main-release.md。
