@@ -1,18 +1,9 @@
 """分块抽取（map-reduce）测试：fixture 驱动，不调用付费模型。"""
 
-import sys
-
 import pytest
 
-sys.path.insert(0, ".")
 from app.agents.builder import _merge_findings, build_chunked
 from app.schemas import Citation, Finding
-
-
-@pytest.fixture(autouse=True)
-def _force_mock(monkeypatch):
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    monkeypatch.delenv("ZHIPU_API_KEY", raising=False)
 
 
 def _mat(mid: str, text: str) -> dict:
@@ -132,7 +123,7 @@ def test_chunked_merge_and_reduce():
     # 合并：同族去重且跨材料版（reduce，引用两份材料）胜过单材料版
     # → 块1程序 + reduce跨块 = 2 条
     findings, coverage, events, meta = build_chunked(
-        mats, rules, "crime224", "X", ["L-1", "L-2"], chunk_size=3, fixture=fixture
+        mats, rules, "crime224", "X", ["L-1", "L-2"], chunk_size=3, mock=True, fixture=fixture
     )
     assert len(findings) == 2
     by_stmt = {f.statement for f in findings}
@@ -229,7 +220,7 @@ def test_chunked_coverage_keeps_cross_chunk_evidence_and_active_crime(
 
     monkeypatch.setattr(builder.llm, "chat", capture_chat)
     _, coverage, _, _ = build_chunked(
-        mats, rules, "crime264", "C", ["L-1", "L-2"], chunk_size=3, fixture=fixture
+        mats, rules, "crime264", "C", ["L-1", "L-2"], chunk_size=3, mock=True, fixture=fixture
     )
 
     result = coverage[0]
@@ -284,7 +275,7 @@ def test_large_dossier_keeps_fourteen_maps_and_one_reduce(monkeypatch):
 
     monkeypatch.setattr(builder.llm, "chat", count_calls)
     _, _, _, meta = build_chunked(
-        mats, {"crime264": {"elements": []}}, "crime264", "L", [], fixture=fixture
+        mats, {"crime264": {"elements": []}}, "crime264", "L", [], mock=True, fixture=fixture
     )
 
     assert len(calls) == 15
@@ -333,7 +324,7 @@ def test_chunked_gap_is_decided_once_at_full_volume():
     }
 
     findings, coverage, _, _ = build_chunked(
-        mats, rules, "crime264", "G", ["L-1"], chunk_size=3, fixture=fixture
+        mats, rules, "crime264", "G", ["L-1"], chunk_size=3, mock=True, fixture=fixture
     )
 
     assert len([finding for finding in findings if finding.type == "gap"]) == 1
@@ -388,7 +379,7 @@ def test_chunked_map_gap_fallback_requires_whole_volume_missing(
     }
 
     findings, _, _, _ = build_chunked(
-        mats, rules, "crime264", "G", ["L-1"], chunk_size=3, fixture=fixture
+        mats, rules, "crime264", "G", ["L-1"], chunk_size=3, mock=True, fixture=fixture
     )
 
     assert len([finding for finding in findings if finding.type == "gap"]) == expected_gaps
@@ -504,6 +495,7 @@ def test_chunked_drops_gap_only_for_untriggered_alternative_paths():
         "P",
         ["L-path"],
         chunk_size=3,
+        mock=True,
         fixture=_chunked_gap_fixture(materials, gap),
     )
 
@@ -541,6 +533,7 @@ def test_chunked_does_not_restore_map_gaps_after_reduce_filters_element():
         "P",
         ["L-path"],
         chunk_size=3,
+        mock=True,
         fixture=_chunked_gap_fixture(materials, reduce_gap, map_findings=local_gaps),
     )
 
@@ -562,6 +555,7 @@ def test_chunked_keeps_gap_when_it_also_names_missing_evidence_for_active_path()
         "P",
         ["L-path"],
         chunk_size=3,
+        mock=True,
         fixture=_chunked_gap_fixture(materials, gap),
     )
 
@@ -630,6 +624,7 @@ def test_chunked_non_alternative_gaps_are_unchanged_for_other_crimes():
         "N",
         ["L-other"],
         chunk_size=3,
+        mock=True,
         fixture=fixture,
     )
 

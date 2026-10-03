@@ -1,8 +1,7 @@
-"""印证 · 法规知识库构建（P0-1）。
+"""Legacy offline corpus preparation, not wired to the active review pipeline.
 
-从 chinese-law-corpus（CC0）解析目标法律 → 条款级条目 → BM25 索引（本地零 API）。
-向量路（BGE）P1 接入后并存为混合检索；当前 BM25 为召回主干。
-产出：data/kb/law_kb.jsonl（条目）+ data/kb/law_index.pkl（BM25 索引）。
+The generated files are a local build artifact; their presence does not mean
+the main review uses legal retrieval or that the source is legally current.
 """
 
 from __future__ import annotations

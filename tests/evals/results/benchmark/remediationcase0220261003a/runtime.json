@@ -1,0 +1,80 @@
+{
+  "timestamp_utc": "2026-10-03T02:29:18.941573+00:00",
+  "model_routes": {
+    "builder": {
+      "role": "builder",
+      "provider": "zhipu",
+      "model": "glm-5.3-flash",
+      "api_env": "ZHIPU_API_KEY",
+      "temperature": 0.2,
+      "reasoning_effort": "low"
+    },
+    "auditor": {
+      "role": "auditor",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "api_env": "DEEPSEEK_API_KEY",
+      "temperature": 0.0,
+      "reasoning_effort": null
+    },
+    "adjudicator": {
+      "role": "adjudicator",
+      "provider": "zhipu",
+      "model": "glm-5.3",
+      "api_env": "ZHIPU_API_KEY",
+      "temperature": 0.3,
+      "reasoning_effort": "low"
+    },
+    "document": {
+      "role": "document",
+      "provider": "deepseek",
+      "model": "deepseek-4.1",
+      "api_env": "DEEPSEEK_API_KEY",
+      "temperature": 0.4,
+      "reasoning_effort": null
+    }
+  },
+  "credentials_configured": {
+    "builder": true,
+    "auditor": true,
+    "adjudicator": true,
+    "document": true,
+    "jev": true
+  },
+  "jev_model": "typesafe/jev-1.13",
+  "routing_policy": {
+    "exclude_max": 0.12,
+    "keep_min": 0.65,
+    "fallback_confidence": 0.8,
+    "workers": 4,
+    "focuses_per_request": 12,
+    "max_state_bytes": 16000,
+    "max_question_bytes": 12000,
+    "max_calls": 48,
+    "max_bridge_anchors": 32,
+    "fallback_items": 6,
+    "full_context_max_items": 32,
+    "full_context_max_bytes": 96000,
+    "max_review_seconds": 60.0
+  },
+  "builder_budget": {
+    "fact_batch_source_chars": 20000,
+    "input_chars_per_call": 80000,
+    "total_input_chars": 1000000,
+    "output_chars_per_call": 100000,
+    "total_output_chars": 1000000,
+    "completion_tokens_per_call": 16384,
+    "total_completion_tokens": 262144,
+    "model_calls": 64,
+    "duration_seconds": 900.0
+  },
+  "transport_settings": {
+    "concurrency": 2,
+    "start_interval_s": 0.1,
+    "max_retries": 1,
+    "max_retry_delay_s": 2.0,
+    "queue_timeout_s": 60.0
+  },
+  "checkpoint_sink": "append-only diagnostic JSONL, not API SQLite persistence",
+  "force_mock": false
+}

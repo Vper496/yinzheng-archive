@@ -1,13 +1,15 @@
-"""Independent, source-grounded review of already located findings.
+"""Deprecated legacy review of already located findings.
 
-The structural Auditor proves that a citation exists. This step asks whether the
-cited text actually supports the proposed conflict or procedural conclusion.
-It never asks the model to invent a new finding or a source location.
+This module is not the production replacement for Scoped Review. A result's
+findings contain only candidates with an explicit supported verdict; skipped,
+uncertain, and failed inputs remain in raw_candidates and pending.
 """
 
 from __future__ import annotations
 
 import json
+import inspect
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -16,6 +18,7 @@ from . import llm
 
 PROMPT_VERSION = "semantic-audit-v2"
 GENERAL_PROMPT_VERSION = "semantic-audit-v6-general"
+DEPRECATED = True
 # Each finding repeats its document excerpt, so keep the model payload bounded.
 MAX_BATCH = 7
 
@@ -56,7 +59,7 @@ _GENERAL_POLICY = (
 )
 _SYSTEM_SUFFIX = (
     "【摘录边界】quoted_text 是局部引文；document_context 只是本次输入中可用材料段落的"
-    "拼接摘录，完整性未经确认，并可能被截断，不代表已核查原文书全文或签章页。"
+    "拼接摘录，完整性未经确认，不代表已核查原文书全文或签章页。"
     "未在引文/上下文看到签名、资质、附件或其他要素，不等于原文书不存在该要素。"
     "若结论仅凭局部未显示就断言整份文书缺项、程序违法或应排除，判 unsupported。"
     "若结论明确承认材料不全、只请求人工核验全文且不把缺项当作已证实，判 uncertain。"
@@ -80,13 +83,19 @@ GENERAL_SYSTEM = (
 @dataclass
 class SemanticAuditResult:
     findings: list[Finding]
+    deprecated: bool = True
     rejected: list[tuple[Finding, str]] = field(default_factory=list)
     uncertain: list[tuple[Finding, str]] = field(default_factory=list)
+    pending: list[dict] = field(default_factory=list)
+    raw_candidates: list[Finding] = field(default_factory=list)
     provider: str = ""
     model: str = ""
     performed: bool = False
     error: str = ""
     prompt_version: str = PROMPT_VERSION
+    calls: int = 0
+    stage_status: str = "skipped"
+    call_records: list[dict] = field(default_factory=list)
 
 
 def _item(
@@ -103,7 +112,7 @@ def _item(
         (e for e in crime_rules.get("elements", []) if e.get("element_id") == element_id), {}
     )
     sources = []
-    for citation in finding.citations[:5]:
+    for citation in finding.citations:
         source = materials.get(citation.material_id, {})
         source_file = source.get("source_file", "")
         context = document_context.get(source_file, "")
@@ -111,9 +120,9 @@ def _item(
             "material_id": citation.material_id,
             "doc_type": source.get("doc_type", ""),
             "title": source.get("title", ""),
-            "quoted_text": citation.quoted_text[:900],
-            "document_context": context[:2400],
-            "document_context_truncated": len(context) > 2400,
+            "quoted_text": citation.quoted_text,
+            "document_context": context,
+            "document_context_truncated": False,
             "document_context_scope": "本次可用材料段落摘录；是否为全文/含签章页未核实",
         }
         if include_document_identity:
@@ -127,12 +136,12 @@ def _item(
     return {
         "id": f"q{index}",
         "type": finding.type,
-        "statement": finding.statement[:700],
+        "statement": finding.statement,
         "severity": finding.severity,
-        "remediation": finding.remediation[:350],
+        "remediation": finding.remediation,
         "rule_ref": finding.rule_ref,
-        "element_desc": element.get("desc", "")[:450],
-        "procedure_checks": crime_rules.get("procedure_checks", [])[:6],
+        "element_desc": element.get("desc", ""),
+        "procedure_checks": crime_rules.get("procedure_checks", []),
         "sources": sources,
     }
 
@@ -190,20 +199,43 @@ def review(
     crime_id: str,
     *,
     chat_fn: Callable | None = None,
+    deadline_seconds: float | None = None,
 ) -> SemanticAuditResult:
-    """Batch semantic review; an unavailable or malformed model leaves inputs intact.
-
-    Only an explicit unsupported verdict removes a finding. An uncertain verdict
-    remains visible for human review and is recorded separately in the event log.
-    All batches must succeed before any verdict is applied.
-    """
+    """Legacy batch review; never places skipped or unverified candidates in findings."""
     candidates = [
         (index, finding) for index, finding in enumerate(findings) if finding.type != "gap"
     ]
     if not candidates:
-        return SemanticAuditResult(findings=list(findings), error="no cited findings to review")
+        pending = [
+            {
+                "candidate_id": f"q{index}",
+                "original_finding": finding.model_dump(mode="json"),
+                "verdict": "unverified",
+                "reason": "deprecated_semantic_audit_does_not_review_gap_candidates",
+            }
+            for index, finding in enumerate(findings)
+        ]
+        return SemanticAuditResult(
+            findings=[],
+            pending=pending,
+            raw_candidates=list(findings),
+            error="deprecated_semantic_audit_does_not_review_gap_candidates",
+            prompt_version=PROMPT_VERSION,
+            stage_status="skipped",
+        )
 
     model_chat = chat_fn or llm.chat
+    deadline_at = (
+        time.monotonic() + max(0.0, deadline_seconds) if deadline_seconds is not None else None
+    )
+    try:
+        signature = inspect.signature(model_chat)
+        accepts_deadline = "deadline_seconds" in signature.parameters or any(
+            item.kind == inspect.Parameter.VAR_KEYWORD for item in signature.parameters.values()
+        )
+    except (TypeError, ValueError):
+        accepts_deadline = model_chat is llm.chat
+
     all_synthetic = _all_documents_marked_synthetic(materials)
     system = SYSTEM if all_synthetic else GENERAL_SYSTEM
     prompt_version = PROMPT_VERSION if all_synthetic else GENERAL_PROMPT_VERSION
@@ -218,55 +250,131 @@ def review(
     document_context = {source: "\n".join(rows) for source, rows in by_document.items()}
     crime_rules = rules.get(crime_id, {})
     decisions: dict[str, tuple[str, str]] = {}
+    failed: dict[int, str] = {}
     provider = model = ""
-    try:
-        for start in range(0, len(candidates), MAX_BATCH):
-            batch = candidates[start : start + MAX_BATCH]
-            items = [
-                _item(
-                    index,
-                    finding,
-                    by_id,
-                    document_context,
-                    crime_rules,
-                    include_document_identity=not all_synthetic,
-                )
-                for index, finding in batch
-            ]
-            expected_ids = {item["id"] for item in items}
+    calls = 0
+    call_records: list[dict] = []
+
+    for start_index in range(0, len(candidates), MAX_BATCH):
+        batch = candidates[start_index : start_index + MAX_BATCH]
+        items = [
+            _item(
+                index,
+                finding,
+                by_id,
+                document_context,
+                crime_rules,
+                include_document_identity=not all_synthetic,
+            )
+            for index, finding in batch
+        ]
+        expected_ids = {item["id"] for item in items}
+        remaining = (
+            max(0.0, deadline_at - time.monotonic()) if deadline_at is not None else None
+        )
+        if remaining is not None and remaining <= 0:
+            for index, _finding_item in batch:
+                failed[index] = "TimeoutError"
+            continue
+        kwargs = {"deadline_seconds": remaining} if accepts_deadline and remaining is not None else {}
+        record = {
+            "stage": "semantic_audit",
+            "candidate_ids": sorted(expected_ids),
+            "provider": "",
+            "model": "",
+            "status": "started",
+            "response_valid": False,
+        }
+        call_records.append(record)
+        calls += 1
+        try:
             reply = model_chat(
                 "auditor",
                 system,
                 json.dumps({"crime_id": crime_id, "findings": items}, ensure_ascii=False),
+                **kwargs,
             )
-            if reply.mock:
-                raise RuntimeError(
-                    "auditor model unavailable; mock response was not used for review"
-                )
-            decisions.update(_read_decisions(reply.content, expected_ids))
-            provider, model = reply.provider, reply.model
-    except Exception as exc:  # A failed second opinion must be visible but cannot erase findings.
-        return SemanticAuditResult(findings=list(findings), error=type(exc).__name__)
+            record.update(
+                provider=str(getattr(reply, "provider", "")),
+                model=str(getattr(reply, "model", "")),
+                status="returned",
+            )
+            provider = record["provider"] or provider
+            model = record["model"] or model
+            if getattr(reply, "mock", False):
+                raise RuntimeError("mock_response")
+            batch_decisions = _read_decisions(reply.content, expected_ids)
+            record["response_valid"] = True
+            decisions.update(batch_decisions)
+        except Exception as exc:
+            record.update(status="failed", error_type=type(exc).__name__)
+            for index, _finding_item in batch:
+                failed[index] = type(exc).__name__
 
     kept: list[Finding] = []
     rejected: list[tuple[Finding, str]] = []
     uncertain: list[tuple[Finding, str]] = []
+    pending: list[dict] = []
     for index, finding in enumerate(findings):
+        if finding.type == "gap":
+            pending.append(
+                {
+                    "candidate_id": f"q{index}",
+                    "original_finding": finding.model_dump(mode="json"),
+                    "verdict": "unverified",
+                    "reason": "deprecated_semantic_audit_does_not_review_gap_candidates",
+                }
+            )
+            continue
+        failure = failed.get(index)
+        if failure:
+            pending.append(
+                {
+                    "candidate_id": f"q{index}",
+                    "original_finding": finding.model_dump(mode="json"),
+                    "verdict": "unverified",
+                    "reason": f"deprecated_semantic_audit_failed:{failure}",
+                }
+            )
+            continue
         decision = decisions.get(f"q{index}")
         if decision is None:
-            kept.append(finding)  # gap findings have no cited excerpt to evaluate here
+            pending.append(
+                {
+                    "candidate_id": f"q{index}",
+                    "original_finding": finding.model_dump(mode="json"),
+                    "verdict": "unverified",
+                    "reason": "deprecated_semantic_audit_omitted_decision",
+                }
+            )
+        elif decision[0] == "supported":
+            kept.append(finding)
         elif decision[0] == "unsupported":
             rejected.append((finding, decision[1]))
         else:
-            kept.append(finding)
-            if decision[0] == "uncertain":
-                uncertain.append((finding, decision[1]))
+            uncertain.append((finding, decision[1]))
+            pending.append(
+                {
+                    "candidate_id": f"q{index}",
+                    "original_finding": finding.model_dump(mode="json"),
+                    "verdict": "uncertain",
+                    "reason": decision[1],
+                }
+            )
+
+    errors = list(dict.fromkeys(failed.values()))
     return SemanticAuditResult(
         findings=kept,
         rejected=rejected,
         uncertain=uncertain,
+        pending=pending,
+        raw_candidates=list(findings),
         provider=provider,
         model=model,
-        performed=True,
+        performed=bool(decisions),
+        error="; ".join(errors),
         prompt_version=prompt_version,
+        calls=calls,
+        stage_status="incomplete" if errors else "complete",
+        call_records=call_records,
     )

@@ -1,0 +1,141 @@
+{
+  "purpose": "offline review of this single live run; no repairs, rerun or added provider calls",
+  "pipeline_returned": true,
+  "completion_status": "incomplete",
+  "stage_statuses": {
+    "checkpoint_persistence": "complete",
+    "builder": "incomplete",
+    "structural_auditor": "complete",
+    "reconciler": "complete",
+    "scoped_review": "complete",
+    "adjudicator": "complete",
+    "coverage_review": "incomplete",
+    "corroboration": "complete",
+    "run": "incomplete"
+  },
+  "elapsed_s": 439.813,
+  "findings": 2,
+  "pending": 3,
+  "substantive_pending_ids": [
+    "q7"
+  ],
+  "diagnostic_pending_ids": [
+    "builder-element-drafts-remediationcase0220261003a",
+    "builder-incomplete-remediationcase0220261003a"
+  ],
+  "real_chat_calls": 32,
+  "real_http_attempts": 32,
+  "counts_by_provider_status": {
+    "zhipu:complete": 13,
+    "deepseek:complete": 19
+  },
+  "mock_calls": 0,
+  "cached_calls": 0,
+  "length_truncations": 0,
+  "observed_chat_tokens": {
+    "prompt_tokens": 113023,
+    "completion_tokens": 70333
+  },
+  "jev_attempts": 17,
+  "jev_successful": 6,
+  "jev_failed": 11,
+  "jev_errors": {
+    "ReadTimeout": 11
+  },
+  "jev_http_statuses": {
+    "None": 11,
+    "200": 6
+  },
+  "routing_degraded_events": [
+    {
+      "target": "shared_fact_index",
+      "input_count": 60,
+      "calls": 48,
+      "http_attempts": 17,
+      "reason": "call_budget;jev_probability_ambiguous;jev_routing_failed:JevError"
+    },
+    {
+      "target": "element:elm1",
+      "input_count": 68,
+      "calls": 0,
+      "http_attempts": 0,
+      "reason": "review_deadline"
+    }
+  ],
+  "coverage_verdicts": {
+    "elm1": null,
+    "elm2": null,
+    "elm3": null,
+    "elm4": null
+  },
+  "citation_checks": [
+    {
+      "finding_id": "F-BLIND-01",
+      "material_id": "BLIND-indep0930case02-6-2",
+      "state": "verified",
+      "quote_exact": true,
+      "span_exact": true
+    },
+    {
+      "finding_id": "F-BLIND-01",
+      "material_id": "BLIND-indep0930case02-6-3",
+      "state": "verified",
+      "quote_exact": true,
+      "span_exact": true
+    },
+    {
+      "finding_id": "F-BLIND-01",
+      "material_id": "BLIND-indep0930case02-6-3",
+      "state": "verified",
+      "quote_exact": true,
+      "span_exact": true
+    },
+    {
+      "finding_id": "F-BLIND-02",
+      "material_id": "BLIND-indep0930case02-5-2",
+      "state": "verified",
+      "quote_exact": true,
+      "span_exact": true
+    },
+    {
+      "finding_id": "F-BLIND-02",
+      "material_id": "BLIND-indep0930case02-5-3",
+      "state": "verified",
+      "quote_exact": true,
+      "span_exact": true
+    },
+    {
+      "finding_id": "F-BLIND-02",
+      "material_id": "BLIND-indep0930case02-5-3",
+      "state": "verified",
+      "quote_exact": true,
+      "span_exact": true
+    },
+    {
+      "finding_id": "F-BLIND-02",
+      "material_id": "BLIND-indep0930case02-5-3",
+      "state": "verified",
+      "quote_exact": true,
+      "span_exact": true
+    }
+  ],
+  "seq_unique": true,
+  "seq_contiguous": true,
+  "last_event": "run_completed",
+  "source_drift": [],
+  "freeze_sha256": "f174ce31681a567766b15124336e89bc4e43783a7f444f4550ed5e9283a75783",
+  "report_sha256": "7fe880140fb640b73e769376dd20135db22986c21bb855f5c596c1885768764c",
+  "recorder_sha256": "4ad4fb91fb52f4f5d10118f63e0bfc3a03d860520edbbbd339ab8ca84e9e8bde",
+  "old_comparison": {
+    "run": "consistency002",
+    "elapsed_s": 1487.25,
+    "findings": 4,
+    "pending": 0,
+    "calls": {
+      "zhipu": 97,
+      "deepseek": 24
+    },
+    "note": "New coverage was skipped due Builder failure; elapsed/call differences cannot establish full-run performance improvement"
+  },
+  "total_cost_usd": null
+}

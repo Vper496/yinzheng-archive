@@ -1,13 +1,5 @@
-"""印证 · 双路溯源定位器 + 检索日志 — 壁垒组件之一（刘政地盘：app/evidence）。
+"""原文引文定位与检索日志。模型给出的引文只能由本模块独立定位。"""
 
-Q4 复审修正核心：SearchLog 由本检索基础设施落盘生成，模型只能引用 log_id——
-searched 痕迹不再由模型自报（防伪造，D8）。
-
-两路策略：
-  exact：归一化字符相似度精确匹配（score≥0.92 采纳），产出字符级 span 偏移
-  fuzzy/vector：语义兜底（BGE 接入后启用；未启用时自动禁用）
-定位失败返回 None → Auditor 据此拦截整条 Finding。
-"""
 from __future__ import annotations
 
 from datetime import datetime
@@ -16,93 +8,183 @@ from difflib import SequenceMatcher
 from ..schemas import Citation, SearchLog
 
 _PUNCT = str.maketrans("", "", "，。、；：？！“”‘’（）《》 \n\t\r,.;:?!()[]'")
+_FUZZY_MIN_LENGTH = 12
+_FUZZY_MIN_SCORE = 0.92
 
 
 def _norm(text: str) -> str:
-    return text.translate(_PUNCT).lower()
+    return text.translate(_PUNCT).casefold()
+
+
+def _norm_with_offsets(text: str) -> tuple[str, list[int]]:
+    """Return normalized characters and their source character offsets.
+
+    Punctuation is ignored for matching, so every surviving normalized character
+    needs its own raw offset. A normalized span then maps to the smallest raw span
+    containing its first and last matched characters.
+    """
+    normalized: list[str] = []
+    offsets: list[int] = []
+    for raw_offset, char in enumerate(text):
+        translated = char.translate(_PUNCT).casefold()
+        normalized.extend(translated)
+        offsets.extend([raw_offset] * len(translated))
+    return "".join(normalized), offsets
 
 
 class Locator:
     def __init__(self, materials: list[dict], run_id: str, vector_backend=None):
-        """materials：契约 §1 的 Material 字典列表（段落级）。"""
+        """材料按段落传入；保留 vector_backend 参数以兼容旧调用方。
+
+        旧向量接口没有稳定契约，当前显式禁用。未经原文字符定位的向量
+        命中不能产生 verified Citation。
+        """
         self.materials = {m["material_id"]: m for m in materials}
         self.run_id = run_id
-        self.vb = vector_backend
-        self.search_logs: list[SearchLog] = []   # 检索日志落盘（进 AuditRecord）
+        self.vb = None
+        self.search_logs: list[SearchLog] = []
         self._n = 0
-        self._index: list[tuple[str, int, str, str]] = [
-            (m["material_id"], m["seq"], _norm(m["text"]), m["text"]) for m in materials
-        ]
+        self._index: list[tuple[str, int, str, list[int], str]] = []
+        for material in materials:
+            normalized, offsets = _norm_with_offsets(material["text"])
+            self._index.append(
+                (
+                    material["material_id"],
+                    material["seq"],
+                    normalized,
+                    offsets,
+                    material["text"],
+                )
+            )
 
-    # ---- 检索日志（基础设施生成，模型只引用 id）--------------------------
     def log_search(self, query: str, hits: list[dict]) -> str:
         self._n += 1
-        log = SearchLog(log_id=f"L-{self.run_id}-{self._n}", run_id=self.run_id,
-                        query=query, hits=hits, ts=datetime.now())
+        log = SearchLog(
+            log_id=f"L-{self.run_id}-{self._n}",
+            run_id=self.run_id,
+            query=query,
+            hits=hits,
+            ts=datetime.now(),
+        )
         self.search_logs.append(log)
         return log.log_id
 
-    # ---- 主入口 --------------------------------------------------------
-    def locate(self, quoted_text: str, prefer_material: str | None = None,
-               run_id: str = "") -> Citation | None:
-        """对 Builder 主张的片段做独立定位；成功 → verified Citation（含 span 偏移）。"""
+    @staticmethod
+    def _raw_span(offsets: list[int], start: int, end: int) -> list[int]:
+        if start < 0 or end <= start or end > len(offsets):
+            return [-1, -1]
+        return [offsets[start], offsets[end - 1] + 1]
+
+    @staticmethod
+    def _best_fuzzy_start(target: str, candidate: str) -> tuple[float, int]:
+        if len(target) < _FUZZY_MIN_LENGTH or len(candidate) < _FUZZY_MIN_LENGTH:
+            return 0.0, -1
+        step = max(len(target) // 8, 1)
+        last_start = len(candidate) - len(target)
+        starts = list(range(0, last_start + 1, step))
+        if not starts or starts[-1] != last_start:
+            starts.append(last_start)
+        best_score, best_start = 0.0, -1
+        for start in starts:
+            score = SequenceMatcher(
+                None, target, candidate[start : start + len(target)], autojunk=False
+            ).ratio()
+            if score > best_score:
+                best_score, best_start = score, start
+        return best_score, best_start
+
+    def locate(
+        self,
+        quoted_text: str,
+        prefer_material: str | None = None,
+        run_id: str = "",
+    ) -> Citation | None:
+        """Locate the caller's original quote; fuzzy hits remain unverified candidates."""
         target = _norm(quoted_text)
         if not target:
             return None
 
         hits: list[dict] = []
-        best: Citation | None = None
-        best_score = 0.0
+        best_exact: Citation | None = None
+        best_normalized: Citation | None = None
+        best_fuzzy: tuple[float, Citation] | None = None
 
-        for mid, seq, norm_para, raw_para in self._index:
+        for mid, seq, normalized, offsets, raw_text in self._index:
             if prefer_material and mid != prefer_material:
                 continue
-            pos = norm_para.find(target)
-            if pos >= 0:
-                score = 1.0
-            else:
-                w = max(len(target), 12)
-                step = max(w // 4, 1)
-                score = 0.0
-                for i in range(0, max(len(norm_para) - 1, 1), step):
-                    s = SequenceMatcher(None, target, norm_para[i:i + w]).ratio()
-                    if s > score:
-                        score = s
-            hits.append({"material_id": mid, "score": round(score, 4)})
-            if score > best_score:
-                best_score = score
-                if score >= 0.92:
-                    # 字符级 span：归一化坐标近似映射回原文（子串命中时精确）
-                    start = raw_para.translate(_PUNCT).lower().find(target) if pos >= 0 else -1
-                    span = [start, start + len(target)] if start >= 0 else [-1, -1]
-                    best = Citation(state="verified", material_id=mid,
-                                    quoted_text=raw_para,
-                                    locator={"path": "exact", "page": 0,
-                                             "span": span, "score": round(score, 4),
-                                             "seq": seq})
+
+            raw_position = raw_text.find(quoted_text)
+            if raw_position >= 0:
+                citation = Citation(
+                    state="verified",
+                    material_id=mid,
+                    quoted_text=quoted_text,
+                    locator={
+                        "path": "exact",
+                        "page": 0,
+                        "span": [raw_position, raw_position + len(quoted_text)],
+                        "score": 1.0,
+                        "seq": seq,
+                    },
+                )
+                hits.append({"material_id": mid, "score": 1.0, "path": "exact"})
+                if best_exact is None:
+                    best_exact = citation
+                continue
+
+            position = normalized.find(target)
+            if position >= 0:
+                span = self._raw_span(offsets, position, position + len(target))
+                citation = Citation(
+                    state="claim",
+                    material_id=mid,
+                    quoted_text=quoted_text,
+                    locator={
+                        "path": "normalized_candidate",
+                        "page": 0,
+                        "span": span,
+                        "score": 1.0,
+                        "seq": seq,
+                        "raw_quote": raw_text[span[0] : span[1]],
+                    },
+                )
+                hits.append({"material_id": mid, "score": 1.0, "path": "normalized"})
+                if best_normalized is None:
+                    best_normalized = citation
+                continue
+
+            score, fuzzy_start = self._best_fuzzy_start(target, normalized)
+            hits.append({"material_id": mid, "score": round(score, 4), "path": "fuzzy"})
+            if score >= _FUZZY_MIN_SCORE and fuzzy_start >= 0:
+                span = self._raw_span(
+                    offsets, fuzzy_start, fuzzy_start + len(target)
+                )
+                citation = Citation(
+                    state="claim",
+                    material_id=mid,
+                    quoted_text=quoted_text,
+                    locator={
+                        "path": "fuzzy_candidate",
+                        "page": 0,
+                        "span": span,
+                        "score": round(score, 4),
+                        "seq": seq,
+                        "raw_quote": raw_text[span[0] : span[1]],
+                    },
+                )
+                if best_fuzzy is None or score > best_fuzzy[0]:
+                    best_fuzzy = (score, citation)
 
         self.log_search(quoted_text, sorted(hits, key=lambda h: -h["score"])[:5])
-
-        if best:
-            return best
-
-        # 路2：向量兜底（BGE 接入后启用）
-        if self.vb is not None:
-            hit = self.vb.search(quoted_text, k=1,
-                                 material_filter=prefer_material,
-                                 min_score=0.60)
-            if hit:
-                mid, score = hit[0], hit[1]
-                raw = self.materials[mid]["text"]
-                log2 = self.log_search(f"[vector] {quoted_text}",
-                                        [{"material_id": mid, "score": round(score, 4)}])
-                return Citation(state="verified", material_id=mid, quoted_text=raw,
-                                locator={"path": "fuzzy", "page": 0, "span": [-1, -1],
-                                         "score": round(score, 4),
-                                         "log_id": log2.log_id})
+        if best_exact is not None:
+            return best_exact
+        if best_normalized is not None:
+            return best_normalized
+        if best_fuzzy is not None:
+            return best_fuzzy[1]
         return None
 
     @property
     def last_log_ids(self) -> list[str]:
-        """本定位器产生的全部日志 id（供 CoverageJudgment.search_log_ids 引用）。"""
+        """All log IDs produced by this locator, for CoverageJudgment references."""
         return [log.log_id for log in self.search_logs]

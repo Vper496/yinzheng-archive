@@ -1,0 +1,10 @@
+{
+  "suite_id": "review-regression-v1",
+  "fixture": "tests/evals/fixtures/independent_20260930",
+  "cases": ["case01", "case02", "case03"],
+  "case_workers": 3,
+  "attempts_per_case": 1,
+  "purpose": "固定开发回归基准，不是隐藏盲测或全系统准确率",
+  "quality_review": "逐项核对问题核心、独立性、额外问题、禁止推断及每条覆盖说明；不以关键词命中或模型自评替代",
+  "policy": "三案全部结束后统一判读；不修改源码、材料、预期、模型配置；不择优重跑；所有失败保留"
+}

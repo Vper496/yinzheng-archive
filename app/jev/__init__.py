@@ -1,13 +1,11 @@
-"""印证 · Jev 判断门与降级 — System 1 判断 + System 2 推理（契约 §jev-interface）。
+"""印证 · Jev 可选语义路由与旧判断门兼容接口。
 
 模块结构：
-- client.py   JevClient（OpenRouter 通道，传输可注入，超时 2s）
-- gates.py    四插槽（coverage_verdict / citation_support / severity_score / escalate）
-              每插槽自带 LLM 降级（degraded=True → 前端 jev_degraded 事件）
-- fallback.py 降级路由辅助（现状：降级目标由 gates 内联 llm.chat 承担）
+- client.py / transport.py：严格答案校验、可注入传输和请求时限。
+- context_router.py：主链按案共用的有界路由，失败保留原文材料。
+- gates.py：旧四插槽及其内联降级兼容接口，不在当前主案审链调用。
 
-所有权：毕鑫（运行与校准）；实现=刘政线（2026-09-25，按契约 v0.1 全量落地，
-OPENROUTER_API_KEY 配置即活，测试全走注入传输不依赖 key）。
+OPENROUTER_API_KEY 只启用可选路由请求；配置存在不代表模型可达或判断已审核。
 """
 
 from .client import JevClient, JevError, JevResult

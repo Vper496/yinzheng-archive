@@ -7,8 +7,11 @@ docx 上传入库（YINZHENG_DATA 指向临时目录，不触碰仓库数据）�
 
 from __future__ import annotations
 
+import hashlib
+import importlib
 import json
 import sys
+import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -16,8 +19,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.api.app import create_app  # noqa: E402
+from app.api.runstore import RunExecutor, RunStore  # noqa: E402
 
+API_MODULE = importlib.import_module("app.api.app")
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_run_without_frozen_sources_never_uses_mutable_case_files(monkeypatch):
+    from app.api.app import _materials_for_run
+    from app.api.runstore import RunState
+
+    def mutable_read(*_args):
+        raise AssertionError("old run must not read replacement case sources")
+
+    monkeypatch.setattr(API_MODULE, "_load_case_materials", mutable_read)
+    monkeypatch.setattr(API_MODULE, "_load_session_materials", mutable_read)
+    state = RunState("old-run", "A", True, "crime224", None)
+    assert _materials_for_run(state, "old-run") is None
 
 
 def _client() -> TestClient:
@@ -29,8 +47,319 @@ def test_health_and_mock_flag():
         body = c.get("/api/v1/health").json()
         assert body["status"] == "ok"
         assert isinstance(body["mock"], bool) and "models" in body
+        readiness = body["model_readiness"]
+        assert readiness["review_required_roles"] == ["builder", "auditor"]
+        assert readiness["document_required_role"] == "document"
+        assert readiness["reachability"] == "not_checked"
         flag = c.get("/api/v1/mock/enabled").json()
         assert isinstance(flag["mock"], bool)
+
+
+def test_explicit_real_mode_fails_closed_when_required_roles_are_unconfigured(monkeypatch):
+    monkeypatch.setattr(
+        API_MODULE,
+        "llm_ready",
+        lambda: {"builder": False, "auditor": False, "document": False, "adjudicator": False},
+    )
+    monkeypatch.delenv("YINZHENG_FORCE_MOCK", raising=False)
+    with _client() as c:
+        response = c.post("/api/v1/cases/A/runs", json={"mock": False})
+    assert response.status_code == 503
+    assert response.json()["code"] == "model_not_ready"
+    assert "run_id" not in response.json()
+
+
+def test_review_readiness_does_not_require_the_document_role(monkeypatch):
+    monkeypatch.setattr(
+        API_MODULE,
+        "llm_ready",
+        lambda: {"builder": True, "auditor": True, "document": False, "adjudicator": False},
+    )
+    with _client() as client:
+        readiness = client.get("/api/v1/health").json()["model_readiness"]
+    assert readiness["review_ready_for_real"] is True
+    assert readiness["document_ready"] is False
+
+
+def test_runstore_retains_active_runs_and_recovers_with_real_event_sequences(tmp_path):
+    database = tmp_path / "runs.sqlite3"
+    materials = [{"material_id": "BLIND-sid123-1-1", "text": "原文快照"}]
+    store = RunStore(database, max_runs=0, max_events=2)
+    state = store.create(
+        "BLIND-sid123-run1",
+        "BLIND",
+        True,
+        crime_id="crime266",
+        session_id="sid123",
+        materials=materials,
+    )
+    assert store.get(state.run_id) is state  # max_runs applies only to terminal history
+    for seq in (1, 2, 3):
+        assert store.push_event(state.run_id, {"seq": seq, "event_type": "stage_started"})
+    assert [event["seq"] for event in state.events] == [2, 3]
+
+    recovered = RunStore(database, max_runs=0, max_events=2)
+    restored = recovered.get(state.run_id)
+    assert restored is not None
+    assert restored.status == "interrupted"
+    assert restored.crime_id == "crime266" and restored.session_id == "sid123"
+    assert restored.materials == materials
+    assert [event["seq"] for event in restored.events] == [2, 3]
+
+
+def test_runstore_persists_identity_bound_checkpoints_and_error_class(tmp_path):
+    database = tmp_path / "runs.sqlite3"
+    store = RunStore(database)
+    state = store.create("A-checkpoint", "A", True, crime_id="crime266")
+    checkpoint = {
+        "schema_version": "pipeline.checkpoint.v1",
+        "run_id": state.run_id,
+        "case_id": state.case_id,
+        "crime_id": state.crime_id,
+        "phase": "builder",
+        "status": "partial",
+        "payload": {},
+        "stage_statuses": {"builder": "partial"},
+    }
+    assert store.save_checkpoint(state.run_id, checkpoint)
+    wrong_case = {**checkpoint, "case_id": "B"}
+    assert not store.save_checkpoint(state.run_id, wrong_case)
+    assert state.checkpoint_status == "error"
+    assert state.checkpoint_error_type == "ValueError"
+    assert state.checkpoint == checkpoint  # Keep the last valid payload only.
+
+    recovered = RunStore(database).get(state.run_id)
+    assert recovered is not None and recovered.status == "interrupted"
+    assert recovered.checkpoint == checkpoint
+    assert recovered.checkpoint_status == "error"
+    assert recovered.checkpoint_error_type == "ValueError"
+
+
+def test_run_detail_exposes_checkpoint_as_incomplete_not_final(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_RUNS_DB", str(tmp_path / "runs.sqlite3"))
+    app = create_app()
+    store = app.state.run_store
+    state = store.create("A-incomplete", "A", True, crime_id="crime224")
+    checkpoint = {
+        "schema_version": "pipeline.checkpoint.v1",
+        "run_id": state.run_id,
+        "case_id": state.case_id,
+        "crime_id": state.crime_id,
+        "phase": "builder",
+        "status": "partial",
+        "payload": {},
+        "stage_statuses": {"builder": "partial"},
+    }
+    assert store.save_checkpoint(state.run_id, checkpoint)
+
+    with TestClient(app) as client:
+        response = client.get(f"/api/v1/runs/{state.run_id}")
+    body = response.json()
+    assert response.status_code == 200
+    assert body["status"] == "running" and body["completion_status"] == "incomplete"
+    assert body["checkpoint"] == checkpoint
+    assert body["stage_statuses"] == {"builder": "partial"}
+    assert "coverage" not in body and "result_snapshot" not in body
+
+
+def test_run_material_endpoint_uses_frozen_text_and_fails_without_snapshot(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_RUNS_DB", str(tmp_path / "runs.sqlite3"))
+    monkeypatch.delenv("YINZHENG_API_TOKEN", raising=False)
+    app = create_app()
+    materials = [{"material_id": "A-1-1", "text": "本轮冻结原文", "seq": 1}]
+    state = app.state.run_store.create(
+        "A-source-run", "A", True, crime_id="crime224", materials=materials
+    )
+    missing = app.state.run_store.create("A-old-source-run", "A", True, crime_id="crime224")
+
+    def forbidden_mutable_load(*args):
+        raise AssertionError("run source viewing must not read mutable case materials")
+
+    monkeypatch.setattr(API_MODULE, "_load_case_materials", forbidden_mutable_load)
+    with TestClient(app) as client:
+        response = client.get(f"/api/v1/runs/{state.run_id}/materials")
+        unavailable = client.get(f"/api/v1/runs/{missing.run_id}/materials")
+    assert response.status_code == 200
+    assert response.json()["items"] == materials
+    assert response.json()["run_id"] == state.run_id
+    assert unavailable.status_code == 409
+    assert unavailable.json()["code"] == "run_source_snapshot_unavailable"
+
+
+def test_legacy_blind_run_without_session_binding_fails_closed(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    monkeypatch.setenv("YINZHENG_RUNS_DB", str(tmp_path / "runs.sqlite3"))
+    app = create_app()
+    store = app.state.run_store
+    state = store.create(
+        "BLIND-legacy-run", "BLIND", True, crime_id="crime224", materials=[{"text": "x"}]
+    )
+    store.finish(state.run_id, {"findings": [], "coverage": [], "record": {}, "search_logs": []})
+
+    with TestClient(app) as client:
+        details = client.get(f"/api/v1/runs/{state.run_id}")
+        sources = client.get(f"/api/v1/runs/{state.run_id}/materials")
+        document = client.post(f"/api/v1/runs/{state.run_id}/document")
+    assert details.status_code == 404
+    assert sources.status_code == 404
+    assert document.status_code == 404
+
+
+def test_document_parameters_use_frozen_rules_and_reject_missing_rules(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_RUNS_DB", str(tmp_path / "runs.sqlite3"))
+    monkeypatch.delenv("YINZHENG_API_TOKEN", raising=False)
+    app = create_app()
+    store = app.state.run_store
+    captured = []
+
+    def generate(_case, crime_name, law_ref, _materials, **_kwargs):
+        captured.append((crime_name, law_ref))
+        return "冻结规则素材草稿", {
+            "anchor_stats": {"total": 0, "verified": 0, "stripped": 0},
+            "mock": True,
+        }
+
+    monkeypatch.setattr(API_MODULE.indictment, "generate", generate)
+    for run_id, frozen_rule in (
+        (
+            "A-frozen-rule",
+            {
+                "crime_id": "crime224",
+                "crime_name": "本轮罪名标签",
+                "law_ref": "本轮法条参数",
+                "source": "run_input_rules",
+                "legal_review": "unverified",
+            },
+        ),
+        ("A-no-frozen-rule", None),
+    ):
+        state = store.create(
+            run_id,
+            "A",
+            True,
+            crime_id="crime224",
+            materials=[{"material_id": "A-1-1", "text": "本轮冻结文本", "seq": 1}],
+        )
+        snapshot = {"crime_id": state.crime_id}
+        if frozen_rule is not None:
+            snapshot["rule_context"] = frozen_rule
+        store.finish(run_id, {"result_snapshot": snapshot, "findings": []})
+        assert store.get(run_id).status == "done"
+        assert store.get(run_id).result["result_snapshot"] == snapshot
+    with TestClient(app) as client:
+        response = client.post("/api/v1/runs/A-frozen-rule/document")
+        unavailable = client.post("/api/v1/runs/A-no-frozen-rule/document")
+    assert response.status_code == 200
+    assert captured == [("本轮罪名标签", "本轮法条参数")]
+    assert unavailable.status_code == 409
+    assert unavailable.json()["code"] == "run_rule_snapshot_unavailable"
+
+
+def test_app_factory_reuses_active_store_for_the_same_database(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_RUNS_DB", str(tmp_path / "runs.sqlite3"))
+    first = create_app()
+    state = first.state.run_store.create(
+        "A-shared-run", "A", True, crime_id="crime224", materials=[{"text": "x"}]
+    )
+    second = create_app()
+    assert second.state.run_store is first.state.run_store
+    assert second.state.run_store.get(state.run_id).status == "running"
+
+
+def test_run_sse_reports_a_retained_event_gap(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_RUNS_DB", str(tmp_path / "runs.sqlite3"))
+    app = create_app()
+    store = app.state.run_store
+    store.max_events = 2
+    state = store.create("A-gap-run", "A", True, crime_id="crime224", materials=[{"text": "x"}])
+    for seq in (1, 2, 3):
+        store.push_event(state.run_id, {"seq": seq, "event_type": "stage_started"})
+    store.finish(state.run_id, {"record": {}, "completion_status": "incomplete"})
+
+    with TestClient(app) as client:
+        response = client.get(f"/api/v1/runs/{state.run_id}/events", headers={"Last-Event-ID": "0"})
+    assert response.status_code == 200
+    assert "event: gap" in response.text
+    assert 'oldest_available_seq": 2' in response.text
+    assert "id: 2\nevent: pipeline" in response.text
+    assert "id: 3\nevent: pipeline" in response.text
+    assert "event: done" in response.text
+
+
+def test_run_executor_bounds_inflight_jobs():
+    executor = RunExecutor(max_workers=1, queue_capacity=0)
+    started = threading.Event()
+    release = threading.Event()
+
+    def block() -> None:
+        started.set()
+        release.wait(timeout=2)
+
+    assert executor.submit(block, ())
+    assert started.wait(timeout=1)
+    assert not executor.submit(lambda: None, ())
+    release.set()
+
+
+def test_finding_routes_handle_historical_id_collisions(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_RUNS_DB", str(tmp_path / "runs.sqlite3"))
+    app = create_app()
+    store = app.state.run_store
+    for run_id, label in (("A-history-one", "first"), ("A-history-two", "second")):
+        store.create(run_id, "A", True, crime_id="crime224")
+        store.finish(run_id, {"findings": [{"finding_id": "F-A-1", "label": label}]})
+
+    with TestClient(app) as client:
+        ambiguous = client.get("/api/v1/findings/F-A-1")
+        scoped = client.get("/api/v1/runs/A-history-two/findings/F-A-1")
+    assert ambiguous.status_code == 409
+    assert ambiguous.json()["code"] == "ambiguous_finding"
+    assert scoped.status_code == 200 and scoped.json()["label"] == "second"
+
+
+def test_finding_lookup_skips_inaccessible_run_collisions(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    monkeypatch.setenv("YINZHENG_RUNS_DB", str(tmp_path / "runs.sqlite3"))
+    sid, token = "sid123", "session-capability-token"
+    session_dir = tmp_path / "cases" / "BLIND" / "sessions" / sid
+    session_dir.mkdir(parents=True)
+    (session_dir / "case_meta.json").write_text(
+        json.dumps({"session_token_sha256": hashlib.sha256(token.encode()).hexdigest()}),
+        encoding="utf-8",
+    )
+
+    app = create_app()
+    store = app.state.run_store
+    allowed = store.create(
+        f"BLIND-{sid}-allowed", "BLIND", True, crime_id="crime224", session_id=sid
+    )
+    store.finish(
+        allowed.run_id,
+        {"findings": [{"finding_id": "F-BLIND-1", "label": "allowed"}]},
+    )
+    hidden = store.create(
+        "BLIND-other-hidden", "BLIND", True, crime_id="crime224", session_id="other1"
+    )
+    store.finish(
+        hidden.run_id,
+        {"findings": [{"finding_id": "F-BLIND-1", "label": "hidden"}]},
+    )
+
+    with TestClient(app) as client:
+        headers = {"X-Session-Token": token}
+        global_match = client.get("/api/v1/findings/F-BLIND-1", headers=headers)
+        scoped_match = client.get(
+            f"/api/v1/runs/{allowed.run_id}/findings/F-BLIND-1", headers=headers
+        )
+        hidden_without_capability = client.get("/api/v1/findings/F-BLIND-1")
+        wrong_session = client.get(
+            f"/api/v1/runs/{allowed.run_id}/findings/F-BLIND-1",
+            headers={"X-Session-Token": "wrong"},
+        )
+    assert global_match.status_code == 200 and global_match.json()["label"] == "allowed"
+    assert scoped_match.status_code == 200 and scoped_match.json()["label"] == "allowed"
+    assert hidden_without_capability.status_code == 404
+    assert wrong_session.status_code == 401
 
 
 def test_cases_and_materials_and_rules():
@@ -53,7 +382,7 @@ def test_cases_and_materials_and_rules():
 
 
 def test_mock_run_sse_findings():
-    """Mock 案审全流程：首跑复放 8 结论（5 gap + 3 procedure）全链路通过。"""
+    """Mock 复放可结束运输链路，但候选未经语义复核，不能变成确认结论。"""
     with _client() as c:
         r = c.post("/api/v1/cases/A/runs", json={"mock": True})
         assert r.status_code == 200
@@ -65,9 +394,9 @@ def test_mock_run_sse_findings():
         assert sse.headers["content-type"].startswith("text/event-stream")
         text = sse.text
         assert "event: pipeline" in text and "event: done" in text
-        # 事件 id 全局递增不重复（Last-Event-ID 断线重连语义的前提）
+        # done 运输帧沿用最后游标；业务事件自身的 seq 仍全局递增不重复。
         seqs = [int(line[4:]) for line in text.splitlines() if line.startswith("id: ")]
-        assert seqs == sorted(seqs) and len(set(seqs)) == len(seqs)
+        assert seqs == sorted(seqs)
         # D21 事件结构：event_type 五枚举 + message 必有（消费方禁止解析 message，只作显示）
         evt_types = {
             "stage_started",
@@ -75,21 +404,24 @@ def test_mock_run_sse_findings():
             "finding_released",
             "stage_completed",
             "run_completed",
+            "builder_progress",
+            "jev_review",
+            "jev_degraded",
         }
-        payloads = [
-            json.loads(line[6:])
-            for line in text.splitlines()
-            if line.startswith("data: ") and "run_id" not in line[:40]
-        ]
+        data = [json.loads(line[6:]) for line in text.splitlines() if line.startswith("data: ")]
+        payloads = [item for item in data if "event_type" in item]
+        pipeline_seqs = [item["seq"] for item in payloads]
+        assert pipeline_seqs == sorted(set(pipeline_seqs))
         for ev in payloads:
             assert ev["event_type"] in evt_types
             assert isinstance(ev["message"], str) and ev["message"]
             assert isinstance(ev.get("payload"), dict)
         assert "run_completed" in {ev["event_type"] for ev in payloads}
-        assert sum(1 for ev in payloads if ev["event_type"] == "finding_released") == 8
-
         findings = c.get(f"/api/v1/runs/{run_id}/findings").json()
-        assert findings["counts"] == {"gap": 5, "conflict": 0, "procedure": 3}
+        assert findings["counts"] == {"gap": 0, "conflict": 0, "procedure": 0}
+        assert findings["items"] == []
+        assert findings["pending_review"]
+        assert all(item["verdict"] == "unverified" for item in findings["pending_review"])
         assert "record" not in findings  # D20：findings 端点不装审计
         detail = c.get(f"/api/v1/runs/{run_id}").json()
         assert "findings" not in detail  # D20：全量端点不内嵌 findings
@@ -97,9 +429,8 @@ def test_mock_run_sse_findings():
         assert record["models"]["builder"] == "mock/mock-1"  # Mock 身份如实入审计账
         assert len(record["conclusions_sha256"]) == 64
         assert len(detail["coverage"]) == 4 and len(detail["search_logs"]) >= 4
-
-        fid = findings["items"][0]["finding_id"]
-        assert c.get(f"/api/v1/findings/{fid}").json()["finding_id"] == fid
+        assert detail["completion_status"] != "complete"
+        assert all(item["verdict"] is None for item in detail["coverage"])
 
 
 def test_mock_run_without_fixture_honest_empty(tmp_path, monkeypatch):
@@ -114,9 +445,11 @@ def test_mock_run_without_fixture_honest_empty(tmp_path, monkeypatch):
     with _client() as c:
         r = c.post("/api/v1/cases/B/runs", json={"mock": True})
         sse = c.get(f"/api/v1/runs/{r.json()['run_id']}/events").text
-        assert "event: done" in sse and "完整性门退回" in sse
+        assert "event: done" in sse
         findings = c.get(f"/api/v1/runs/{r.json()['run_id']}/findings").json()
         assert findings["counts"] == {"gap": 0, "conflict": 0, "procedure": 0}
+        detail = c.get(f"/api/v1/runs/{r.json()['run_id']}").json()
+        assert detail["completion_status"] != "complete"
 
 
 def test_run_errors():
@@ -153,6 +486,9 @@ def test_document_real_and_timeline_501():
         assert doc["doc_type"] == "起诉意见书" and "起诉意见书" in doc["content_md"]
         # 引注明细段在场（锚点验证链路输出）
         assert "引注明细" in doc["content_md"]
+        assert doc["meta"]["completion_status"] == "incomplete"
+        assert doc["meta"]["human_approval_status"] == "pending"
+        assert doc["meta"]["mock"] is True
         # 未知文书 404 / 未完成 run 400 / 时间线仍 501
         assert c.get("/api/v1/documents/x").status_code == 404
         assert c.post("/api/v1/runs/nonexistent/document").status_code == 404
@@ -173,6 +509,7 @@ def test_static_web_mounted():
 def test_upload_case_docx(tmp_path, monkeypatch):
     """docx 上传→解析→materials.json 落盘（临时数据目录，仓库数据零触碰）。"""
     monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    monkeypatch.setenv("YINZHENG_API_TOKEN", "test-admin-token")
     src = ROOT / "data" / "cases" / "A" / "docx" / "01_受案登记表.docx"
     with _client() as c, open(src, "rb") as fh:
         r = c.post(
@@ -185,6 +522,7 @@ def test_upload_case_docx(tmp_path, monkeypatch):
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 )
             },
+            headers={"Authorization": "Bearer test-admin-token"},
         )
     assert r.status_code == 200
     body = r.json()
@@ -195,7 +533,10 @@ def test_upload_case_docx(tmp_path, monkeypatch):
     assert (tmp_path / "cases" / "A" / "01_受案登记表.docx").exists()  # 原文件留档
 
     with _client() as c:
-        mats = c.get("/api/v1/cases/A/materials").json()
+        mats = c.get(
+            "/api/v1/cases/A/materials",
+            headers={"Authorization": "Bearer test-admin-token"},
+        ).json()
         assert mats["total"] == body["total"]
         assert mats["items"][0]["source_file"] == "data/cases/A/01_受案登记表.docx"
 
@@ -203,6 +544,18 @@ def test_upload_case_docx(tmp_path, monkeypatch):
 # ---- 匿名会话（动态案例）：上传即得独立会话，互不覆盖 ------------------------
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def test_session_upload_count_limit_rejects_the_batch_before_parse(tmp_path, monkeypatch):
+    monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
+    monkeypatch.setenv("YINZHENG_RULES", str(ROOT / "data/standards/element_rules.yaml"))
+    files = [("files", (f"{index:02d}.docx", b"small", DOCX_MIME)) for index in range(21)]
+    with _client() as client:
+        response = client.post("/api/v1/sessions", files=files)
+    assert response.status_code == 413
+    assert response.json()["code"] == "upload_limit"
+    sessions = tmp_path / "cases" / "BLIND" / "sessions"
+    assert not sessions.exists() or list(sessions.iterdir()) == []
 
 
 def _docx(name: str) -> bytes:
@@ -362,15 +715,23 @@ def test_session_rejects_bad_sid_and_crime(tmp_path, monkeypatch):
 def test_case_namespace_stays_frozen_to_three(tmp_path, monkeypatch):
     """动态上传不再占用正式案例命名空间：/cases 仍只认 A/B/C，且没有删除端点。"""
     monkeypatch.setenv("YINZHENG_DATA", str(tmp_path))
-    monkeypatch.delenv("YINZHENG_API_TOKEN", raising=False)
+    monkeypatch.setenv("YINZHENG_API_TOKEN", "namespace-admin")
     src = ROOT / "data" / "cases" / "A" / "docx" / "01_受案登记表.docx"
     with _client() as c, open(src, "rb") as fh:
         r = c.post(
-            "/api/v1/cases", data={"case_id": "BLIND"}, files={"files": ("a.docx", fh, DOCX_MIME)}
+            "/api/v1/cases",
+            data={"case_id": "BLIND"},
+            files={"files": ("a.docx", fh, DOCX_MIME)},
+            headers={"Authorization": "Bearer namespace-admin"},
         )
     assert r.status_code == 400 and r.json()["code"] == "bad_input"
     with _client() as c:
-        assert c.delete("/api/v1/cases/A").status_code == 405  # 端点不存在，永久拒删
+        assert (
+            c.delete(
+                "/api/v1/cases/A", headers={"Authorization": "Bearer namespace-admin"}
+            ).status_code
+            == 405
+        )  # 端点不存在，永久拒删
 
 
 def test_rules_list_endpoint_for_frontend(tmp_path, monkeypatch):

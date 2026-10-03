@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -159,14 +159,14 @@ TYPE_ZH = {"gap": "要件证据缺口", "conflict": "材料间事实冲突", "pr
 
 
 class CoverageJudgment(BaseModel):
-    """要件覆盖判定——Builder 逐要件显式输出，缺 search_log_ids = 完整性门退回。"""
+    """兼容旧 Builder 的内部覆盖草稿结构；不代表最终覆盖状态。"""
 
     element_id: str  # 如 elm3（规则文件内唯一）
     crime_id: str  # 如 crime224
     # 五态（D23，2026-09-25 采纳）：覆盖判定之外，支持"本案无需考察"与"学理存在争议"
     verdict: Literal["covered", "partial", "missing", "not_applicable", "disputed"]
     search_log_ids: list[str] = Field(default_factory=list)
-    confidence: float = 0.0  # <0.55 触发旗舰复审路由
+    confidence: float = 0.0  # 旧草稿字段；当前流程不据此触发严重度升级
     linked_material_ids: list[str] = Field(default_factory=list)
     note: str = ""
 
@@ -189,14 +189,14 @@ class PipelineEvent(BaseModel):
     - event_type 枚举（D21「不够再加」预授权，D22 增补 builder_progress——仅真实模式
       流式构建过程出现，Mock 复放路径不发射）：stage_started / finding_intercepted /
       finding_released / stage_completed / run_completed / builder_progress；
-    - stage 枚举同为「不够再加」：D26 后增 corroboration（正向印证与链闭合度，
-      stage_started/stage_completed 两事件，payload 带 pairs/closure）；
+    - stage 枚举同为「不够再加」：D26 后增 corroboration（待核材料关联与链路计算摘要，
+      stage_started/stage_completed 两事件，payload 带候选关联/closure，不认定证明力）；
     - message 承载人类可读文本（原 action/detail 合并）——CLI 打印与前端兜底显示用，
       **任何消费方禁止解析 message 内容**（语义只看 event_type + payload）；
-    - seq 语义与取值不变：全局递增 0..n，SSE Last-Event-ID 断线续传依赖（红线）。
+    - seq 从 1 起全局递增，SSE Last-Event-ID 断线续传依赖。
     """
 
-    seq: int
+    seq: int = Field(strict=True, ge=1)
     stage: Literal[
         "builder", "reconciler", "auditor", "adjudicator", "corroboration", "jev", "done"
     ]
@@ -216,9 +216,11 @@ class PipelineEvent(BaseModel):
 
 
 class AuditRecord(BaseModel):
-    """案审审计记录：可导出、可验真（执法场景硬需求）。"""
+    """案审记录：运行身份、模型观察、阶段状态与待人工审批的结果快照。"""
 
     case_id: str
+    run_id: str = ""
+    crime_id: str = ""
     reviewed_at: datetime = Field(default_factory=datetime.now)
     models: dict[str, str]
     prompt_versions: dict[str, str]
@@ -227,3 +229,15 @@ class AuditRecord(BaseModel):
     intercepted: int
     escalation_count: int = 0
     search_logs: list[SearchLog] = Field(default_factory=list)
+    coverage: list[dict[str, Any]] = Field(default_factory=list)
+    pending_review: list[dict[str, Any]] = Field(default_factory=list)
+    corroboration: list[dict[str, Any]] = Field(default_factory=list)
+    closure: dict[str, Any] = Field(default_factory=dict)
+    completion_status: Literal["complete", "unverified", "incomplete"] = "incomplete"
+    stage_statuses: dict[str, str] = Field(default_factory=dict)
+    fact_registry: dict[str, Any] | None = None
+    retrieval_hints: list[dict[str, Any]] = Field(default_factory=list)
+    model_observations: list[dict[str, Any]] = Field(default_factory=list)
+    result_snapshot: dict[str, Any] = Field(default_factory=dict)
+    human_approval_required: bool = True
+    approval_status: Literal["pending"] = "pending"

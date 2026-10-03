@@ -1,0 +1,192 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache C:\Users\Vper4\AppData\Local\Temp\jieba.cache
+Loading model cost 0.452 seconds.
+Prefix dict has been built successfully.
+call 1 builder/extract start
+call 1 complete
+call 2 builder/extract start
+call 2 complete
+call 3 builder/extract start
+call 3 complete
+call 4 builder/extract start
+call 4 complete
+call 5 builder/extract start
+call 5 complete
+call 6 builder/extract start
+call 6 complete
+jev 100 requests observed
+call 7 builder/review_or_gate start
+call 7 complete
+call 8 builder/review_or_gate start
+call 8 complete
+call 9 builder/review_or_gate start
+call 9 complete
+call 10 builder/review_or_gate start
+call 10 complete
+call 11 builder/review_or_gate start
+call 11 complete
+call 12 builder/review_or_gate start
+call 12 complete
+call 13 builder/conflicts start
+call 13 complete
+call 14 builder/review_or_gate start
+call 14 complete
+call 15 builder/review_or_gate start
+call 15 complete
+call 16 builder/review_or_gate start
+call 16 complete
+jev 200 requests observed
+call 17 builder/review_or_gate start
+call 17 complete
+call 18 builder/review_or_gate start
+call 18 complete
+call 19 builder/review_or_gate start
+call 19 complete
+call 20 builder/conflicts start
+call 20 complete
+call 21 builder/review_or_gate start
+call 21 complete
+call 22 builder/review_or_gate start
+call 22 complete
+call 23 builder/review_or_gate start
+call 23 complete
+call 24 builder/review_or_gate start
+call 24 complete
+call 25 builder/review_or_gate start
+call 25 complete
+call 26 builder/review_or_gate start
+call 26 complete
+call 27 builder/review_or_gate start
+call 27 complete
+call 28 builder/conflicts start
+call 28 complete
+call 29 builder/review_or_gate start
+call 29 complete
+call 30 builder/review_or_gate start
+call 30 complete
+call 31 builder/review_or_gate start
+call 31 complete
+call 32 builder/review_or_gate start
+call 32 complete
+call 33 builder/review_or_gate start
+call 33 complete
+call 34 builder/review_or_gate start
+call 34 complete
+call 35 builder/review_or_gate start
+call 35 complete
+call 36 builder/conflicts start
+call 36 complete
+call 37 builder/review_or_gate start
+call 37 complete
+call 38 builder/review_or_gate start
+call 38 complete
+call 39 builder/review_or_gate start
+call 39 complete
+call 40 builder/review_or_gate start
+call 40 complete
+call 41 builder/review_or_gate start
+call 41 complete
+call 42 builder/review_or_gate start
+call 42 complete
+call 43 builder/review_or_gate start
+call 43 complete
+call 44 builder/review_or_gate start
+call 44 complete
+call 45 builder/procedure start
+call 45 complete
+call 46 builder/review_or_gate start
+call 46 complete
+call 47 builder/review_or_gate start
+call 47 complete
+call 48 builder/review_or_gate start
+call 48 complete
+call 49 builder/review_or_gate start
+call 49 complete
+call 50 builder/element start
+call 50 complete
+call 51 auditor/review_or_gate start
+call 51 complete
+call 52 builder/review_or_gate start
+call 52 complete
+call 53 builder/review_or_gate start
+call 53 complete
+call 54 builder/review_or_gate start
+call 54 complete
+call 55 builder/element start
+call 55 complete
+call 56 builder/review_or_gate start
+call 56 complete
+call 57 builder/review_or_gate start
+call 57 complete
+call 58 builder/review_or_gate start
+call 58 complete
+call 59 builder/element start
+call 59 complete
+call 60 builder/review_or_gate start
+call 60 complete
+call 61 builder/review_or_gate start
+call 61 complete
+call 62 builder/review_or_gate start
+call 62 complete
+call 63 builder/review_or_gate start
+call 63 complete
+call 64 builder/review_or_gate start
+call 64 complete
+call 65 builder/element start
+call 65 complete
+call 66 builder/element start
+call 66 complete
+call 67 builder/rule_assignment start
+call 67 complete
+call 68 builder/assemble start
+call 68 complete
+call 69 builder/review_or_gate start
+call 69 complete
+call 70 builder/review_or_gate start
+call 70 complete
+call 71 auditor/source_check start
+call 71 complete
+call 72 auditor/reason_check start
+call 72 complete
+call 73 auditor/triage start
+call 73 complete
+call 74 builder/review_or_gate start
+call 74 complete
+call 75 builder/review_or_gate start
+call 75 complete
+call 76 auditor/source_check start
+call 76 complete
+call 77 auditor/reason_check start
+call 77 complete
+call 78 auditor/dedup start
+call 78 complete
+jev 300 requests observed
+call 79 builder/review_or_gate start
+call 79 complete
+call 80 builder/review_or_gate start
+call 80 complete
+call 81 builder/review_or_gate start
+call 81 complete
+call 82 auditor/coverage_note_review start
+call 82 complete
+call 83 builder/review_or_gate start
+call 83 complete
+call 84 builder/review_or_gate start
+call 84 complete
+call 85 auditor/coverage_note_review start
+call 85 complete
+call 86 builder/review_or_gate start
+call 86 complete
+call 87 builder/review_or_gate start
+call 87 complete
+call 88 auditor/coverage_note_review start
+call 88 complete
+call 89 builder/review_or_gate start
+call 89 complete
+call 90 builder/review_or_gate start
+call 90 complete
+call 91 auditor/coverage_note_review start
+call 91 complete
+call 92 auditor/review_or_gate start
+call 92 complete
+pipeline_completed True scoped_review_status complete coverage_review_status complete real_review_completed True dual_live_completed True error 

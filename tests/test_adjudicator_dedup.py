@@ -52,7 +52,7 @@ def _adjudicate(*findings: Finding) -> list[Finding]:
     return Adjudicator({}, "crime264", []).adjudicate(list(findings), [])[0]
 
 
-def test_merges_diagnostic_4_and_11_with_partially_different_citations():
+def test_defers_reworded_diagnostic_4_and_11_to_semantic_dedup():
     # #4 和 #11 都针对“误以为无主”与“带走出售且未归还”的占有目的疑点；
     # 两条只共同引用 3-8，且 #4 额外提到 1650 元回收款。
     first = _finding(
@@ -75,7 +75,7 @@ def test_merges_diagnostic_4_and_11_with_partially_different_citations():
         rule_ref=RULE_PURPOSE,
     )
 
-    assert _adjudicate(first, reworded) == [first]
+    assert _adjudicate(first, reworded) == [first, reworded]
 
 
 def test_keeps_overlapping_price_findings_about_basis_and_amount():
@@ -132,7 +132,7 @@ def test_keeps_same_core_when_amount_or_time_differs():
     assert _adjudicate(time_1800, time_2000) == [time_1800, time_2000]
 
 
-def test_merges_same_funds_issue_when_one_statement_adds_incidental_inflow_word():
+def test_keeps_reworded_funds_issue_for_semantic_dedup():
     first = _finding(
         "统计表将220000元全部计为涉案支付结算金额，但其中含本人转入又转回的50000元，"
         "统计口径与流水勾稽存在差额50000元。",
@@ -146,7 +146,14 @@ def test_merges_same_funds_issue_when_one_statement_adds_incidental_inflow_word(
         rule_ref="R-crime287z2-elm4",
     )
 
-    assert _adjudicate(first, reworded) == [first]
+    assert _adjudicate(first, reworded) == [first, reworded]
+
+
+def test_adjudicator_still_merges_exact_deterministic_duplicates():
+    finding = _finding("流水中的到账金额与供述金额不一致", "3-12")
+    exact_copy = finding.model_copy(deep=True)
+
+    assert _adjudicate(finding, exact_copy) == [finding]
 
 
 def test_keeps_opposite_fund_directions_and_nonoverlapping_materials():
@@ -156,3 +163,97 @@ def test_keeps_opposite_fund_directions_and_nonoverlapping_materials():
 
     assert _adjudicate(inflow, outflow) == [inflow, outflow]
     assert _adjudicate(inflow, unrelated_record) == [inflow, unrelated_record]
+
+
+def test_keeps_same_wording_for_different_named_objects():
+    first = _finding("甲公司账户转账1000元与合同记载不符，需核实价款。", "3-12")
+    second = _finding("乙公司账户转账1000元与合同记载不符，需核实价款。", "3-12")
+
+    assert _adjudicate(first, second) == [first, second]
+
+
+def test_legacy_material_pair_exemption_cannot_remove_a_non_amount_conflict():
+    finding = _finding("两份记录中的提取地点记载不一致，需核实原始地点。", "3-8")
+    legacy = Adjudicator(
+        {},
+        "crime264",
+        [],
+        amount_exemptions=[{"materials": [f"{SESSION}-3-8"]}],
+    )
+
+    assert legacy._exempted(finding) is False
+
+
+def test_amount_exemption_requires_exact_scope_and_arithmetic_anchors():
+    period = "2025年1月1日至2025年1月31日"
+    finding = Finding(
+        type="conflict",
+        severity="medium",
+        statement=(f"甲公司账户在{period}的转账合计分别记载1000元和1500元，差额500元。"),
+        rule_ref=RULE_PURPOSE,
+        citations=[
+            Citation(
+                state="verified",
+                material_id="M-STAT",
+                quoted_text="统计记载",
+                locator={"path": "exact", "span": [0, 4], "score": 1.0},
+            ),
+            Citation(
+                state="verified",
+                material_id="M-AUDIT",
+                quoted_text="审计记载",
+                locator={"path": "exact", "span": [0, 4], "score": 1.0},
+            ),
+        ],
+    )
+    exception = {
+        "materials": ["M-STAT", "M-AUDIT"],
+        "object": "甲公司账户",
+        "period": period,
+        "basis": "转账",
+        "core": "合计",
+        "amounts_yuan": ["1000", "1500"],
+        "difference_yuan": "500",
+    }
+
+    assert Adjudicator({}, "crime264", [], [exception])._exempted(finding) is True
+
+    finding.statement = "甲公司账户在同一期间的提取地点记载不一致。"
+    assert Adjudicator({}, "crime264", [], [exception])._exempted(finding) is False
+
+
+def test_draft_coverage_is_reported_as_incomplete_and_never_as_final():
+    rules = {"crime224": {"elements": [{"element_id": "elm1"}]}}
+    adjudicator = Adjudicator(rules, "crime224", [])
+    _, events, _ = adjudicator.adjudicate(
+        [], [{"element_id": "elm1", "status": "draft", "search_log_ids": []}]
+    )
+
+    payload = events[-1].payload
+    assert events[-1].stage == "adjudicator"
+    assert events[-1].event_type == "stage_completed"
+    assert payload["status"] == "incomplete"
+    assert payload["completeness"]["final_verdict_element_ids"] == []
+    assert payload["completeness"]["unverified_element_ids"] == ["elm1"]
+    assert any("覆盖状态未定" in error for error in payload["completeness_errors"])
+
+
+def test_coverage_without_a_valid_search_log_is_not_marked_final():
+    rules = {"crime224": {"elements": [{"element_id": "elm1"}]}}
+    _, events, _ = Adjudicator(rules, "crime224", []).adjudicate(
+        [],
+        [{"element_id": "elm1", "verdict": "covered", "search_log_ids": []}],
+    )
+
+    completeness = events[-1].payload["completeness"]
+    assert completeness["final_verdict_element_ids"] == []
+    assert completeness["unverified_element_ids"] == ["elm1"]
+    assert any("缺检索日志" in error for error in completeness["errors"])
+
+
+def test_adjudicator_leaves_finding_ids_for_the_main_chain():
+    finding = _finding("价格认定书记载价格不符，需核实。", "6-5")
+
+    findings, _, _ = Adjudicator({}, "crime264", []).adjudicate([finding], [])
+
+    assert findings[0].finding_id == ""

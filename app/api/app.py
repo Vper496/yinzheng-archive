@@ -6,7 +6,8 @@
 启动：python -m app.api（默认 127.0.0.1:8000，环境变量 YINZHENG_HOST/PORT 可改）。
 鉴权：YINZHENG_API_TOKEN 设置后通用 API 须带 Bearer；BLIND 会话始终另需会话口令，
 全体会话列表仅在配置全局口令时开放给管理员。
-事件流为单进程内存态（RunStore）——决赛演示单机部署，多 worker 不在本阶段范围。
+运行状态和事件落标准库 SQLite（默认 `data/runs.sqlite3`）；每进程一个案审 worker，
+队列再收 4 个运行。部署必须使用一个 ASGI worker；多进程任务协调不在本阶段范围。
 """
 
 from __future__ import annotations
@@ -18,11 +19,13 @@ import json
 import os
 import re
 import secrets
+import shutil
 import threading
+import unicodedata
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import yaml
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -33,13 +36,31 @@ from pydantic import BaseModel
 
 from ..config import export_disclosure, llm_ready
 from ..documents import indictment
-from ..ingest.parser import parse_docx
+from ..ingest.parser import parse_docx, stable_source_key
 from ..orchestrator import RunOutcome, load_rules, review_iter
-from ..schemas import PipelineEvent
+from ..schemas import Material, PipelineEvent
 from ..timeline import extractor as timeline
-from .runstore import RunStore
+from .runstore import (
+    INTERRUPTED_MESSAGE,
+    CheckpointPersistenceError,
+    RunExecutor,
+    RunState,
+    RunStore,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
+REVIEW_REQUIRED_ROLES = ("builder", "auditor")
+DOCUMENT_ROLE = "document"
+MAX_UPLOAD_FILES = 20
+MAX_UPLOAD_FILE_BYTES = 10 * 1024 * 1024
+MAX_UPLOAD_TOTAL_BYTES = 25 * 1024 * 1024
+MAX_PARSED_TEXT_CHARS = 1_000_000
+RUN_FAILURE_MESSAGE = "案审运行失败；请联系管理员并提供 run_id。"
+DOCUMENT_FAILURE_MESSAGE = "文书生成失败；敏感细节已省略，请联系管理员并提供 run_id。"
+_STORE_REGISTRY: dict[Path, RunStore] = {}
+_STORE_REGISTRY_LOCK = threading.Lock()
+_PROCESS_EXECUTOR = RunExecutor()
+_DOCUMENT_MODEL_SEMAPHORE = threading.BoundedSemaphore(1)
 _rules_cache: dict | None = None
 
 
@@ -95,16 +116,180 @@ def _data_dir() -> Path:
     return Path(env) if Path(env).is_absolute() else ROOT / env
 
 
+def _run_store_path() -> Path:
+    configured = os.environ.get("YINZHENG_RUNS_DB")
+    if not configured:
+        return _data_dir() / "runs.sqlite3"
+    path = Path(configured)
+    return path if path.is_absolute() else ROOT / path
+
+
+def _shared_run_store() -> RunStore:
+    """Reuse one store per resolved database path inside this process."""
+    path = _run_store_path().resolve()
+    with _STORE_REGISTRY_LOCK:
+        store = _STORE_REGISTRY.get(path)
+        if store is None:
+            store = RunStore(path)
+            _STORE_REGISTRY[path] = store
+        return store
+
+
+async def _receive_uploads(files: list[UploadFile]) -> list[tuple[str, bytes]]:
+    """Read a bounded batch and sort names before assigning stable source numbers."""
+    if not files:
+        raise ApiError(400, "bad_input", "至少上传一个 docx 文件")
+    if len(files) > MAX_UPLOAD_FILES:
+        raise ApiError(413, "upload_limit", f"单次最多上传 {MAX_UPLOAD_FILES} 个文件")
+
+    named: list[tuple[str, UploadFile]] = []
+    seen_names: set[str] = set()
+    for upload in files:
+        original = (upload.filename or "").replace("\\", "/")
+        name = unicodedata.normalize("NFC", Path(original).name)
+        if not name or name in {".", ".."}:
+            raise ApiError(400, "bad_input", "上传文件名无效")
+        if not name.lower().endswith(".docx"):
+            raise ApiError(415, "unsupported_file", "暂仅支持 docx 文件")
+        key = unicodedata.normalize("NFKC", name).casefold()
+        if key in seen_names:
+            raise ApiError(400, "bad_input", "上传批次中存在重复文件名")
+        seen_names.add(key)
+        named.append((name, upload))
+
+    named.sort(key=lambda item: stable_source_key(item[0]))
+    batch: list[tuple[str, bytes]] = []
+    total_bytes = 0
+    for name, upload in named:
+        try:
+            content = await upload.read(MAX_UPLOAD_FILE_BYTES + 1)
+        finally:
+            await upload.close()
+        if len(content) > MAX_UPLOAD_FILE_BYTES:
+            raise ApiError(413, "upload_limit", "单个文件超过 10 MiB 上传上限")
+        total_bytes += len(content)
+        if total_bytes > MAX_UPLOAD_TOTAL_BYTES:
+            raise ApiError(413, "upload_limit", "单次上传总量超过 25 MiB 上限")
+        batch.append((name, content))
+    return batch
+
+
+def _parse_upload_batch(
+    batch: list[tuple[str, bytes]],
+    case_id: str,
+    staging_dir: Path,
+    *,
+    session_id: str | None = None,
+) -> tuple[list[Material], list[dict[str, Any]], list[str]]:
+    materials: list[Material] = []
+    previews: list[dict[str, Any]] = []
+    text_chars = 0
+    names: list[str] = []
+    for doc_seq, (name, content) in enumerate(batch, 1):
+        names.append(name)
+        source = staging_dir / name
+        source.write_bytes(content)
+        parsed = parse_docx(
+            str(source), case_id, doc_seq, session_id=session_id
+        )
+        text_chars += sum(len(material.text) for material in parsed)
+        if text_chars > MAX_PARSED_TEXT_CHARS:
+            raise ApiError(
+                413,
+                "parsed_text_limit",
+                f"解析后的总文本超过 {MAX_PARSED_TEXT_CHARS:,} 字符上限",
+            )
+        for material in parsed:
+            if session_id:
+                # source_file is an auditable project-relative source path, not a temp path.
+                data = material.model_dump(mode="json")
+                data["source_file"] = (
+                    f"data/cases/{SESSION_CASE_ID}/sessions/{session_id}/{name}"
+                )
+                material = type(material)(**data)
+            materials.append(material)
+            previews.append(
+                {
+                    "material_id": material.material_id,
+                    "doc_type": material.doc_type,
+                    "seq": material.seq,
+                    "preview": material.text[:50],
+                }
+            )
+    return materials, previews, names
+
+
+def _validate_material_snapshot(materials: list[dict[str, Any]]) -> None:
+    if not materials:
+        raise ApiError(422, "parse_failed", "卷宗解析后没有可审查的文本材料")
+    text_chars = sum(len(str(material.get("text", ""))) for material in materials)
+    if text_chars > MAX_PARSED_TEXT_CHARS:
+        raise ApiError(
+            413,
+            "parsed_text_limit",
+            f"解析后的总文本超过 {MAX_PARSED_TEXT_CHARS:,} 字符上限",
+        )
+
+
+def _write_json_atomic(path: Path, value: object) -> None:
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temporary.write_text(
+            json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def _rules_path() -> Path:
     env = os.environ.get("YINZHENG_RULES")
     return Path(env) if env else _data_dir() / "standards" / "element_rules.yaml"
 
 
 def _mock_enabled() -> bool:
-    """Mock 生效判定：全局强制 > Key 缺失自动降级。"""
+    """默认演示模式：全局强制 > 任一实际角色未配置时自动 Mock。"""
     if os.environ.get("YINZHENG_FORCE_MOCK") == "1":
         return True
-    return not llm_ready()["builder"]
+    configured = llm_ready()
+    return not all(configured.get(role, False) for role in REVIEW_REQUIRED_ROLES)
+
+
+def _model_readiness() -> dict[str, Any]:
+    """Report configuration only; reachability is intentionally never probed here."""
+    configured = llm_ready()
+    required = {role: bool(configured.get(role, False)) for role in REVIEW_REQUIRED_ROLES}
+    return {
+        "review_required_roles": list(REVIEW_REQUIRED_ROLES),
+        "review_configured": required,
+        "review_ready_for_real": all(required.values()),
+        "document_required_role": DOCUMENT_ROLE,
+        "document_ready": bool(configured.get(DOCUMENT_ROLE, False)),
+        "reachability": "not_checked",
+    }
+
+
+def _require_configured_roles(roles: tuple[str, ...]) -> None:
+    configured = llm_ready()
+    missing = [role for role in roles if not configured.get(role, False)]
+    if missing:
+        raise ApiError(
+            503,
+            "model_not_ready",
+            "真实模式所需模型角色未配置：" + "、".join(missing),
+        )
+
+
+def _resolve_mock(requested: bool | None) -> bool:
+    """Explicit real requests fail closed; only the documented default may auto-Mock."""
+    if requested is True:
+        return True
+    if requested is False:
+        if os.environ.get("YINZHENG_FORCE_MOCK") == "1":
+            raise ApiError(503, "mock_forced", "服务当前被配置为全局 Mock，无法执行真实模式")
+        _require_configured_roles(REVIEW_REQUIRED_ROLES)
+        return False
+    return _mock_enabled()
 
 
 def _load_case_materials(case_id: str) -> list[dict] | None:
@@ -145,7 +330,6 @@ def _case_crime_id(case_id: str) -> str:
 
 SESSION_CASE_ID = "BLIND"  # Material.case_id 取值（D24 盲测命名空间）
 _SID_RE = re.compile(r"[A-Za-z0-9]{6,32}")
-_run_sources: dict[str, str] = {}  # run_id → 会话 side（timeline 等按运行取材料用）
 
 
 def _sessions_root() -> Path:
@@ -170,7 +354,7 @@ def _session_meta(sid: str) -> dict:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
-        raise ApiError(500, "internal", f"会话元数据损坏：{e}") from e
+        raise ApiError(500, "internal", "会话元数据损坏；敏感细节已省略。") from e
 
 
 def _public_session_meta(meta: dict) -> dict:
@@ -212,12 +396,13 @@ def _all_sessions() -> list[dict]:
     return items
 
 
-def _materials_for_run(state, run_id: str) -> list[dict] | None:
-    """按运行取卷宗材料：会话运行取会话目录，正式案例取案例目录。"""
-    sid = _run_sources.get(run_id)
-    if sid:
-        return _load_session_materials(sid)
-    return _load_case_materials(state.case_id)
+def _materials_for_run(state: RunState, run_id: str) -> list[dict[str, Any]] | None:
+    """只用本次运行冻结的原文，旧记录不得替换为后来上传的卷宗。"""
+    if state.case_id == SESSION_CASE_ID and not state.session_id:
+        raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
+    if state.materials:
+        return state.materials
+    return None
 
 
 def _auth(request: Request) -> None:
@@ -235,7 +420,11 @@ def _admin_auth(request: Request) -> None:
 
 def _authorize_run_access(request: Request, run_id: str) -> None:
     """正式案例沿用 API 鉴权；BLIND 会话运行还必须出示所属会话口令。"""
-    sid = _run_sources.get(run_id)
+    run_store = getattr(request.app.state, "run_store", None)
+    state = run_store.get(run_id) if run_store else None
+    if state and state.case_id == SESSION_CASE_ID and not state.session_id:
+        raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
+    sid = state.session_id if state else None
     if sid:
         _authorize_session(sid, request.headers.get("x-session-token"))
 
@@ -250,7 +439,19 @@ def _run_worker(
     fixture: dict | None,
     mock: bool,
 ) -> None:
-    """后台线程：消费 review_iter，事件逐条入仓，产物/异常收尾。"""
+    """The bounded executor consumes review_iter and stores only sanitized failures."""
+    def checkpoint_callback(payload: dict[str, Any]) -> None:
+        try:
+            saved = store.save_checkpoint(run_id, payload)
+        except Exception as exc:
+            try:
+                store.record_checkpoint_error(run_id, type(exc).__name__)
+            except Exception:
+                pass
+            raise CheckpointPersistenceError("checkpoint persistence failed") from None
+        if not saved:
+            raise CheckpointPersistenceError("checkpoint persistence failed")
+
     try:
         item: PipelineEvent | RunOutcome
         for item in review_iter(
@@ -263,10 +464,19 @@ def _run_worker(
             run_id=run_id,
             scoped_review_enabled=True,
             functional_builder_enabled=True,
+            checkpoint_callback=checkpoint_callback,
         ):
             if isinstance(item, PipelineEvent):
                 store.push_event(run_id, item.model_dump(mode="json"))
             else:
+                outcome_crime_id = getattr(item, "crime_id", crime_id)
+                result_snapshot = getattr(item, "result_snapshot", None)
+                if (
+                    outcome_crime_id != crime_id
+                    or not isinstance(result_snapshot, dict)
+                    or result_snapshot.get("crime_id") != crime_id
+                ):
+                    raise ValueError("final snapshot is missing the immutable run crime id")
                 store.finish(
                     run_id,
                     {
@@ -275,12 +485,19 @@ def _run_worker(
                         "corroboration": item.corroboration,
                         "closure": item.closure,
                         "pending_review": item.pending_review,
+                        "crime_id": outcome_crime_id,
+                        "result_snapshot": result_snapshot,
+                        "fact_registry": getattr(item, "fact_registry", None),
+                        "completion_status": getattr(item, "completion_status", "incomplete"),
+                        "stage_statuses": getattr(item, "stage_statuses", {}),
+                        "retrieval_hints": getattr(item, "retrieval_hints", []),
+                        "model_observations": getattr(item, "model_observations", []),
                         "record": item.record.model_dump(mode="json"),
                         "search_logs": [log.model_dump(mode="json") for log in item.search_logs],
                     },
                 )
-    except Exception as e:  # 流水线任何异常以 SSE error 事件送达，不静默
-        store.fail(run_id, f"{type(e).__name__}: {e}")
+    except Exception:  # provider / parser exceptions can contain prompts, raw facts or credentials
+        store.fail(run_id, RUN_FAILURE_MESSAGE)
 
 
 def create_app() -> FastAPI:
@@ -292,7 +509,10 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
     )
-    store = RunStore()
+    store = _shared_run_store()
+    executor = _PROCESS_EXECUTOR
+    document_semaphore = _DOCUMENT_MODEL_SEMAPHORE
+    app.state.run_store = store
 
     @app.exception_handler(ApiError)
     async def _api_error_handler(_req: Request, exc: ApiError) -> JSONResponse:
@@ -307,6 +527,7 @@ def create_app() -> FastAPI:
             "status": "ok",
             "mock": _mock_enabled(),
             "models": llm_ready(),
+            "model_readiness": _model_readiness(),
             "disclosure": export_disclosure(),
         }
 
@@ -352,7 +573,7 @@ def create_app() -> FastAPI:
             "total": len(all_rules),
         }
 
-    @app.post("/api/v1/cases", dependencies=[Depends(_auth)])
+    @app.post("/api/v1/cases", dependencies=[Depends(_admin_auth)])
     async def upload_case(
         case_id: Annotated[str, Form()], files: Annotated[list[UploadFile], File()]
     ) -> dict:
@@ -364,39 +585,28 @@ def create_app() -> FastAPI:
             raise ApiError(400, "bad_input", f"case_id 须为 A/B/C，收到：{case_id}")
         case_dir = _data_dir() / "cases" / case_id
         case_dir.mkdir(parents=True, exist_ok=True)
-        all_materials = []
-        previews = []
+        batch = await _receive_uploads(files)
+        staging_dir = case_dir / f".upload-{uuid.uuid4().hex}"
+        staging_dir.mkdir(parents=False, exist_ok=False)
         try:
-            for doc_seq, f in enumerate(files, 1):
-                if not f.filename or not f.filename.lower().endswith(".docx"):
-                    raise ApiError(
-                        415,
-                        "unsupported_file",
-                        f"暂仅支持 docx（P0-3 解析器范围），收到：{f.filename}",
-                    )
-                target = case_dir / Path(f.filename).name  # 去路径分隔符，落 data/cases/{id}/ 下
-                target.write_bytes(await f.read())
-                mats = parse_docx(str(target), case_id, doc_seq)
-                all_materials.extend(mats)
-                previews.extend(
-                    {
-                        "material_id": m.material_id,
-                        "doc_type": m.doc_type,
-                        "seq": m.seq,
-                        "preview": m.text[:50],
-                    }
-                    for m in mats
-                )
-            (case_dir / "materials.json").write_text(
-                json.dumps(
-                    [m.model_dump(mode="json") for m in all_materials], ensure_ascii=False, indent=2
-                ),
-                encoding="utf-8",
+            all_materials, previews, names = _parse_upload_batch(
+                batch, case_id, staging_dir
+            )
+            _validate_material_snapshot(
+                [material.model_dump(mode="json") for material in all_materials]
+            )
+            for name in names:
+                (staging_dir / name).replace(case_dir / name)
+            _write_json_atomic(
+                case_dir / "materials.json",
+                [material.model_dump(mode="json") for material in all_materials],
             )
         except ApiError:
             raise
         except Exception as e:
-            raise ApiError(422, "parse_failed", f"卷宗解析失败：{e}") from e
+            raise ApiError(422, "parse_failed", "卷宗解析失败；敏感细节已省略。") from e
+        finally:
+            shutil.rmtree(staging_dir, ignore_errors=True)
         return {"case_id": case_id, "materials": previews, "total": len(all_materials)}
 
     # ---- 匿名会话（动态案例）----
@@ -418,39 +628,17 @@ def create_app() -> FastAPI:
         session_token = secrets.token_urlsafe(32)
         session_dir = _session_dir(sid)
         session_dir.mkdir(parents=True, exist_ok=False)  # uuid 唯一，已存在即异常
-        all_materials, previews = [], []
         try:
-            for doc_seq, f in enumerate(files, 1):
-                if not f.filename or not f.filename.lower().endswith(".docx"):
-                    raise ApiError(
-                        415,
-                        "unsupported_file",
-                        f"暂仅支持 docx（P0-3 解析器范围），收到：{f.filename}",
-                    )
-                target = session_dir / Path(f.filename).name
-                target.write_bytes(await f.read())
-                for m in parse_docx(str(target), SESSION_CASE_ID, doc_seq, session_id=sid):
-                    # source_file 指向会话目录内的真实位置（契约 §1.1 规则 4 只要求
-                    # data/cases/{case_id}/ 前缀，此处更精确）；重建 Material 走一次校验
-                    fixed = m.model_dump(mode="json")
-                    fixed["source_file"] = (
-                        f"data/cases/{SESSION_CASE_ID}/sessions/{sid}/{target.name}"
-                    )
-                    m = type(m)(**fixed)
-                    all_materials.append(m)
-                    previews.append(
-                        {
-                            "material_id": m.material_id,
-                            "doc_type": m.doc_type,
-                            "seq": m.seq,
-                            "preview": m.text[:50],
-                        }
-                    )
-            (session_dir / "materials.json").write_text(
-                json.dumps(
-                    [m.model_dump(mode="json") for m in all_materials], ensure_ascii=False, indent=2
-                ),
-                encoding="utf-8",
+            batch = await _receive_uploads(files)
+            all_materials, previews, names = _parse_upload_batch(
+                batch, SESSION_CASE_ID, session_dir, session_id=sid
+            )
+            _validate_material_snapshot(
+                [material.model_dump(mode="json") for material in all_materials]
+            )
+            _write_json_atomic(
+                session_dir / "materials.json",
+                [material.model_dump(mode="json") for material in all_materials],
             )
             meta = {
                 "session_id": sid,
@@ -460,15 +648,15 @@ def create_app() -> FastAPI:
                 "anonymous": True,
                 "session_token_sha256": hashlib.sha256(session_token.encode("utf-8")).hexdigest(),
                 "created_at": datetime.now().isoformat(timespec="seconds"),
-                "source_files": [p.name for p in sorted(session_dir.glob("*.docx"))],
+                "source_files": names,
             }
-            (session_dir / "case_meta.json").write_text(
-                json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
+            _write_json_atomic(session_dir / "case_meta.json", meta)
         except ApiError:
+            shutil.rmtree(session_dir, ignore_errors=True)
             raise
         except Exception as e:
-            raise ApiError(422, "parse_failed", f"卷宗解析失败：{e}") from e
+            shutil.rmtree(session_dir, ignore_errors=True)
+            raise ApiError(422, "parse_failed", "卷宗解析失败；敏感细节已省略。") from e
         return {
             "session_id": sid,
             "case_id": SESSION_CASE_ID,
@@ -488,7 +676,7 @@ def create_app() -> FastAPI:
     def session_detail(sid: str, request: Request) -> dict:
         meta = _authorize_session(sid, request.headers.get("x-session-token"))
         mats = _load_session_materials(sid)
-        runs = [s.run_id for s in store.latest_first() if _run_sources.get(s.run_id) == sid]
+        runs = [s.run_id for s in store.latest_first() if s.session_id == sid]
         return {"session": _public_session_meta(meta), "material_count": len(mats), "run_ids": runs}
 
     @app.delete("/api/v1/sessions/{sid}", dependencies=[Depends(_auth)])
@@ -498,6 +686,11 @@ def create_app() -> FastAPI:
         session_dir = _session_dir(sid)
         if not session_dir.exists():
             raise ApiError(404, "not_found", f"会话 {sid} 不存在")
+        if any(
+            run.session_id == sid and run.status == "running"
+            for run in store.latest_first()
+        ):
+            raise ApiError(409, "run_in_progress", "会话存在运行中的案审，暂不能删除来源材料")
         removed = 0
         for p in session_dir.iterdir():
             if p.is_file():
@@ -544,14 +737,17 @@ def create_app() -> FastAPI:
 
     @app.post("/api/v1/cases/{case_id}/runs", dependencies=[Depends(_auth)])
     def start_run(case_id: str, req: RunRequest) -> dict:
+        if case_id not in CASE_IDS:
+            raise ApiError(404, "not_found", f"案例 {case_id} 不存在")
         materials = _load_case_materials(case_id)
         if materials is None:
             raise ApiError(404, "not_found", f"案例 {case_id} 不存在")
+        _validate_material_snapshot(materials)
         crime_id = req.crime_id or _case_crime_id(case_id)
         rules_all = load_rules(_rules_path())
         if crime_id not in rules_all:
             raise ApiError(400, "bad_input", f"规则表 {crime_id} 不存在")
-        mock = req.mock if req.mock is not None else _mock_enabled()
+        mock = _resolve_mock(req.mock)
 
         fixture = None
         if mock:
@@ -560,38 +756,52 @@ def create_app() -> FastAPI:
                 fixture = {"builder": json.loads(fixture_path.read_text(encoding="utf-8"))}
 
         run_id = f"{case_id}-{uuid.uuid4().hex[:8]}"
-        store.create(run_id, case_id, mock)
-        threading.Thread(
-            target=_run_worker,
-            args=(store, run_id, case_id, materials, rules_all, crime_id, fixture, mock),
-            daemon=True,
-            name=f"run-{run_id}",
-        ).start()
-        return {"run_id": run_id, "mock": mock, "case_id": case_id, "crime_id": crime_id}
+        store.create(run_id, case_id, mock, crime_id=crime_id, materials=materials)
+        if not executor.submit(
+            _run_worker,
+            (store, run_id, case_id, materials, rules_all, crime_id, fixture, mock),
+        ):
+            store.discard_unsubmitted(run_id)
+            raise ApiError(429, "run_queue_full", "案审队列已满，请稍后重试")
+        return {
+            "run_id": run_id,
+            "mock": mock,
+            "mode": "mock" if mock else "real",
+            "case_id": case_id,
+            "crime_id": crime_id,
+        }
 
     @app.post("/api/v1/sessions/{sid}/runs", dependencies=[Depends(_auth)])
     def start_session_run(sid: str, request: Request, req: RunRequest | None = None) -> dict:
         """在匿名会话里起跑（卷宗取该会话自己的材料，不碰正式案例）。"""
         meta = _authorize_session(sid, request.headers.get("x-session-token"))
         materials = _load_session_materials(sid)
+        _validate_material_snapshot(materials)
         rules_all = load_rules(_rules_path())
         crime_id = req.crime_id if req and req.crime_id else meta.get("crime_id", "crime224")
         if crime_id not in rules_all:
             raise ApiError(400, "bad_input", f"规则表 {crime_id} 不存在")
-        mock = req.mock if (req and req.mock is not None) else _mock_enabled()
+        mock = _resolve_mock(req.mock if req else None)
 
-        run_id = f"{SESSION_CASE_ID}-{sid[:6]}-{uuid.uuid4().hex[:6]}"
-        store.create(run_id, SESSION_CASE_ID, mock)
-        _run_sources[run_id] = sid
-        threading.Thread(
-            target=_run_worker,
-            args=(store, run_id, SESSION_CASE_ID, materials, rules_all, crime_id, None, mock),
-            daemon=True,
-            name=f"run-{run_id}",
-        ).start()
+        run_id = f"{SESSION_CASE_ID}-{sid}-{uuid.uuid4().hex[:12]}"
+        store.create(
+            run_id,
+            SESSION_CASE_ID,
+            mock,
+            crime_id=crime_id,
+            session_id=sid,
+            materials=materials,
+        )
+        if not executor.submit(
+            _run_worker,
+            (store, run_id, SESSION_CASE_ID, materials, rules_all, crime_id, None, mock),
+        ):
+            store.discard_unsubmitted(run_id)
+            raise ApiError(429, "run_queue_full", "案审队列已满，请稍后重试")
         return {
             "run_id": run_id,
             "mock": mock,
+            "mode": "mock" if mock else "real",
             "session_id": sid,
             "case_id": SESSION_CASE_ID,
             "crime_id": crime_id,
@@ -606,30 +816,80 @@ def create_app() -> FastAPI:
 
         async def stream():
             last = request.headers.get("last-event-id", "")  # EventSource 断线自动重发
-            sent = int(last) + 1 if last.isdigit() else 0
+            cursor = int(last) if last.isdigit() else 0
             while True:
-                events, status, error, _result = state.snapshot()
-                while sent < len(events):
-                    ev = events[sent]
+                events, first_seq, latest_seq, status, error, result = state.event_window()
+                if first_seq is not None and cursor < first_seq - 1:
+                    gap = {
+                        "run_id": run_id,
+                        "after_seq": cursor,
+                        "oldest_available_seq": first_seq,
+                        "latest_available_seq": latest_seq,
+                        "resync_url": f"/api/v1/runs/{run_id}",
+                    }
                     yield (
-                        f"id: {ev['seq']}\nevent: pipeline\n"
+                        f"id: {first_seq - 1}\nevent: gap\n"
+                        f"data: {json.dumps(gap, ensure_ascii=False)}\n\n"
+                    )
+                    cursor = first_seq - 1
+                elif cursor > latest_seq:
+                    gap = {
+                        "run_id": run_id,
+                        "after_seq": cursor,
+                        "oldest_available_seq": first_seq,
+                        "latest_available_seq": latest_seq,
+                        "resync_url": f"/api/v1/runs/{run_id}",
+                    }
+                    yield (
+                        f"id: {latest_seq}\nevent: gap\n"
+                        f"data: {json.dumps(gap, ensure_ascii=False)}\n\n"
+                    )
+                    cursor = latest_seq
+
+                for ev in events:
+                    seq = int(ev["seq"])
+                    if seq <= cursor:
+                        continue
+                    if seq > cursor + 1:
+                        gap = {
+                            "run_id": run_id,
+                            "after_seq": cursor,
+                            "next_available_seq": seq,
+                            "oldest_available_seq": first_seq,
+                            "latest_available_seq": latest_seq,
+                            "resync_url": f"/api/v1/runs/{run_id}",
+                        }
+                        yield (
+                            f"id: {seq - 1}\nevent: gap\n"
+                            f"data: {json.dumps(gap, ensure_ascii=False)}\n\n"
+                        )
+                        cursor = seq - 1
+                    yield (
+                        f"id: {seq}\nevent: pipeline\n"
                         f"data: {json.dumps(ev, ensure_ascii=False)}\n\n"
                     )
-                    sent += 1
+                    cursor = seq
                 if status == "done":
-                    rec = (state.result or {}).get("record", {})
+                    rec = (result or {}).get("record", {})
                     summary = {
                         "run_id": run_id,
                         "status": "done",
+                        "completion_status": (result or {}).get("completion_status", "incomplete"),
                         "finding_count": rec.get("finding_count", 0),
                         "intercepted": rec.get("intercepted", 0),
                         "conclusions_sha256": rec.get("conclusions_sha256", ""),
                     }
-                    yield f"event: done\ndata: {json.dumps(summary, ensure_ascii=False)}\n\n"
+                    yield (
+                        f"id: {latest_seq}\nevent: done\n"
+                        f"data: {json.dumps(summary, ensure_ascii=False)}\n\n"
+                    )
                     return
-                if status == "error":
-                    payload = {"run_id": run_id, "status": "error", "detail": error}
-                    yield f"event: error\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+                if status in {"error", "interrupted"}:
+                    payload = {"run_id": run_id, "status": status, "detail": error}
+                    yield (
+                        f"id: {latest_seq}\nevent: error\n"
+                        f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+                    )
                     return
                 await asyncio.sleep(0.15)  # 事件稀疏，轮询间隔够用且实现极简
 
@@ -646,30 +906,82 @@ def create_app() -> FastAPI:
         if state.status == "running":
             raise ApiError(409, "run_in_progress", "运行未结束（先消费 SSE 事件流）")
         if state.status == "error":
-            raise ApiError(500, "internal", f"运行失败：{state.error}")
-        return state.result or {}
+            raise ApiError(500, "internal", RUN_FAILURE_MESSAGE)
+        if state.status == "interrupted":
+            raise ApiError(409, "run_interrupted", state.error or INTERRUPTED_MESSAGE)
+        if state.status != "done" or state.result is None:
+            raise ApiError(500, "internal", "运行终态数据不可用；请联系管理员并提供 run_id。")
+        return state.result
 
     @app.get("/api/v1/runs/{run_id}", dependencies=[Depends(_auth)])
     def run_detail(run_id: str, request: Request) -> dict:
-        """D20 裁定：全量结果=coverage+audit+search_logs，findings 不内嵌（专用端点拿）。"""
+        """Show an incomplete checkpoint or the final result without conflating the two."""
         _authorize_run_access(request, run_id)
-        result = _finished_result(run_id)
         state = store.get(run_id)
+        if state is None:
+            raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
+        _events, status, _error, _stored_result = state.snapshot()
+        checkpoint, checkpoint_status, checkpoint_error_type = state.checkpoint_snapshot()
+        if status != "done":
+            checkpoint_stages = (
+                checkpoint.get("stage_statuses", {}) if isinstance(checkpoint, dict) else {}
+            )
+            return {
+                "run_id": run_id,
+                "case_id": state.case_id,
+                "crime_id": state.crime_id,
+                "mock": state.mock,
+                "status": status,
+                "completion_status": "incomplete",
+                "stage_statuses": checkpoint_stages,
+                "checkpoint": checkpoint,
+                "checkpoint_status": checkpoint_status,
+                "checkpoint_error_type": checkpoint_error_type or None,
+            }
+        result = _finished_result(run_id)
         return {
             "run_id": run_id,
             "case_id": state.case_id,
+            "crime_id": state.crime_id,
             "mock": state.mock,
+            "status": "done",
+            "completion_status": result.get("completion_status", "incomplete"),
+            "stage_statuses": result.get("stage_statuses", {}),
+            "result_snapshot": result.get("result_snapshot"),
+            "fact_registry": result.get("fact_registry"),
+            "checkpoint": checkpoint,
+            "checkpoint_status": checkpoint_status,
+            "checkpoint_error_type": checkpoint_error_type or None,
             "coverage": result["coverage"],
             "audit": result["record"],
             "closure": result.get("closure", {}),
             "corroboration": result.get("corroboration", []),
             "pending_review": result.get("pending_review", []),
+            "retrieval_hints": result.get("retrieval_hints", []),
+            "model_observations": result.get("model_observations", []),
             "search_logs": result["search_logs"],
+        }
+
+    @app.get("/api/v1/runs/{run_id}/materials", dependencies=[Depends(_auth)])
+    def run_materials(run_id: str, request: Request) -> dict:
+        """Expose this run's frozen source text for consistent result/source viewing."""
+        _authorize_run_access(request, run_id)
+        state = store.get(run_id)
+        if state is None:
+            raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
+        materials = _materials_for_run(state, run_id)
+        if not materials:
+            raise ApiError(409, "run_source_snapshot_unavailable", "本次运行缺少冻结来源文本。")
+        return {
+            "run_id": run_id,
+            "case_id": state.case_id,
+            "crime_id": state.crime_id,
+            "items": materials,
         }
 
     @app.get("/api/v1/runs/{run_id}/corroboration", dependencies=[Depends(_auth)])
     def run_corroboration(run_id: str, request: Request) -> dict:
-        """正向印证关系图数据源（D28）：证据间相互支撑的对 + 链闭合度。"""
+        """返回候选材料关联与描述性要件状态计数；不认定支持关系或证明链闭合。"""
         _authorize_run_access(request, run_id)
         result = _finished_result(run_id)
         return {
@@ -689,6 +1001,8 @@ def create_app() -> FastAPI:
             "items": result["findings"],
             "counts": counts,
             "pending_review": result.get("pending_review", []),
+            "completion_status": result.get("completion_status", "incomplete"),
+            "stage_statuses": result.get("stage_statuses", {}),
         }
 
     @app.get("/api/v1/runs/{run_id}/timeline", dependencies=[Depends(_auth)])
@@ -711,32 +1025,65 @@ def create_app() -> FastAPI:
         for e in events:
             if e["material_id"] in red_mats:
                 e["significance"] = "🔴"
+                e["significance_basis"] = "material_associated_with_conflict_finding"
+                e["conflict_association_status"] = "material_link_only"
         return {"run_id": run_id, "case_id": state.case_id, "events": events}
 
     @app.get("/api/v1/findings/{finding_id}", dependencies=[Depends(_auth)])
     def one_finding(finding_id: str, request: Request) -> dict:
+        matches = []
         for state in store.latest_first():
             if state.result:
                 for f in state.result["findings"]:
                     if f["finding_id"] == finding_id:
-                        _authorize_run_access(request, state.run_id)
-                        return f
-        raise ApiError(404, "not_found", f"结论 {finding_id} 不存在")
+                        try:
+                            _authorize_run_access(request, state.run_id)
+                        except ApiError:
+                            # An inaccessible historical collision must not mask an
+                            # authorized match or reveal which session owns it.
+                            continue
+                        matches.append(f)
+        if not matches:
+            raise ApiError(404, "not_found", f"结论 {finding_id} 不存在")
+        if len(matches) > 1:
+            raise ApiError(
+                409,
+                "ambiguous_finding",
+                "该结论 ID 在多个可访问运行中重复，请使用运行范围内的结论地址。",
+            )
+        return matches[0]
 
-    # ---- 文书生成（起诉意见书，与案审同构：模型起草 + 锚点 Locator 验证零幻觉放行）----
-    _documents: dict[str, dict] = {}  # document_id → 产物（内存态，演示量级）
-    _doc_seq = {"n": 0}
+    @app.get("/api/v1/runs/{run_id}/findings/{finding_id}", dependencies=[Depends(_auth)])
+    def one_run_finding(run_id: str, finding_id: str, request: Request) -> dict:
+        """Fetch a finding only within its run; BLIND access uses that run's session token."""
+        _authorize_run_access(request, run_id)
+        result = _finished_result(run_id)
+        for finding in result["findings"]:
+            if finding["finding_id"] == finding_id:
+                return finding
+        raise ApiError(404, "not_found", f"结论 {finding_id} 不存在于运行 {run_id}")
 
-    def _crime_of(case_id: str, run_id: str | None = None) -> tuple[str, str]:
-        gt = _data_dir() / "cases" / case_id / "ground_truth.json"
-        crime_id = "crime224"
-        sid = _run_sources.get(run_id or "")
-        if sid:
-            crime_id = _session_meta(sid).get("crime_id", crime_id)
-        elif gt.exists():
-            crime_id = json.loads(gt.read_text(encoding="utf-8")).get("crime_id", crime_id)
-        crime = rules_cache().get(crime_id, {})
-        return crime.get("crime_name", "合同诈骗"), crime.get("law_ref", "刑法第二百二十四条")
+    # ---- 文书生成：严格绑定同一运行快照，并始终以初稿资格返回 ----
+    _documents: dict[str, dict] = {}  # document_id → 产物（内存态；重启后按404处理）
+    _documents_lock = threading.Lock()
+    max_document_history = 500
+
+    def _crime_of(state, snapshot: dict) -> tuple[str, str]:
+        crime = snapshot.get("rule_context")
+        if (
+            not isinstance(crime, dict)
+            or crime.get("crime_id") != state.crime_id
+            or crime.get("source") != "run_input_rules"
+            or not isinstance(crime.get("crime_name"), str)
+            or not crime["crime_name"].strip()
+            or not isinstance(crime.get("law_ref"), str)
+        ):
+            raise ApiError(
+                409,
+                "run_rule_snapshot_unavailable",
+                "本次运行缺少匹配的冻结罪名与法条参数，不能用当前规则替代。",
+            )
+        return crime["crime_name"], crime["law_ref"]
 
     @app.post("/api/v1/runs/{run_id}/document", dependencies=[Depends(_auth)])
     def gen_document(run_id: str, request: Request, req: DocumentRequest | None = None) -> dict:
@@ -745,11 +1092,27 @@ def create_app() -> FastAPI:
         if state is None:
             raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
         _events, status, _err, result = state.snapshot()
-        if result is None:
+        if status != "done" or result is None:
             raise ApiError(
-                400,
-                "bad_input",
-                f"案审未完成（当前状态 {status}）——文书以已完成的结论为据，请先跑完一次案审",
+                409,
+                "run_not_documentable",
+                "案审尚无终态结果；请先取得本次运行的完整快照。",
+            )
+        if not state.materials:
+            raise ApiError(
+                409,
+                "run_source_snapshot_unavailable",
+                "本次运行没有可恢复的冻结卷宗文本，不能用当前案卷替代。",
+            )
+        result_snapshot = result.get("result_snapshot")
+        if (
+            not isinstance(result_snapshot, dict)
+            or result_snapshot.get("crime_id") != state.crime_id
+        ):
+            raise ApiError(
+                409,
+                "run_context_unavailable",
+                "本次运行的最终快照缺少匹配的有效罪名，不能生成文书。",
             )
         doc_type = (req.doc_type if req else None) or "起诉意见书"
         if doc_type != "起诉意见书":
@@ -757,37 +1120,80 @@ def create_app() -> FastAPI:
         case_id = state.case_id
         materials = _materials_for_run(state, run_id)
         if not materials:
-            raise ApiError(404, "not_found", f"运行 {run_id} 无关联材料")
-        crime_name, law_ref = _crime_of(case_id, run_id)
-        # 文书模式跟随案审 run：Mock 案审 → Mock 文书（零成本复演，锚点仍过 Locator 验证）
-        mock = state.mock or _mock_enabled()
+            raise ApiError(409, "run_source_snapshot_unavailable", "本次运行的冻结卷宗文本不可用。")
+        crime_name, law_ref = _crime_of(state, result_snapshot)
+        mock = state.mock
+        if not mock:
+            _require_configured_roles(("document",))
         fixture = None
         if mock:
             fx_path = _data_dir() / "cases" / case_id / "mock_document.json"
             if fx_path.exists():
                 fixture = json.loads(fx_path.read_text(encoding="utf-8"))
-        content_md, meta = indictment.generate(
-            case_id, crime_name, law_ref, materials, fixture=fixture, mock=mock
-        )
-        _doc_seq["n"] += 1
-        document_id = f"D-{case_id}-{_doc_seq['n']:04d}"
-        _documents[document_id] = {
+        if not document_semaphore.acquire(blocking=False):
+            raise ApiError(429, "document_busy", "当前已有文书生成任务，请稍后重试")
+        review_context = {
+            "run_id": run_id,
+            "case_id": case_id,
+            "crime_id": state.crime_id,
+            "completion_status": result.get("completion_status", "incomplete"),
+            "stage_statuses": result.get("stage_statuses", {}),
+            "pending_review": result.get("pending_review", []),
+            "retrieval_hints": result.get("retrieval_hints", []),
+            "model_observations": result.get("model_observations", []),
+            "result_snapshot": result_snapshot,
+        }
+        try:
+            content_md, meta = indictment.generate(
+                case_id,
+                crime_name,
+                law_ref,
+                materials,
+                fixture=fixture,
+                mock=mock,
+                review_context=review_context,
+                fact_registry=result.get("fact_registry"),
+                run_id=run_id,
+            )
+        except Exception as e:
+            raise ApiError(502, "document_generation_failed", DOCUMENT_FAILURE_MESSAGE) from e
+        finally:
+            document_semaphore.release()
+        document_id = f"D-{case_id}-{uuid.uuid4().hex[:12]}"
+        artifact = {
             "document_id": document_id,
             "run_id": run_id,
             "case_id": case_id,
+            "crime_id": state.crime_id,
             "doc_type": doc_type,
             "content_md": content_md,
             "meta": meta,
         }
+        with _documents_lock:
+            _documents[document_id] = artifact
+            while len(_documents) > max_document_history:
+                _documents.pop(next(iter(_documents)))
         return {
             "document_id": document_id,
             "doc_type": doc_type,
             "anchor_stats": meta["anchor_stats"],
+            "status": meta.get("status", "unverified_draft"),
+            "completion_status": meta.get("completion_status", "incomplete"),
+            "source_bound": meta.get("source_bound", False),
+            "blocked_clauses": meta.get("blocked_clauses", []),
+            "human_approval_status": meta.get("human_approval_status", "pending"),
+            "mock": bool(meta.get("mock", mock)),
+            "draft_qualification": meta.get(
+                "draft_qualification", meta.get("draft_status", "unverified_draft")
+            ),
+            "run_id": run_id,
+            "crime_id": state.crime_id,
         }
 
     @app.get("/api/v1/documents/{document_id}", dependencies=[Depends(_auth)])
     def get_document(document_id: str, request: Request) -> dict:
-        doc = _documents.get(document_id)
+        with _documents_lock:
+            doc = _documents.get(document_id)
         if doc is None:
             raise ApiError(404, "not_found", f"文书 {document_id} 不存在")
         _authorize_run_access(request, doc["run_id"])

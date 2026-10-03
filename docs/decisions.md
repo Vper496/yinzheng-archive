@@ -40,3 +40,9 @@
 | D34 | 2026-09-27 | **动态案例改按「匿名会话」实现（替代 D31 的单槽设计）**：`POST /sessions` 匿名上传即得 `session_id`（无需登录、无需命名案例），卷宗落 `data/cases/BLIND/sessions/<sid>/`，各会话**互不覆盖、互不可见正文**；配套 `GET /sessions`、`GET /sessions/{sid}`、`POST /sessions/{sid}/runs`、`DELETE /sessions/{sid}`。**正式案例命名空间保持冻结**：`/cases` 仍只认 A/B/C 且无删除端点（D31 的 `DELETE /cases/{id}` 已撤）。同时补 `GET /rules` 罪名清单端点（前端罪名下拉动态化，毕鑫侧需要）。契约 §1.1 规则 1 与 §1.2、契约测试、实现三处同步（此前只改实现未同步契约文本，已修正） | 毕鑫/AgentA 指出"动态案例=匿名会话"口径 + 共享槽并发覆盖实证 | 刘政 |
 | D35 | 2026-09-27 | **匿名会话访问隔离与材料编号补强**：会话 ID 仅作定位符；上传返回一次性随机 `session_token`，服务端只存 SHA-256 摘要；会话详情、材料、运行结果、SSE、时间线、文书与删除均校验 `X-Session-Token`；全体会话列表仅允许配置全局 API 口令的管理员读取。BLIND 材料编号改为 `BLIND-{session_id}-{doc_seq}-{para_seq}`，避免不同会话编号相撞；`其他` 文书不再伪装成物证 | 匿名会话安全审查发现会话可被枚举、运行结果无隔离且跨会话材料编号重复；毕鑫授权直接修复并合入 | 毕鑫 |
 
+
+## 前端组件来源记录（2026-09-29）
+
+- 按毕鑫的组件整合要求，通过 21st MCP 取得 ibelick Animated Tabs（demo 1115），采用 motion-primitives 的 MIT 许可；用途为已认可工作台的筛选滑动背景，保留受控数据、按钮语义和减少动态模式。源码适配文件位于官网前端/src/components/ui/animated-tabs.tsx，版权及完整许可位于官网前端/public/licenses/motion-primitives.txt；来源链接和改动见官网前端/COMPONENTS.md。
+- 复用既有 React、Framer Motion、Lucide、Tailwind，不引入新 npm 包。21st 仅用于开发检索/取得组件，前端不调用该服务，凭证不写入工程。此为组件选用记录，不变更后端契约、规则或评测口径；当前仅本地验收。
+- 2026-09-29 后续状态：毕鑫指令将组件整合版部署线上；完整前端构建文件上传并核验。该项仅记部署状态，不改变组件选型及业务口径。

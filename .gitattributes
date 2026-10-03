@@ -1,0 +1,3 @@
+# Preserve archived response/report bytes for recorded SHA-256 bindings.
+tests/evals/results/benchmark/remediationcase0220261003a/** -text
+tests/evals/results/benchmark/sharedindex002/** -text

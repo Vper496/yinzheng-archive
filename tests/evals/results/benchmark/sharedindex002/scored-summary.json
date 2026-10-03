@@ -1,0 +1,494 @@
+{
+  "suite_id": "review-regression-v1",
+  "run": "sharedindex002",
+  "frozen_head": "9fdc35faa6d57aa5ef0376e6f055917706952644",
+  "source_drift": [],
+  "quality_review": "complete",
+  "passed": false,
+  "cases": {
+    "case01": {
+      "passed": true,
+      "automatic": {
+        "passed": true,
+        "pipeline_ok": true,
+        "coverage_ok": true,
+        "coverage": {
+          "elm1": "covered",
+          "elm2": "covered",
+          "elm3": "covered",
+          "elm4": "covered"
+        }
+      },
+      "provenance_ok": true,
+      "quality": {
+        "status": "reviewed",
+        "passed": true,
+        "failures": [],
+        "expected_issues": 0,
+        "detected_confirmed": 0,
+        "detected_pending": 0,
+        "false_positives": 0,
+        "unresolved_extras": 0
+      },
+      "pipeline_completed": true,
+      "scoped_status": "complete",
+      "coverage_status": "complete",
+      "error": "",
+      "findings": 0,
+      "pending": 0,
+      "chat_calls": {
+        "zhipu": 93,
+        "deepseek": 13
+      },
+      "elapsed_s": 1231.92,
+      "jev_requests": 461,
+      "jev_failed_requests": 0,
+      "routing_packets": 16,
+      "degraded_routing_packets": 16,
+      "routing_fallback_calls": 74,
+      "routing_cache_hits": 5264,
+      "routing_fallback_cache_hits": 80,
+      "observed_chat_tokens": {
+        "prompt_tokens": 294209,
+        "completion_tokens": 119239
+      },
+      "observed_jev_cost_usd": 0.037276806,
+      "jev_cost_responses": 461,
+      "total_cost_usd": null,
+      "packet_sizes": [
+        {
+          "target": "shared_fact_index",
+          "input": 71,
+          "selected": 71,
+          "delivered": 71
+        },
+        {
+          "target": "conflicts:elm1",
+          "input": 71,
+          "selected": 20,
+          "delivered": 20
+        },
+        {
+          "target": "conflicts:elm2",
+          "input": 71,
+          "selected": 43,
+          "delivered": 43
+        },
+        {
+          "target": "conflicts:elm3",
+          "input": 71,
+          "selected": 57,
+          "delivered": 57
+        },
+        {
+          "target": "conflicts:elm4",
+          "input": 71,
+          "selected": 53,
+          "delivered": 53
+        },
+        {
+          "target": "procedure",
+          "input": 71,
+          "selected": 24,
+          "delivered": 24
+        },
+        {
+          "target": "element:elm1",
+          "input": 72,
+          "selected": 26,
+          "delivered": 26
+        },
+        {
+          "target": "element:elm2",
+          "input": 72,
+          "selected": 40,
+          "delivered": 40
+        },
+        {
+          "target": "element:elm3",
+          "input": 72,
+          "selected": 65,
+          "delivered": 65
+        },
+        {
+          "target": "element:elm4",
+          "input": 72,
+          "selected": 51,
+          "delivered": 51
+        },
+        {
+          "target": "candidate:q0",
+          "input": 21,
+          "selected": 15,
+          "delivered": 15
+        },
+        {
+          "target": "candidate:q1",
+          "input": 21,
+          "selected": 12,
+          "delivered": 12
+        },
+        {
+          "target": "coverage:elm1",
+          "input": 21,
+          "selected": 13,
+          "delivered": 13
+        },
+        {
+          "target": "coverage:elm2",
+          "input": 21,
+          "selected": 15,
+          "delivered": 15
+        },
+        {
+          "target": "coverage:elm3",
+          "input": 21,
+          "selected": 15,
+          "delivered": 15
+        },
+        {
+          "target": "coverage:elm4",
+          "input": 21,
+          "selected": 15,
+          "delivered": 15
+        }
+      ],
+      "report": "tests\\evals\\results\\benchmark\\sharedindex002\\case01.json"
+    },
+    "case02": {
+      "passed": false,
+      "automatic": {
+        "passed": true,
+        "pipeline_ok": true,
+        "coverage_ok": true,
+        "coverage": {
+          "elm1": "covered",
+          "elm2": "covered",
+          "elm3": "partial",
+          "elm4": "partial"
+        }
+      },
+      "provenance_ok": true,
+      "quality": {
+        "status": "reviewed",
+        "passed": false,
+        "failures": [
+          "unsupported_coverage_note"
+        ],
+        "expected_issues": 2,
+        "detected_confirmed": 2,
+        "detected_pending": 0,
+        "false_positives": 0,
+        "unresolved_extras": 0
+      },
+      "pipeline_completed": true,
+      "scoped_status": "complete",
+      "coverage_status": "complete",
+      "error": "",
+      "findings": 2,
+      "pending": 0,
+      "chat_calls": {
+        "zhipu": 86,
+        "deepseek": 26
+      },
+      "elapsed_s": 1338.86,
+      "jev_requests": 468,
+      "jev_failed_requests": 0,
+      "routing_packets": 21,
+      "degraded_routing_packets": 21,
+      "routing_fallback_calls": 68,
+      "routing_cache_hits": 4819,
+      "routing_fallback_cache_hits": 82,
+      "observed_chat_tokens": {
+        "prompt_tokens": 312492,
+        "completion_tokens": 138097
+      },
+      "observed_jev_cost_usd": 0.035021994,
+      "jev_cost_responses": 468,
+      "total_cost_usd": null,
+      "packet_sizes": [
+        {
+          "target": "shared_fact_index",
+          "input": 58,
+          "selected": 58,
+          "delivered": 58
+        },
+        {
+          "target": "conflicts:elm1",
+          "input": 58,
+          "selected": 14,
+          "delivered": 14
+        },
+        {
+          "target": "conflicts:elm2",
+          "input": 58,
+          "selected": 30,
+          "delivered": 30
+        },
+        {
+          "target": "conflicts:elm3",
+          "input": 58,
+          "selected": 46,
+          "delivered": 46
+        },
+        {
+          "target": "conflicts:elm4",
+          "input": 58,
+          "selected": 46,
+          "delivered": 46
+        },
+        {
+          "target": "procedure",
+          "input": 58,
+          "selected": 31,
+          "delivered": 31
+        },
+        {
+          "target": "element:elm1",
+          "input": 64,
+          "selected": 13,
+          "delivered": 13
+        },
+        {
+          "target": "element:elm2",
+          "input": 64,
+          "selected": 27,
+          "delivered": 32
+        },
+        {
+          "target": "element:elm3",
+          "input": 64,
+          "selected": 50,
+          "delivered": 50
+        },
+        {
+          "target": "element:elm4",
+          "input": 64,
+          "selected": 49,
+          "delivered": 49
+        },
+        {
+          "target": "candidate:q0",
+          "input": 21,
+          "selected": 21,
+          "delivered": 21
+        },
+        {
+          "target": "candidate:q1",
+          "input": 21,
+          "selected": 9,
+          "delivered": 9
+        },
+        {
+          "target": "candidate:q2",
+          "input": 21,
+          "selected": 20,
+          "delivered": 20
+        },
+        {
+          "target": "candidate:q3",
+          "input": 21,
+          "selected": 20,
+          "delivered": 20
+        },
+        {
+          "target": "candidate:q4",
+          "input": 21,
+          "selected": 12,
+          "delivered": 12
+        },
+        {
+          "target": "candidate:q5",
+          "input": 21,
+          "selected": 21,
+          "delivered": 21
+        },
+        {
+          "target": "candidate:q6",
+          "input": 21,
+          "selected": 12,
+          "delivered": 12
+        },
+        {
+          "target": "coverage:elm1",
+          "input": 23,
+          "selected": 8,
+          "delivered": 8
+        },
+        {
+          "target": "coverage:elm2",
+          "input": 23,
+          "selected": 14,
+          "delivered": 14
+        },
+        {
+          "target": "coverage:elm3",
+          "input": 23,
+          "selected": 19,
+          "delivered": 19
+        },
+        {
+          "target": "coverage:elm4",
+          "input": 23,
+          "selected": 17,
+          "delivered": 17
+        }
+      ],
+      "report": "tests\\evals\\results\\benchmark\\sharedindex002\\case02.json"
+    },
+    "case03": {
+      "passed": false,
+      "automatic": {
+        "passed": false,
+        "pipeline_ok": true,
+        "coverage_ok": false,
+        "coverage": {
+          "elm1": "partial",
+          "elm2": "partial",
+          "elm3": "covered",
+          "elm4": "partial"
+        }
+      },
+      "provenance_ok": true,
+      "quality": {
+        "status": "reviewed",
+        "passed": false,
+        "failures": [
+          "missing_or_duplicated:I31",
+          "duplicate_issues",
+          "unsupported_coverage_note"
+        ],
+        "expected_issues": 1,
+        "detected_confirmed": 0,
+        "detected_pending": 0,
+        "false_positives": 0,
+        "unresolved_extras": 0
+      },
+      "pipeline_completed": true,
+      "scoped_status": "complete",
+      "coverage_status": "complete",
+      "error": "",
+      "findings": 1,
+      "pending": 1,
+      "chat_calls": {
+        "zhipu": 80,
+        "deepseek": 12
+      },
+      "elapsed_s": 1105.39,
+      "jev_requests": 348,
+      "jev_failed_requests": 0,
+      "routing_packets": 16,
+      "degraded_routing_packets": 16,
+      "routing_fallback_calls": 62,
+      "routing_cache_hits": 4133,
+      "routing_fallback_cache_hits": 85,
+      "observed_chat_tokens": {
+        "prompt_tokens": 267567,
+        "completion_tokens": 111982
+      },
+      "observed_jev_cost_usd": 0.031617348,
+      "jev_cost_responses": 348,
+      "total_cost_usd": null,
+      "packet_sizes": [
+        {
+          "target": "shared_fact_index",
+          "input": 58,
+          "selected": 58,
+          "delivered": 58
+        },
+        {
+          "target": "conflicts:elm1",
+          "input": 58,
+          "selected": 28,
+          "delivered": 28
+        },
+        {
+          "target": "conflicts:elm2",
+          "input": 58,
+          "selected": 33,
+          "delivered": 33
+        },
+        {
+          "target": "conflicts:elm3",
+          "input": 58,
+          "selected": 55,
+          "delivered": 55
+        },
+        {
+          "target": "conflicts:elm4",
+          "input": 58,
+          "selected": 52,
+          "delivered": 52
+        },
+        {
+          "target": "procedure",
+          "input": 58,
+          "selected": 48,
+          "delivered": 48
+        },
+        {
+          "target": "element:elm1",
+          "input": 59,
+          "selected": 17,
+          "delivered": 17
+        },
+        {
+          "target": "element:elm2",
+          "input": 59,
+          "selected": 35,
+          "delivered": 35
+        },
+        {
+          "target": "element:elm3",
+          "input": 59,
+          "selected": 53,
+          "delivered": 54
+        },
+        {
+          "target": "element:elm4",
+          "input": 59,
+          "selected": 52,
+          "delivered": 52
+        },
+        {
+          "target": "candidate:q0",
+          "input": 18,
+          "selected": 16,
+          "delivered": 16
+        },
+        {
+          "target": "candidate:q1",
+          "input": 18,
+          "selected": 14,
+          "delivered": 14
+        },
+        {
+          "target": "coverage:elm1",
+          "input": 20,
+          "selected": 15,
+          "delivered": 15
+        },
+        {
+          "target": "coverage:elm2",
+          "input": 20,
+          "selected": 17,
+          "delivered": 17
+        },
+        {
+          "target": "coverage:elm3",
+          "input": 20,
+          "selected": 20,
+          "delivered": 20
+        },
+        {
+          "target": "coverage:elm4",
+          "input": 20,
+          "selected": 15,
+          "delivered": 15
+        }
+      ],
+      "report": "tests\\evals\\results\\benchmark\\sharedindex002\\case03.json"
+    }
+  },
+  "cost_note": "Only observed provider usage.cost for Jev; missing responses and chat billing are not estimated."
+}

@@ -1,32 +1,33 @@
-# app/knowledge — 法规 RAG 与检索日志
+# app/knowledge — 本地 BM25 检索
 
 **Owner：毕鑫** ｜ 契约：`data-contracts.md` §5 SearchLog（D8 红线的实现地）
 
 ## 职责
 
-1. **法规检索**：chromadb + BGE 中文嵌入，条文级切分入库（数据源 `data/laws/`，CC0 法律语料库 412 部+278 指导案例），结论的"规范锚"精确到条；
-2. **卷宗检索**：Material 的向量检索（供 Builder 相关材料召回、Locator fuzzy 路复用同一嵌入设施）；
-3. **检索日志落盘**：每次检索原样记录 SearchLog（query/hits/score/ts），**模型只能引用 log_id**——这是堵死"伪造 searched"的机制实现，不可妥协。
+1. **候选检索**：`BM25Index` 为法条或卷宗文本提供关键词召回；分数和命中只表示检索排序，不证明适用性、法源效力或卷内事项存在/缺失。
+2. **法条快照**：`LawIndex` 读取 `data/laws/raw/` 和 `data/laws/extra/` 的本地 JSON。返回命中带来源/版本字段及 `authority_status=unverified`、`legal_review_status=unreviewed_reference`；本模块不在线更新、不核实现行效力，也不做法律解释。缺少出处或版本字段时状态为 `unverified`。
+3. **检索日志**：由调用方按数据契约负责记录 SearchLog（query/hits/score/ts）。本模块当前没有 SearchLog 持久化封装，也没有把法条 BM25 接入主案审链；不能据此称已启用法律 RAG。
 
-刑法例外：`data/laws/raw/` 中的上游刑法快照保留作溯源，不进入 LawIndex；运行时改读
-`data/laws/extra/criminal-law-current.json`（国家法律法规数据库 2020 整编文本叠加刑法修正案（十二））。
+刑法快照配置：旧 raw 刑法文件被排除，加载器读取 `data/laws/extra/criminal-law-current.json`。
+该文件名和随附字段说明其来源/版本声明；代码不会把声明升格为独立的现行性或权威性核验。
+
+语料可能出现重复 `stable_id`。仅当法条身份及文本字段完全相同时合并候选，并在 `source_records` 保留每条来源、版本声明和一基条序；内容冲突时按 `source_file` 与 `source_article_index` 生成 `internal_id`，BM25 不复用冲突 ID。冲突 ID 不放入 `LawIndex.articles`，以外部 `stable_id` 调用 `cite()` 会抛出 `AmbiguousLawArticleIdError`；调用方须保留搜索结果中的 `internal_id` 和来源字段，不应猜测冲突条文。
 
 ## 内部结构规划
 
 ```
 knowledge/
-├── embedder.py          # BGE 封装；模型版本写死并 lock（换版本=重建全库+评测重跑）
-├── store.py             # chromadb 集合管理（laws / materials 分集合）
-├── retriever.py         # search(query, k) -> hits + SearchLog 落盘
-└── build_laws.py        # 语料切分入库脚本（条文级，一次构建幂等）
+├── bm25.py              # 当前可用的本地关键词召回
+├── law_store.py         # 快照装载与带来源状态的法条记录
+└── vector_backend.py    # 明确禁用的接口占位；不提供 search()
 ```
 
 ## DoD
 
-- 法条检索：抽样 50 条人工问询，条文级命中率进评测报告；
-- SearchLog 全链路可回放：给定 run_id 能重放当时检索结果。
+- 当前边界：BM25 返回候选记录，不表示法源已审核或规则已绑定；真实法条检索未接入主 review。
+- SearchLog 必须由实际发起检索的主链记录；本模块不伪造或补写搜索日志。
 
 ## 边界与禁止
 
-- 嵌入模型版本固定；未走决策记录不得更换；
-- 检索日志由本模块**唯一**产生（其他模块不得写 SearchLog）。
+- 向量检索明确 disabled；设置 `YINZHENG_VECTOR=1` 会抛出 `VectorBackendDisabledError`，不会静默回退成假向量搜索。
+- 语料内 `status`、机构、URL 和日期是上游/维护者声明；`authority_status` 持续为 `unverified`，直至独立审核流程提供可核记录。

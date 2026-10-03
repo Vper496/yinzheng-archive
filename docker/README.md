@@ -1,29 +1,27 @@
-# docker/ — 镜像与部署
+# Docker 运行草案
 
-**Owner：蒋宇翔** ｜ 交付格式硬性要求：Web 作品须提供 Docker 镜像 + 部署说明 + 演示站二维码
+当前交付源文件为 `Dockerfile` 与 `docker-compose.yml`。本轮只整理部署源文件；镜像构建、启动、HTTP 可达性、模型联网和资源占用均未验证，不能据此视为已上线。
 
-## 结构与职责
+## 本地启动
 
-```
-docker/
-├── Dockerfile           # 应用镜像（FastAPI + 前端静态 + 依赖锁死）
-├── docker-compose.yml   # 一键起（本地答辩兜底同一份）
-├── deploy/
-│   ├── RUNBOOK.md       # 部署手册：主路/备路/监控/回滚（本文件的核心）
-│   └── nginx.conf       # 443 反代 + SSE 配置（proxy_buffering off 必须）
-└── healthcheck/         # 存活探针脚本（配合 uptime 监控）
+准备本地环境文件或在启动 shell 中设置变量，然后从仓库根目录运行：
+
+```powershell
+docker compose --env-file .env -f docker/docker-compose.yml up -d --build
 ```
 
-## 部署双路径（D5，人类拍板腾讯云国内）
+默认服务端口为 `8000`，可用 `YINZHENG_PORT` 改宿主机端口。`docker-compose.yml` 将 `YINZHENG_API_TOKEN`、`ZHIPU_API_KEY`、`DEEPSEEK_API_KEY` 和可选的 `OPENROUTER_API_KEY` 作为运行时环境变量传入容器；这些值不写入 Dockerfile 或镜像层。正式部署必须配置管理员 `YINZHENG_API_TOKEN`，否则全局 API 不启用 Bearer 鉴权。案审真实模式需要 Builder 和 Auditor 对应密钥；文书使用单独披露的角色。OpenRouter 的 Jev 路由凭据可选，不属于案审 readiness 硬门槛；Compose 不设置 `JEV_MODEL`，由应用使用默认模型。health readiness 只报告本地配置，不探测外部服务。
 
-| 路径 | 配置 | 状态 |
-|---|---|---|
-| **主路** | 腾讯云国内 + 备案域名 + 443 + Let's Encrypt | 备案 1–3 周，**域名购买与备案提交不等"不着急"解除，先启动** |
-| **备路** | 裸 IP + 8443（非标端口） | 备案下来前的兜底；交件前须在校园网实测可达性 |
+运行状态数据库默认保存在 `/app/data/runs.sqlite3`。命名卷 `yinzheng-data` 挂载到 `/app/data`，用于保存数据库、正式案例数据和匿名会话上传；首次创建空卷时 Docker 会以镜像目录内容初始化它。正常 `down` 保留卷。更换镜像不会覆盖已存在卷中的数据，部署维护前应备份并确认数据迁移方案。
 
-## 纪律
+## 运行边界
 
-1. **uptime 监控上线第一天就挂**（评审期宕机=无效作品，比一切延迟问题致命）。
-2. 断网兜底：决赛现场本地 docker-compose + 全程录屏双保险。
-3. 镜像内不得含任何密钥（.env 运行时注入）；镜像一次构建多处可跑（本地兜底=线上同款）。
-4. 演示站二维码 + 测试账号密码写进部署说明（设计文档"测试账号"是硬性要求）。
+- 容器以 Uvicorn `--workers 1` 启动。进程内案审执行器有 1 个 worker 和最多 4 个排队运行；当前没有跨进程队列或 worker 所有权协调。
+- 单次上传最多 20 个 docx；单文件 10 MiB、单批 25 MiB、解析后总文本 1,000,000 字符。输入超限会拒绝处理。
+- 服务重启会把未结束的运行标为 `interrupted`，不会续接模型请求。文书产物目前保存在进程内存，重启后原文书 ID 返回 404。
+- `.dockerignore` 排除本地密钥、版本库元数据、测试/eval 数据、缓存、调试数据和运行数据库。镜像内不应放密钥。
+- `requirements.txt` 目前是最低版本约束而非锁定依赖清单；可重复构建所需的依赖锁定与基础镜像摘要固定仍待完成。
+
+## 尚待交付与核验
+
+当前目录不含反向代理/HTTPS 配置、正式部署 runbook、外部 uptime 监控、演示站二维码或测试账号。域名、备案、证书、校园网连通性、备份与恢复流程均待项目负责人落实。构建和运行检查应在用户允许后进行；目前没有 Docker 镜像、部署成功或可达性证据。

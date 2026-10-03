@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -11,9 +10,10 @@ import pytest
 from app.agents.llm import LLMReply
 from app.agents.semantic_audit import (
     GENERAL_PROMPT_VERSION,
+    GENERAL_SYSTEM,
     MAX_BATCH,
     PROMPT_VERSION,
-    SemanticAuditResult,
+    SYSTEM,
     review,
 )
 from app.orchestrator import RunOutcome, review_iter
@@ -79,9 +79,11 @@ def test_unsupported_is_removed_and_uncertain_is_retained():
 
     result = review(findings, MATERIALS, RULES, "crime264", chat_fn=stub)
     assert result.performed
-    assert result.findings == [findings[1]]
+    assert result.findings == []
+    assert result.raw_candidates == findings
     assert result.rejected == [(findings[0], "都是大约时间")]
     assert result.uncertain == [(findings[1], "没有校时材料")]
+    assert result.pending[0]["original_finding"] == findings[1].model_dump(mode="json")
     assert (result.provider, result.model) == ("deepseek", "deepseek-flash")
 
 
@@ -93,7 +95,9 @@ def test_unavailable_or_incomplete_review_does_not_pretend_to_audit():
 
     skipped = review(findings, MATERIALS, RULES, "crime264", chat_fn=mock_stub)
     assert not skipped.performed
-    assert skipped.findings == findings
+    assert skipped.findings == []
+    assert skipped.raw_candidates == findings
+    assert skipped.pending[0]["verdict"] == "unverified"
     assert skipped.error
 
     def incomplete_stub(role, system, user):
@@ -101,7 +105,9 @@ def test_unavailable_or_incomplete_review_does_not_pretend_to_audit():
 
     incomplete = review(findings, MATERIALS, RULES, "crime264", chat_fn=incomplete_stub)
     assert not incomplete.performed
-    assert incomplete.findings == findings
+    assert incomplete.findings == []
+    assert incomplete.raw_candidates == findings
+    assert incomplete.pending[0]["verdict"] == "unverified"
     assert incomplete.error
 
 
@@ -320,9 +326,16 @@ def test_all_documents_explicitly_synthetic_preserves_replay_prompt():
     )
 
     def stub(role, system, user):
-        assert hashlib.sha256(system.encode()).hexdigest() == (
-            "0521064f782e73f9525c778ad84242e6b606e75ce2b9dcd10768ee8a89d27178"
+        assert system == SYSTEM
+        assert "占位值/安全标签" in system and "判 unsupported" in system
+        assert "不能单独证明材料内部存在事实冲突" in system
+        payload = json.loads(user)
+        source = payload["findings"][0]["sources"][0]
+        assert source["document_context"] == (
+            f"[{materials[0]['material_id']}] {materials[0]['text']}"
         )
+        assert source["quoted_text"] == materials[0]["text"]
+        assert source["document_context_truncated"] is False
         return LLMReply(
             content=json.dumps(
                 {"decisions": [{"id": "q0", "verdict": "unsupported", "reason": "仅有占位标记"}]}
@@ -339,7 +352,9 @@ def test_all_documents_explicitly_synthetic_preserves_replay_prompt():
     materials[1]["text"] = "另一份文书没有全合成标记。"
 
     def mixed_stub(role, system, user):
+        assert system == GENERAL_SYSTEM
         assert "不得预设本卷是全合成测试材料" in system
+        assert "不能单独证明真实证据被非法制作" in system
         return LLMReply(
             content=json.dumps(
                 {"decisions": [{"id": "q0", "verdict": "uncertain", "reason": "先核对材料来源"}]}
@@ -451,12 +466,77 @@ def test_excerpt_only_signature_claim_is_not_upheld_as_a_proven_omission():
     assert captured["role"] == "auditor"
     assert "未在引文/上下文看到签名" in captured["system"]
     assert "从不完整摘录断言整份文书缺项" in captured["system"]
-    assert captured["source"]["document_context_truncated"] is True
-    assert len(captured["source"]["document_context"]) == 2400
+    assert captured["source"]["document_context_truncated"] is False
+    assert captured["source"]["document_context"] == (
+        f"[{material['material_id']}] {material['text']}"
+    )
     assert "是否为全文/含签章页未核实" in captured["source"]["document_context_scope"]
     assert result.rejected == [(finding, "摘录不完整，不能认定全文缺签章")]
-    assert result.findings == [cautious_check]
+    assert result.findings == []
+    assert result.pending[0]["verdict"] == "uncertain"
     assert result.uncertain == [(cautious_check, "需核对完整笔录")]
+
+
+def test_semantic_audit_payload_keeps_claim_quotes_and_rule_context_whole():
+    quote = "完整引文" * 250
+    materials = [
+        {
+            "material_id": f"M-{index}",
+            "source_file": f"record-{index}.txt",
+            "doc_type": "记录",
+            "title": f"材料{index}",
+            "text": quote + "上下文" * 1300,
+        }
+        for index in range(6)
+    ]
+    statement = "结论事实" * 400
+    remediation = "补查建议" * 180
+    element_desc = "要件说明" * 180
+    procedure_checks = [f"手续核对项{index}" * 30 for index in range(8)]
+    finding = Finding(
+        type="conflict",
+        statement=statement,
+        rule_ref="R-crime264-elm2",
+        remediation=remediation,
+        citations=[
+            Citation(material_id=material["material_id"], quoted_text=quote)
+            for material in materials
+        ],
+    )
+    captured = {}
+
+    def stub(_role, _system, user):
+        captured["findings"] = json.loads(user)["findings"]
+        return LLMReply(
+            content=json.dumps({"decisions": [{"id": "q0", "verdict": "supported", "reason": ""}]}),
+            provider="deepseek",
+            model="flash",
+            mock=False,
+        )
+
+    result = review(
+        [finding],
+        materials,
+        {
+            "crime264": {
+                "elements": [{"element_id": "elm2", "desc": element_desc}],
+                "procedure_checks": procedure_checks,
+            }
+        },
+        "crime264",
+        chat_fn=stub,
+    )
+
+    item = captured["findings"][0]
+    assert result.findings == [finding]
+    assert item["statement"] == statement
+    assert item["remediation"] == remediation
+    assert item["element_desc"] == element_desc
+    assert item["procedure_checks"] == procedure_checks
+    assert len(item["sources"]) == len(materials)
+    assert all(source["quoted_text"] == quote for source in item["sources"])
+    assert all(source["document_context"].endswith("上下文" * 1300) for source in item["sources"])
+    assert all(source["document_context_truncated"] is False for source in item["sources"])
 
 
 def test_review_batches_all_candidates_without_losing_same_document_context():
@@ -524,7 +604,7 @@ def test_review_batches_all_candidates_without_losing_same_document_context():
     assert max(char_count for _, char_count, _ in batches) < 18_000
 
 
-def test_failure_in_later_batch_keeps_all_original_findings():
+def test_failure_in_later_batch_never_marks_unreviewed_candidates_confirmed():
     materials = [
         {
             "material_id": f"T-4-{index}",
@@ -574,10 +654,13 @@ def test_failure_in_later_batch_keeps_all_original_findings():
     result = review(findings, materials, RULES, "crime264", chat_fn=fail_second_batch)
 
     assert calls == 2
-    assert not result.performed
+    assert result.performed
     assert result.error == "RuntimeError"
-    assert result.findings == findings
-    assert result.rejected == []
+    assert result.findings == []
+    assert result.raw_candidates == findings
+    assert len(result.rejected) == 7
+    assert len(result.pending) == 7
+    assert result.stage_status == "incomplete"
 
 
 def test_gap_without_citation_does_not_invoke_semantic_model():
@@ -592,12 +675,17 @@ def test_gap_without_citation_does_not_invoke_semantic_model():
         raise AssertionError("gap has no cited excerpt")
 
     result = review([gap], MATERIALS, RULES, "crime264", chat_fn=must_not_call)
-    assert result.findings == [gap]
+    assert result.findings == []
+    assert result.raw_candidates == [gap]
+    assert result.pending[0]["verdict"] == "unverified"
     assert not result.performed
 
 
-def test_real_pipeline_applies_semantic_rejection_and_records_actual_model(monkeypatch):
+def test_real_pipeline_uses_functional_builder_and_scoped_review(monkeypatch):
     from app import orchestrator
+    from app.agents.coverage_review import CoverageReviewResult
+    from app.agents.functional_builder import PROMPT_VERSION as FUNCTIONAL_BUILDER_PROMPT_VERSION
+    from app.agents.scoped_review import ScopedReviewResult
 
     materials = [
         {
@@ -619,50 +707,105 @@ def test_real_pipeline_applies_semantic_rejection_and_records_actual_model(monke
         citations=[Citation(material_id="T-1-1", quoted_text="约17时50分")],
     )
 
-    def fake_build_chunked(*args, **kwargs):
+    def fake_functional_build(*args, **kwargs):
+        element = RULES["crime264"]["elements"][0]
         return (
             [finding],
-            [],
+            [
+                {
+                    "element_id": element["element_id"],
+                    "review_status": "draft",
+                    "requirements": {
+                        "desc": element["desc"],
+                        "law_basis": "",
+                        "required_evidence": [],
+                        "checks": [],
+                    },
+                    "fact_ids": [],
+                    "candidate_ids": ["c0"],
+                    "applicability_draft": {
+                        "scope": "whole_element",
+                        "status": "uncertain",
+                        "branches_complete": False,
+                        "branches": [],
+                        "basis_fact_ids": [],
+                        "reason": "待复核。",
+                        "authority": "code_conservative_default",
+                    },
+                    "linked_material_ids": [],
+                    "search_log_ids": list(args[4]),
+                    "note": "覆盖草稿待复核。",
+                }
+            ],
             [],
             {
                 "provider": "zhipu",
                 "model": "glm-5.3-flash",
-                "prompt_version": "test-builder",
+                "prompt_version": FUNCTIONAL_BUILDER_PROMPT_VERSION,
             },
         )
 
-    def fake_semantic_review(items, mats, rules, crime_id):
+    def fake_scoped_review(items, mats, rules, crime_id, **kwargs):
         assert items == [finding]
-        return SemanticAuditResult(
+        assert mats == materials
+        assert crime_id == "crime264"
+        return ScopedReviewResult(
             findings=[],
-            rejected=[(finding, "大约时间并不冲突")],
+            pending=[
+                {
+                    "candidate_id": "c0",
+                    "original_finding": finding.model_dump(mode="json"),
+                    "verdict": "uncertain",
+                    "reason": "时间表述仍需人工核对。",
+                }
+            ],
             provider="deepseek",
             model="deepseek-flash",
             performed=True,
         )
 
-    monkeypatch.setattr(orchestrator.builder, "build_chunked", fake_build_chunked)
+    def complete_coverage(drafts, *args, **kwargs):
+        return CoverageReviewResult(
+            coverage=[
+                {
+                    **drafts[0],
+                    "verdict": "partial",
+                    "coverage_state": "aggregated",
+                    "review_rule_status": "reviewable",
+                }
+            ],
+            reviews=[],
+            performed=False,
+            state="complete",
+        )
+
+    monkeypatch.setattr(orchestrator.functional_builder, "build", fake_functional_build)
     monkeypatch.setattr(orchestrator.reconciler, "run", lambda *args, **kwargs: [])
-    monkeypatch.setattr(orchestrator.semantic_audit, "review", fake_semantic_review)
+    monkeypatch.setattr(orchestrator.scoped_review, "review", fake_scoped_review)
+    monkeypatch.setattr(orchestrator.coverage_review, "review", complete_coverage)
     items = list(review_iter(materials, RULES, "crime264", "T", mock=False, run_id="T-test"))
     outcome = next(item for item in items if isinstance(item, RunOutcome))
 
     assert outcome.findings == []
-    assert outcome.record.intercepted == 1
-    assert outcome.record.models["auditor"] == "deepseek/deepseek-flash"
-    assert outcome.record.prompt_versions["auditor"] == PROMPT_VERSION
+    assert len(outcome.pending_review) == 1
+    assert outcome.pending_review[0]["candidate_id"] == "c0"
+    assert outcome.record.models["builder"] == "zhipu/glm-5.3-flash"
+    assert outcome.record.models["scoped_review"] == "deepseek/deepseek-flash"
+    assert outcome.record.prompt_versions["builder"] == FUNCTIONAL_BUILDER_PROMPT_VERSION
     assert any(
         item.stage == "auditor"
-        and item.event_type == "finding_intercepted"
-        and item.payload.get("reason") == "semantic_unsupported"
+        and item.event_type == "stage_completed"
+        and item.payload.get("mode") == "scoped"
+        and item.payload.get("pending") == 1
         for item in items
         if not isinstance(item, RunOutcome)
     )
 
 
-def test_large_result_caps_advisory_jev_calls(monkeypatch):
-    from app import jev, orchestrator
-    from app.jev.gates import GateResult
+def test_large_result_sends_every_builder_candidate_to_scoped_review(monkeypatch):
+    from app import orchestrator
+    from app.agents.coverage_review import CoverageReviewResult
+    from app.agents.scoped_review import ScopedReviewResult
 
     materials = [
         {
@@ -686,50 +829,76 @@ def test_large_result_caps_advisory_jev_calls(monkeypatch):
         )
         for i in range(1, 21)
     ]
-    monkeypatch.setattr(
-        orchestrator.builder,
-        "build_chunked",
-        lambda *args, **kwargs: (
+
+    def functional_build(*args, **kwargs):
+        element = RULES["crime264"]["elements"][0]
+        return (
             findings,
+            [
+                {
+                    "element_id": element["element_id"],
+                    "review_status": "draft",
+                    "requirements": {
+                        "desc": element["desc"],
+                        "law_basis": "",
+                        "required_evidence": [],
+                        "checks": [],
+                    },
+                    "fact_ids": [],
+                    "candidate_ids": [f"c{index}" for index in range(len(findings))],
+                    "applicability_draft": {
+                        "scope": "whole_element",
+                        "status": "uncertain",
+                        "branches_complete": False,
+                        "branches": [],
+                        "basis_fact_ids": [],
+                        "reason": "待复核。",
+                        "authority": "code_conservative_default",
+                    },
+                    "linked_material_ids": [],
+                    "search_log_ids": list(args[4]),
+                    "note": "覆盖草稿待复核。",
+                }
+            ],
             [],
-            [],
-            {"provider": "test", "model": "test", "prompt_version": "test"},
-        ),
-    )
+            {"provider": "test", "model": "builder", "prompt_version": "test-builder"},
+        )
+
+    monkeypatch.setattr(orchestrator.functional_builder, "build", functional_build)
     monkeypatch.setattr(orchestrator.reconciler, "run", lambda *args, **kwargs: [])
-    monkeypatch.setattr(
-        orchestrator.semantic_audit,
-        "review",
-        lambda items, *args: SemanticAuditResult(
-            findings=items, provider="test", model="test", performed=True
-        ),
-    )
+    reviewed: list[Finding] = []
 
-    reviewed: list[str] = []
+    def scoped_review(candidates, *args, **kwargs):
+        reviewed.extend(candidates)
+        return ScopedReviewResult(
+            findings=candidates,
+            provider="test",
+            model="scoped",
+            performed=True,
+        )
 
-    class StubGates:
-        def coverage_verdict(self, *args):
-            return GateResult("partial", 0.9, "stub", False)
+    def complete_coverage(drafts, *args, **kwargs):
+        return CoverageReviewResult(
+            coverage=[
+                {
+                    **drafts[0],
+                    "verdict": "partial",
+                    "coverage_state": "aggregated",
+                    "review_rule_status": "reviewable",
+                }
+            ],
+            reviews=[],
+            performed=False,
+            state="complete",
+        )
 
-        def severity_score(self, statement, *args):
-            reviewed.append(statement)
-            return GateResult("medium", 0.9, "stub", False)
-
-        def escalate(self, *args):
-            return GateResult("maintain", 0.9, "stub", False)
-
-    monkeypatch.setattr(jev, "JevGates", StubGates)
+    monkeypatch.setattr(orchestrator.scoped_review, "review", scoped_review)
+    monkeypatch.setattr(orchestrator.coverage_review, "review", complete_coverage)
     items = list(review_iter(materials, RULES, "crime264", "T", mock=False, run_id="T-cap"))
     outcome = next(item for item in items if isinstance(item, RunOutcome))
-    completed = next(
-        item
-        for item in items
-        if not isinstance(item, RunOutcome)
-        and item.stage == "jev"
-        and item.event_type == "stage_completed"
-    )
 
-    assert len(outcome.findings) == 20
-    assert len(reviewed) == 12
-    assert completed.payload["severity_slots"] == 12
-    assert completed.payload["severity_total"] == 20
+    assert {item.statement for item in reviewed} == {finding.statement for finding in findings}
+    assert {item.statement for item in outcome.findings} == {
+        finding.statement for finding in findings
+    }
+    assert len(reviewed) == 20

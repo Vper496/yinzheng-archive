@@ -10,7 +10,8 @@ import sys
 import pytest
 
 sys.path.insert(0, ".")
-from app.jev import JevClient, JevGates  # noqa: E402
+from app.jev import JevClient, JevGates, JevError  # noqa: E402
+from app.jev.gates import GateUnavailableError  # noqa: E402
 
 
 def _ok_transport(choice: str, confidence: float = 0.9):
@@ -49,22 +50,126 @@ def test_client_parses_choice():
 
 def test_client_rejects_illegal_choice():
     c = JevClient(transport=_ok_transport("不知道"))
-    with pytest.raises(ValueError):
+    with pytest.raises(JevError):
         c.judge("判断覆盖", ["covered", "partial", "missing"])
 
 
 def test_gate_degrades_on_dead_transport(monkeypatch):
     """降级 DoD：Jev 不可用 → 同插槽走 LLM，degraded=True（拔网线场景）。"""
+    from app.agents.llm import LLMReply
+    from app.jev.gates import llm
+
+    monkeypatch.setattr(
+        llm,
+        "chat",
+        lambda *_args, **_kwargs: LLMReply(
+            json.dumps({"choice": "partial", "confidence": 0.9}), "test", "test-model", False
+        ),
+    )
     g = JevGates(client=JevClient(transport=_dead_transport))
     r = g.coverage_verdict("非法占有目的", "供述称还债；流水仅追踪184000")
-    assert r.degraded is True and r.engine == "llm_fallback"
+    assert r.degraded is True and r.engine.startswith("llm_fallback(")
     assert r.choice in ("covered", "partial", "missing")
 
 
 def test_gate_degrades_on_low_confidence(monkeypatch):
+    from app.agents.llm import LLMReply
+    from app.jev.gates import llm
+
+    monkeypatch.setattr(
+        llm,
+        "chat",
+        lambda *_args, **_kwargs: LLMReply(
+            json.dumps({"choice": "medium", "confidence": 0.9}), "test", "test-model", False
+        ),
+    )
     g = JevGates(client=JevClient(transport=_ok_transport("medium", 0.3)), min_confidence=0.6)
     r = g.severity_score("讯问笔录缺二人签名", "程序规定第202条")
     assert r.degraded is True and r.degrade_reason.startswith("置信度")
+
+
+@pytest.mark.parametrize("confidence", [None, True, float("nan"), float("inf"), -0.01, 1.01])
+def test_judge_rejects_invalid_confidence(confidence):
+    def transport(*_args):
+        return {
+            "answers": {"decision": {"choice": "covered", "confidence": confidence}},
+        }
+
+    with pytest.raises(JevError):
+        JevClient(transport=transport).judge("state", ["covered", "missing"])
+
+
+@pytest.mark.parametrize("confidence", [None, True, float("nan"), float("inf"), -0.01, 1.01])
+def test_evaluate_many_rejects_the_same_invalid_confidence(confidence):
+    client = JevClient(
+        batch_transport=lambda *_: {
+            "answers": {"q": {"choice": "covered", "confidence": confidence}},
+        }
+    )
+    with pytest.raises(JevError):
+        client.evaluate_many({}, {"q": {"criteria": {"covered": "yes", "missing": "no"}}})
+
+
+@pytest.mark.parametrize("probability", [True, float("nan"), float("inf"), -0.1, 1.1])
+def test_choice_distribution_probabilities_are_validated(probability):
+    response = {
+        "answers": {
+            "decision": {
+                "choice": "covered",
+                "confidence": 0.9,
+                "probabilities": {"covered": probability},
+            }
+        }
+    }
+    with pytest.raises(JevError):
+        JevClient(transport=lambda *_: response).judge("state", ["covered", "missing"])
+
+
+def test_judge_and_evaluate_many_reject_mock_responses():
+    with pytest.raises(JevError):
+        JevClient(transport=lambda *_: {"mock": True, "answers": {}}).judge(
+            "state", ["covered", "missing"]
+        )
+    with pytest.raises(JevError):
+        JevClient(batch_transport=lambda *_: {"mock": True, "answers": {}}).evaluate_many(
+            {}, {"q": {"type": "noul"}}
+        )
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "not json",
+        json.dumps({"choice": "covered", "confidence": 0.0}),
+        json.dumps({"choice": "invented", "confidence": 1.0}),
+        json.dumps({"choice": "covered", "confidence": float("nan")}),
+        json.dumps({"choice": "covered", "confidence": 1.01}),
+    ],
+)
+def test_mock_or_invalid_llm_fallback_raises_instead_of_defaulting_to_covered(monkeypatch, content):
+    from app.agents.llm import LLMReply
+    from app.jev.gates import llm
+
+    monkeypatch.setattr(llm, "chat", lambda *_args, **_kwargs: LLMReply(content, "test", "m", False))
+    gate = JevGates(client=JevClient(transport=_dead_transport))
+    with pytest.raises(GateUnavailableError):
+        gate.coverage_verdict("主体", "没有结论")
+
+
+def test_mock_llm_fallback_cannot_become_a_success(monkeypatch):
+    from app.agents.llm import LLMReply
+    from app.jev.gates import llm
+
+    monkeypatch.setattr(
+        llm,
+        "chat",
+        lambda *_args, **_kwargs: LLMReply(
+            json.dumps({"choice": "covered", "confidence": 1.0}), "mock", "mock", True
+        ),
+    )
+    gate = JevGates(client=JevClient(transport=_dead_transport))
+    with pytest.raises(GateUnavailableError):
+        gate.coverage_verdict("主体", "没有结论")
 
 
 def test_four_gates_shape_with_healthy_jev():

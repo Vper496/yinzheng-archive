@@ -8,4 +8,5 @@ import uvicorn
 if __name__ == "__main__":
     uvicorn.run("app.api.app:app",
                 host=os.environ.get("YINZHENG_HOST", "127.0.0.1"),
-                port=int(os.environ.get("YINZHENG_PORT", "8000")))
+                port=int(os.environ.get("YINZHENG_PORT", "8000")),
+                workers=1)

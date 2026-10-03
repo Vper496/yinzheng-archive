@@ -12,7 +12,15 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.knowledge import BM25Index, LawIndex, default_law_paths, load_law_articles
+from app.knowledge import (
+    AmbiguousLawArticleIdError,
+    BM25Index,
+    LawIndex,
+    VectorBackendDisabledError,
+    default_law_paths,
+    get_vector_backend,
+    load_law_articles,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,6 +56,89 @@ def test_search_finds_cpl_162_for_termination_opinion(law_index: LawIndex):
 def test_cite_renders_human_readable(law_index: LawIndex):
     assert law_index.cite("criminal-law-0224") == "《刑法》第二百二十四条"
     assert law_index.cite("criminal-procedure-law-0162") == "《刑事诉讼法》第一百六十二条"
+
+
+def test_law_hit_keeps_authority_and_review_unverified(law_index: LawIndex):
+    article = law_index.articles["criminal-law-0224"]
+    assert article["authority_status"] == "unverified"
+    assert article["legal_review_status"] == "unreviewed_reference"
+    assert article["source_metadata_status"] in {"declared", "unverified"}
+    assert article["version_metadata_status"] in {"declared", "unverified"}
+
+
+def test_missing_law_provenance_and_version_are_explicitly_unverified(tmp_path: Path):
+    source = tmp_path / "law.json"
+    source.write_text(
+        '{"id":"example-law","title":"示例法","articles":'
+        '[{"articleNumber":1,"displayNumber":"第一条","text":"示例条文"}]}',
+        encoding="utf-8",
+    )
+    article = load_law_articles(source)[0]
+    assert article["source_metadata_status"] == "unverified"
+    assert article["version_metadata_status"] == "unverified"
+    assert article["authority_status"] == "unverified"
+    assert article["legal_review_status"] == "unreviewed_reference"
+    assert article["source_file"] == source.as_posix()
+    assert article["source_article_index"] == 1
+
+
+def _article(stable_id: str, text: str, source_file: str, source_article_index: int) -> dict:
+    return {
+        "law_id": "example-law",
+        "law_title": "示例法",
+        "stable_id": stable_id,
+        "article_number": 1,
+        "display_number": "第一条",
+        "path": "总则",
+        "text": text,
+        "source_file": source_file,
+        "source_article_index": source_article_index,
+    }
+
+
+def test_conflicting_duplicate_ids_are_searchable_by_source_and_external_cite_rejected():
+    index = LawIndex([
+        _article("duplicate-law-0001", "甲方交付设备", "one.json", 4),
+        _article("duplicate-law-0001", "乙方退还保证金", "two.json", 9),
+    ])
+
+    assert "duplicate-law-0001" not in index.articles
+    internal_ids = index._ambiguous_external_ids["duplicate-law-0001"]
+    assert len(internal_ids) == 2
+    assert len(set(index._idx.ids)) == 2
+    assert set(internal_ids) == set(index._idx.ids)
+    with pytest.raises(AmbiguousLawArticleIdError, match="多个内容"):
+        index.cite("duplicate-law-0001")
+    for internal_id in internal_ids:
+        citation = index.cite(internal_id)
+        assert "语料来源" in citation
+        assert "条〕" in citation
+
+
+def test_exact_duplicate_ids_merge_and_keep_each_source_row():
+    index = LawIndex([
+        _article("same-law-0001", "相同条文内容", "one.json", 4),
+        _article("same-law-0001", "相同条文内容", "two.json", 9),
+    ])
+
+    article = index.articles["same-law-0001"]
+    assert article["internal_id"] == "same-law-0001"
+    assert article["source_records"] == [
+        {"source_file": "one.json", "source_article_index": 4},
+        {"source_file": "two.json", "source_article_index": 9},
+    ]
+    assert index._idx.ids == ["same-law-0001"]
+
+
+def test_explicit_vector_request_fails_clearly(monkeypatch):
+    monkeypatch.setenv("YINZHENG_VECTOR", "1")
+    with pytest.raises(VectorBackendDisabledError, match="not implemented"):
+        get_vector_backend()
+
+
+def test_vector_backend_is_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("YINZHENG_VECTOR", raising=False)
+    assert get_vector_backend() is None
 
 
 def test_bm25_zero_hit_is_honest_empty():

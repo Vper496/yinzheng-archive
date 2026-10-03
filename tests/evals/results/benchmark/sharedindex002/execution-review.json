@@ -1,0 +1,98 @@
+{
+  "totals": {
+    "jev_requests": 1277,
+    "jev_failed_requests": 0,
+    "routing_fallback_calls": 204,
+    "routing_cache_hits": 14216,
+    "chat_calls": {
+      "zhipu": 259,
+      "deepseek": 51
+    },
+    "observed_jev_cost_usd": 0.10391614800000001,
+    "total_cost_usd": null,
+    "source_drift": [],
+    "comparison_note": "v3 baseline001 stopped before outcomes with 1915 requests; current complete run has 1277. Different completion boundaries prevent a controlled percentage-reduction or quality-improvement claim."
+  },
+  "cases": {
+    "case01": {
+      "jev_request_kinds": {
+        "focus": 232,
+        "bridge": 217,
+        "gate": 12
+      },
+      "routing_reasons": {
+        "jev_probability_ambiguous": 15,
+        "jev_probability_ambiguous;jev_probability_ambiguous;fallback_failed:JSONDecodeError": 1
+      },
+      "coverage_literal_quote_mismatches": [],
+      "chat_tasks": {
+        "extract": 8,
+        "review_or_gate": 77,
+        "conflicts": 4,
+        "procedure": 1,
+        "element": 4,
+        "rule_assignment": 1,
+        "assemble": 1,
+        "source_check": 2,
+        "reason_check": 2,
+        "triage": 2,
+        "coverage_note_review": 4
+      },
+      "scope_note": "A degraded packet can contain many valid probabilities; it does not mean all Jev HTTP calls failed."
+    },
+    "case02": {
+      "jev_request_kinds": {
+        "focus": 310,
+        "bridge": 143,
+        "gate": 15
+      },
+      "routing_reasons": {
+        "jev_probability_ambiguous": 18,
+        "jev_probability_ambiguous;jev_probability_ambiguous;fallback_failed:ValueError": 3
+      },
+      "coverage_literal_quote_mismatches": [],
+      "chat_tasks": {
+        "extract": 7,
+        "review_or_gate": 72,
+        "conflicts": 4,
+        "procedure": 1,
+        "element": 4,
+        "rule_assignment": 1,
+        "assemble": 1,
+        "source_check": 7,
+        "reason_check": 7,
+        "triage": 3,
+        "dedup": 1,
+        "coverage_note_review": 4
+      },
+      "scope_note": "A degraded packet can contain many valid probabilities; it does not mean all Jev HTTP calls failed."
+    },
+    "case03": {
+      "jev_request_kinds": {
+        "focus": 181,
+        "bridge": 154,
+        "gate": 13
+      },
+      "routing_reasons": {
+        "jev_probability_ambiguous": 15,
+        "jev_probability_ambiguous;jev_probability_ambiguous;fallback_failed:JSONDecodeError": 1
+      },
+      "coverage_literal_quote_mismatches": [],
+      "chat_tasks": {
+        "extract": 6,
+        "review_or_gate": 64,
+        "conflicts": 4,
+        "procedure": 1,
+        "element": 5,
+        "rule_assignment": 1,
+        "assemble": 1,
+        "source_check": 2,
+        "reason_check": 2,
+        "triage": 1,
+        "dedup": 1,
+        "coverage_note_review": 4
+      },
+      "scope_note": "A degraded packet can contain many valid probabilities; it does not mean all Jev HTTP calls failed."
+    }
+  }
+}

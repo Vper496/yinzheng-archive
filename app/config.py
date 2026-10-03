@@ -1,9 +1,7 @@
-"""印证 · 配置中心 — 模型路由、阈值、AI 申报信息源。
+"""印证 · 配置中心 — 模型路由、配置就绪状态与 AI 申报信息源。
 
-设计文档 §4.4：GLM-5.3-Flash（Builder）+ DeepSeek-4.1-Flash（Auditor）异构交叉审计
-+ 旗舰升级路由（Adjudicator/文书，低量高值）。
-规则要求设计文档标明模型名/版本与 AI 代码占比——本文件即申报数据源，
-export_disclosure() 供 P3 一键导出。
+本模块只报告角色路由和本地 Key 配置，不探测厂商连通性，也不宣称模型输出已被
+独立验证。案审真实运行要求 Builder 与 Auditor；文书生成使用独立的 document 角色。
 """
 from __future__ import annotations
 
@@ -50,11 +48,12 @@ MODEL_ROUTES: dict[str, ModelRoute] = {
 
 # 双厂商标识（异构交叉审计的申报口径）
 CROSS_AUDIT_VENDORS = ("zhipu", "deepseek")
+REVIEW_REQUIRED_ROLES = ("builder", "auditor")
+DOCUMENT_ROLE = "document"
 
-# Auditor 拦截与置信度阈值
-LOCATE_EXACT_MIN_SCORE = 0.92   # 字符串精确路：归一化相似度下限
-LOCATE_VECTOR_MIN_SCORE = 0.60  # 向量兜底路：余弦相似度下限（BGE 接入后生效）
-CONFIDENCE_ESCALATE = 0.55      # 低于此置信度 → 升级旗舰档复审
+# 定位参数。向量阈值目前未由本地向量后端使用。
+LOCATE_EXACT_MIN_SCORE = 0.92   # 候选相似路的归一化相似度下限；逐字 verified 不由该阈值决定
+LOCATE_VECTOR_MIN_SCORE = 0.60  # 向量兜底候选路阈值（当前未启用）
 INTERCEPT_ON_UNGROUNDED = True  # 定位失败即拦截（设计书 §4.2 硬规则）
 
 # 路径
@@ -63,21 +62,50 @@ RULES_PATH = os.path.join(DATA_DIR, "standards", "element_rules.yaml")
 
 
 def llm_ready() -> dict[str, bool]:
-    """各角色 API Key 是否就绪；未就绪的角色走 Mock（框架联调用）。"""
+    """报告各角色的 API Key 是否已配置；不检查网络、余额、权限或模型可用性。"""
     return {role: bool(os.environ.get(r.api_env)) for role, r in MODEL_ROUTES.items()}
 
 
+def model_readiness() -> dict[str, object]:
+    """Separate real case-review readiness from the independently routed document role."""
+    configured = llm_ready()
+    review_configured = {
+        role: configured.get(role, False) for role in REVIEW_REQUIRED_ROLES
+    }
+    return {
+        "review_required_roles": list(REVIEW_REQUIRED_ROLES),
+        "review_configured": review_configured,
+        "review_ready_for_real": all(review_configured.values()),
+        "document_required_role": DOCUMENT_ROLE,
+        "document_ready": configured.get(DOCUMENT_ROLE, False),
+        "reachability": "not_checked",
+    }
+
+
 def export_disclosure() -> dict:
-    """P3 设计文档"AI 使用申报"数据源：模型清单 + 异构审计声明。"""
+    """Return configured route metadata without claiming independent legal verification."""
+    builder = MODEL_ROUTES["builder"]
+    auditor = MODEL_ROUTES["auditor"]
     return {
         "models": [
             {"role": r.role, "provider": r.provider, "model": r.model}
             for r in MODEL_ROUTES.values()
         ],
-        "cross_model_verification": {
-            "builder_provider": MODEL_ROUTES["builder"].provider,
-            "auditor_provider": MODEL_ROUTES["auditor"].provider,
-            "heterogeneous": MODEL_ROUTES["builder"].provider != MODEL_ROUTES["auditor"].provider,
+        "readiness": model_readiness(),
+        "review_model_routing": {
+            "builder_provider": builder.provider,
+            "auditor_provider": auditor.provider,
+            "providers_differ": builder.provider != auditor.provider,
+            "independent_legal_verification": False,
         },
-        "note": "AI 辅助编程占比由 git 仓库统计得出，P3 定版时回填",
+        "role_usage": {
+            "builder": "案审事实与候选问题提取",
+            "auditor": "案审结构/逐项复核与覆盖审核调用",
+            "adjudicator": "当前由代码执行确定性去重与排序，未调用独立模型路由",
+            "document": "选择卷宗来源素材 ID 并组装逐字节录草稿；其 Key 状态不决定案审真实模式就绪",
+        },
+        "note": (
+            "Key 状态仅表示本地配置；reachability 未探测。模型角色与异厂路由不等于"
+            "事实正确、法律审核或独立结论。AI 代码占比待依据 AI 使用台账与版本记录人工统计并填写。"
+        ),
     }

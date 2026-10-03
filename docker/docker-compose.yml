@@ -1,0 +1,23 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: yinzheng-local:dev
+    restart: unless-stopped
+    ports:
+      - "${YINZHENG_PORT:-8000}:8000"
+    environment:
+      YINZHENG_HOST: "0.0.0.0"
+      YINZHENG_PORT: "8000"
+      YINZHENG_DATA: "/app/data"
+      YINZHENG_RUNS_DB: "/app/data/runs.sqlite3"
+      YINZHENG_API_TOKEN: "${YINZHENG_API_TOKEN:-}"
+      ZHIPU_API_KEY: "${ZHIPU_API_KEY:-}"
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
+    volumes:
+      - yinzheng-data:/app/data
+
+volumes:
+  yinzheng-data:

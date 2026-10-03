@@ -1,4 +1,4 @@
-"""正向印证建模 + 证据链闭合度测试（D28）。"""
+"""Candidate-link and descriptive coverage-count boundaries."""
 
 import sys
 
@@ -6,13 +6,13 @@ sys.path.insert(0, ".")
 from app.corroboration import CorroborationPair, chain_closure_score, find_corroboration_pairs
 
 
-def _mat(mid, doc_type, text):
+def _mat(mid, doc_type, text, source_file=None):
     return {
         "material_id": mid,
         "case_id": "X",
         "doc_type": doc_type,
         "title": mid,
-        "source_file": f"data/cases/X/{mid}.docx",
+        "source_file": source_file or f"data/cases/X/{mid}.docx",
         "page": 0,
         "seq": 1,
         "text": text,
@@ -30,100 +30,80 @@ MATS = [
 ]
 
 
-def test_cross_type_corroboration_found():
-    """书证(合同)+言词(笔录) 共享日期86000+项目名 → 跨类印证对。"""
+def test_different_document_types_only_make_a_candidate_link():
     pairs = find_corroboration_pairs(
         MATS, {"elm3": ["X-01-001", "X-03-001"]}, min_shared_entities=1
     )
-    assert len(pairs) >= 1
-    p = pairs[0]
-    assert p.cross_type is True  # 笔录×合同 = 跨类
-    assert p.strength == "strong"
+    assert len(pairs) == 1
+    pair = pairs[0]
+    assert pair.cross_type is True  # Descriptive label difference only.
+    assert pair.association_status == "candidate"
+    assert pair.support_status == "unverified"
+    assert pair.source_independence == "unknown"
+    assert pair.strength is None
+    assert pair.to_dict()["source_independence"] == "unknown"
 
 
-def test_same_type_pair_is_moderate():
-    """同类材料互证 = moderate（非跨类）。"""
-    pairs = find_corroboration_pairs(
-        MATS, {"elm1": ["X-01-001", "X-02-001"]}, min_shared_entities=1
-    )
-    if pairs:
-        assert all(p.strength in ("strong", "moderate") for p in pairs)
-
-
-def test_chain_closure_score():
-    cov = [
-        {"element_id": "elm1", "verdict": "covered"},
-        {"element_id": "elm2", "verdict": "partial"},
-        {"element_id": "elm3", "verdict": "missing"},
-        {"element_id": "elm4", "verdict": "not_applicable"},
+def test_same_document_paragraphs_are_not_independent_sources():
+    mats = [
+        _mat("X-01-001", "其他", "2024年5月12日支付86000元。", "data/cases/X/同一文书.docx"),
+        _mat("X-01-002", "银行流水", "2024年5月12日收到86000元。", "data/cases/X/同一文书.docx"),
     ]
-    r = chain_closure_score(cov, [])
-    assert r["closure_score"] == 0.33
-    assert "elm3(missing)" in " ".join(r["broken_elements"])
-    assert r["closure_level"] == "未闭合"
+    pairs = find_corroboration_pairs(mats, {"elm1": ["X-01-001", "X-01-002"]})
+    assert len(pairs) == 1
+    assert pairs[0].source_relationship == "same_document"
+    assert pairs[0].source_independence == "not_independent"
 
 
-def test_chain_closure_with_corroboration_boost():
-    cov = [
-        {"element_id": "elm1", "verdict": "covered"},
-        {"element_id": "elm2", "verdict": "covered"},
-        {"element_id": "elm3", "verdict": "covered"},
+def test_fact_registry_and_scoped_witnesses_are_ids_only():
+    mats = [
+        _mat("X-01-001", "讯问笔录", "2024年5月12日支付86000元。"),
+        _mat("X-02-001", "银行流水", "2024年5月12日收到86000元。"),
     ]
-    pairs = [
-        CorroborationPair(
-            element_id="elm1",
-            proposition="x",
-            material_a="A",
-            material_b="B",
-            cross_type=True,
-            strength="strong",
-        )
-    ]
-    r = chain_closure_score(cov, pairs)
-    assert r["closure_score"] == 0.67  # (2+1+1)/(3*2)：仅elm1有跨类印证对
-    assert r["closure_level"] == "部分闭合"
-    assert r["broken_elements"] == []
+    registry = {
+        "facts": [
+            {
+                "fact_id": "f1",
+                "citations": [
+                    {"material_id": "X-01-001", "quote_id": "q1"},
+                    {"material_id": "X-02-001", "quote_id": "q2"},
+                ],
+            }
+        ]
+    }
+    review = {
+        "witness_library": {
+            "q1": {
+                "material_id": "X-01-001",
+                "source_match_status": "verbatim",
+                "quoted_text": "2024年5月12日支付86000元。",
+            },
+            "q2": {
+                "material_id": "X-02-001",
+                "source_match_status": "verbatim",
+                "quoted_text": "2024年5月12日收到86000元。",
+            },
+            "q3": {
+                "material_id": "X-02-001",
+                "source_match_status": "fuzzy",
+                "quoted_text": "2024年5月12日收到86000元。",
+            },
+        }
+    }
+    pair = find_corroboration_pairs(
+        mats,
+        {"elm1": ["X-01-001", "X-02-001"]},
+        fact_registry=registry,
+        review_metadata=review,
+    )[0]
+    assert pair.builder_fact_ids == ["f1"]
+    assert pair.verbatim_witness_ids_a == ["q1"]
+    assert pair.verbatim_witness_ids_b == ["q2"]
+    assert pair.support_status == "unverified"
+    assert pair.source_independence == "unknown"
 
 
-# ---- AgentA 复审 #2：金额单位换算（万元 ≠ 元）----------------------------
-
-
-def test_moderate_pair_does_not_earn_full_score():
-    """复审 #3：同类互证(moderate)只是"同源印证"，不合规地顶格加分必须被挡下。
-
-    修正前 eid in strong_elms or eid in corr_elms 对所有印证对一律给 2 分，
-    三个要件全 covered 时会算出 1.0"已闭合"——而实际只有单证支撑。
-    """
-    cov = [{"element_id": f"elm{i}", "verdict": "covered"} for i in (1, 2, 3)]
-    moderate = [
-        CorroborationPair(
-            element_id="elm1",
-            proposition="银行流水×银行流水",
-            material_a="A",
-            material_b="B",
-            cross_type=False,
-            strength="moderate",
-        )
-    ]
-    r = chain_closure_score(cov, moderate)
-    assert r["closure_score"] == 0.5, "仅同类互证时不得按跨类印证顶格计分"
-    assert r["closure_level"] == "部分闭合"
-
-    strong = [
-        CorroborationPair(
-            element_id="elm1",
-            proposition="书证×言词",
-            material_a="A",
-            material_b="B",
-            cross_type=True,
-            strength="strong",
-        )
-    ]
-    assert chain_closure_score(cov, strong)["closure_score"] == 0.67
-
-
-def test_amount_unit_conversion_distinguishes_wan_from_yuan():
-    """复审 #2：100万元 与 100元 曾被解析成同一个 ¥100，凑出假印证。"""
+def test_different_amounts_do_not_match_after_unit_normalization():
     mats = [
         _mat("X-01-001", "讯问笔录", "2024年5月12日我向对方支付了100万元保证金。"),
         _mat("X-02-001", "合同", "合同约定保证金100元，2024年5月12日签订。"),
@@ -131,11 +111,10 @@ def test_amount_unit_conversion_distinguishes_wan_from_yuan():
     pairs = find_corroboration_pairs(
         mats, {"elm3": ["X-01-001", "X-02-001"]}, min_shared_entities=3
     )
-    assert pairs == [], "百万元与百元不是同一笔钱，日期相同也不得判为印证"
+    assert pairs == []
 
 
-def test_amount_unit_conversion_matches_equivalent_forms():
-    """同一笔钱的不同写法应判为同一实体：46万元 == 460000元，千位符/小数一并处理。"""
+def test_equivalent_amount_text_is_a_candidate_anchor():
     mats = [
         _mat("X-01-001", "讯问笔录", "2024年5月12日转账46万元给对方。"),
         _mat("X-02-001", "银行流水", "2024年5月12日收到转账460,000.00元。"),
@@ -143,14 +122,64 @@ def test_amount_unit_conversion_matches_equivalent_forms():
     pairs = find_corroboration_pairs(
         mats, {"elm3": ["X-01-001", "X-02-001"]}, min_shared_entities=2
     )
-    assert len(pairs) == 1, "46万元 与 460,000.00元 是同一笔款，应构成印证"
+    assert len(pairs) == 1
     assert "¥460000" in pairs[0].shared_entities
+    assert pairs[0].association_status == "candidate"
 
 
 def test_amount_format_avoids_scientific_notation():
-    """万元以上金额不得退化成科学计数法（%g 会把 1000000 写成 1e+06）。"""
     from app.corroboration import _entities
 
-    ents = _entities("共支付100万元。")
-    assert "¥1000000" in ents
-    assert not any("e+" in e for e in ents)
+    entities = _entities("共支付100万元。")
+    assert "¥1000000" in entities
+    assert not any("e+" in entity for entity in entities)
+
+
+def test_decimal_amounts_do_not_round_into_the_same_anchor():
+    mats = [
+        _mat("X-01-001", "讯问笔录", "2024年5月12日支付0.009元。"),
+        _mat("X-02-001", "银行流水", "2024年5月12日支付0.01元。"),
+    ]
+    assert find_corroboration_pairs(mats, {"elm1": ["X-01-001", "X-02-001"]}) == []
+
+
+def test_oversized_or_malformed_amounts_are_not_numeric_anchors():
+    from app.corroboration import _amount_status, _entities
+
+    oversized = "9" * 129
+    assert "¥" not in " ".join(_entities(f"2024年5月12日支付{oversized}元。"))
+    assert _amount_status(f"支付{oversized}元") == "unparsed_amount"
+    assert not any(entity.startswith("¥") for entity in _entities("支付1,23元。"))
+
+
+def test_cross_type_and_legacy_strength_do_not_change_descriptive_counts():
+    coverage = [
+        {"element_id": "elm1", "verdict": "covered"},
+        {"element_id": "elm2", "verdict": "partial"},
+        {"element_id": "elm3", "verdict": "missing"},
+        {"element_id": "elm4", "verdict": "not_applicable"},
+        {"element_id": "elm5", "verdict": "disputed"},
+        {"element_id": "elm6", "review_status": "draft"},
+    ]
+    pair = CorroborationPair(
+        element_id="elm1",
+        proposition="legacy constructor",
+        material_a="A",
+        material_b="B",
+        cross_type=True,
+        strength="strong",
+    )
+    result = chain_closure_score(coverage, [pair])
+    assert result["closure_score"] is None
+    assert result["closure_level"] is None
+    assert result["element_counts"] == {
+        "covered": 1,
+        "partial": 1,
+        "missing": 1,
+        "disputed": 1,
+        "not_applicable": 1,
+        "unverified": 1,
+    }
+    assert "elm5(disputed)" in result["review_elements"]
+    assert "elm6(unverified)" in result["review_elements"]
+    assert result["total_elements"] == 6

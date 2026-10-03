@@ -1,31 +1,33 @@
-# app/agents — 智能体层（核心创新层）
+# `app/agents` — 案审角色与复核模块
 
-**Owner：刘政** ｜ 契约：`docs/contracts/data-contracts.md`（Finding/Citation/CoverageJudgment/PipelineEvent）、`jev-interface.md`
+**Owner：刘政**。本目录提供事实抽取、来源审核、语义复核和确定性汇总能力。主案审迭代器位于 `app/orchestrator.py`；当前流水线由显式 Python 编排，不使用 LangGraph，也没有单独的 `app/agents/router.py`。
 
-## 职责
+## 当前主链
 
-三角色流水线 + 编排：Builder（要素抽取→要件映射→候选链条+覆盖判定，GLM-5.3-Flash）→ Auditor（依据复核→调 Locator 定位→拦截，DeepSeek-4.1-Flash）→ Adjudicator（完整性门→去重→严重度排序→补证方向，旗舰档）。高频判断插槽经 `app/jev`（毕鑫）的判断门调用。全程发 PipelineEvent（SSE 直通前端，"多智能体协作"必须台前可见）。
+真实案审由 Functional Builder 形成事实、候选结论和逐要件草稿；结构审核检查引用定位、规则引用与检索日志；确定性 Reconciler 补充可追溯的核查候选；Scoped Review 逐项核对原文见证、主张和重复争点；Adjudicator 对已审核候选作确定性归并与排序；覆盖审核再核对材料依据并由代码聚合规则状态。各阶段状态和未完成项目进入运行结果，结果需要人工审批。
 
-## 内部结构规划
+`app/jev/context_router.py` 按具体任务整理送入模型的事实和候选上下文；它不替代来源定位或法律审定。运行配置报告角色密钥是否存在，不探测供应商连通性。案审真实模式要求 Builder 与 Auditor 密钥配置；文书角色单独报告。异厂路由本身不代表独立法律核验。
 
-```
-agents/
-├── orchestrator.py      # LangGraph 编排、run 生命周期、事件总线
-├── builder.py / auditor.py / adjudicator.py
-├── router.py            # 置信度<0.55 升旗舰；大案 Builder 直旗舰
-├── prompts/             # 提示词按角色一文件一版本，禁止散落代码里
-└── fixtures/            # LLM Mock（录制的模型响应，开发不花真钱）
-```
+## 模块
 
-## DoD（完成标准）
+| 文件 | 当前职责 |
+|---|---|
+| `functional_builder.py` | 真实模式的分阶段事实整理、候选问题与要件草稿；受调用、输入、输出和时限预算约束，可发出进度与检查点。草稿不作为最终覆盖结论。 |
+| `builder.py` | 旧调用接口兼容层。真实 `build`、`build_chunked` 和 `build_stream` 委托 Functional Builder；历史 map/reduce 路径仅在显式 Mock 时保留。真实 `build_stream` 在 Builder 完成后交付候选；主链实时进度经 Builder 回调发送。 |
+| `auditor.py` | 结构性来源审核，包括引文定位、规则编号与检索日志对账；放行只表示结构检查通过。 |
+| `scoped_review.py` | 来源见证、语义支持、措辞和重复争点复核；不可确认或阶段未完成的项目会保留为待核状态。 |
+| `coverage_review.py` | 核对事实见证并聚合已审核要件草稿；语义或规则基础不确定时保留未核状态，并要求人工审批。 |
+| `reconciler.py` | 确定性材料核对项和检索提示，不独立作有罪、证据排除或法律后果认定。 |
+| `adjudicator.py` | 按明确重复关系归并并排序候选。它不调用独立裁决模型，也不把 Builder 的覆盖草稿当作最终完整性结论。 |
+| `semantic_audit.py` | 旧语义审核辅助接口，为兼容性和专门单测保留；不属于当前 `app/orchestrator.py` 的主链。 |
+| `llm.py` | 模型调用、流式响应与调用观察；具体路由由 `app/config.py` 配置。 |
 
-- 案例 A 端到端跑通，Auditor 能拦 fixture 里预埋的幻觉引用（Mock 阶段已验证过此行为，接真模型后必须复验）；
-- 每条输出 Finding 满足数据契约；无 verified 引用且有原文主张的结论 → 被 blocked；
-- 对抗测试（tests/redteam）下拦截机制仍生效（P1 验收）。
+## 结果边界
 
-## 边界与禁止
+- Citation 的位置由 `app/evidence` 定位器核对；模型不能自报页码、段落号或字符偏移。gap 的检索日志由运行时生成并对账。
+- “引用可回查”“语义复核通过”“覆盖状态已聚合”和“法律结论已批准”是不同状态，不能相互替代。
+- Mock 结果标为未核验。模型超时、预算耗尽、格式错误或阶段失败时保留有效检查点和待核状态，不把部分输出称为完整审核。
+- 正向印证与链闭合度来自独立模块 `app/corroboration`；关系只是待核材料关联，不能单独证明来源独立或事实成立。
+- 起诉意见书素材稿由 `app/documents` 生成。案审候选、覆盖或来源素材均须办案人员核查，不是自动定案或正式法律文书。
 
-- **模型无权自报页码/位置**：Citation.locator 只能由 app/evidence 产生。
-- gap 类结论必须带 search_log_ids（引用 app/knowledge 落盘的日志 id，不得自造）。
-- 完整性门逐条检查全部 CoverageJudgment，不得首条命中即过（Mock 已修的坑，别再犯）。
-- 不做解析（app/ingest 的活）、不直接查库（走 app/knowledge 接口）。
+契约定义见 `docs/contracts/`。本说明描述当前实现边界；接口或法律口径变更仍须遵循契约仲裁流程。

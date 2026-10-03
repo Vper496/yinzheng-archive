@@ -14,8 +14,10 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterator
 from pathlib import Path
+from zipfile import ZipFile
 
 from docx import Document
 from docx.document import Document as DocumentObject
@@ -40,6 +42,28 @@ DOC_TYPE_KEYWORDS: list[tuple[str, DocType]] = [
 
 _DATE_RE = re.compile(r"\d{4}年\d{1,2}月\d{1,2}日")
 _AMOUNT_RE = re.compile(r"\d+(?:\.\d+)?\s*[万亿]?元")
+_MAX_DOCX_ENTRIES = 2_048
+_MAX_DOCX_ENTRY_UNCOMPRESSED_BYTES = 16 * 1024 * 1024
+_MAX_DOCX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024
+_MAX_DOCUMENT_TEXT_CHARS = 1_000_000
+
+
+def _check_docx_archive(path: Path) -> None:
+    """Bound decompressed input before python-docx loads its XML and related parts."""
+    with ZipFile(path) as archive:
+        entries = archive.infolist()
+        if len(entries) > _MAX_DOCX_ENTRIES:
+            raise ValueError("docx_archive_entry_budget_exceeded")
+        if any(entry.file_size > _MAX_DOCX_ENTRY_UNCOMPRESSED_BYTES for entry in entries):
+            raise ValueError("docx_archive_part_budget_exceeded")
+        if sum(entry.file_size for entry in entries) > _MAX_DOCX_UNCOMPRESSED_BYTES:
+            raise ValueError("docx_archive_total_budget_exceeded")
+
+
+def stable_source_key(value: str | Path) -> tuple[str, str]:
+    """Filename order shared by directory ingest and API uploads for stable doc_seq IDs."""
+    name = Path(value).name
+    return unicodedata.normalize("NFKC", name).casefold(), name
 
 
 def _iter_body_blocks(document: DocumentObject) -> Iterator[Paragraph | Table]:
@@ -93,6 +117,8 @@ def parse_docx(
 ) -> list[Material]:
     """单个 docx → 段落级 Material 列表（已过契约校验，非法即拒收）。"""
     path = Path(path)
+    if isinstance(doc_seq, bool) or not isinstance(doc_seq, int) or doc_seq < 1:
+        raise ValueError("doc_seq 必须为从 1 开始的正整数")
     if case_id == "BLIND" and (
         not session_id or not re.fullmatch(r"[A-Za-z0-9]{6,32}", session_id)
     ):
@@ -106,9 +132,11 @@ def parse_docx(
         source_file = f"data/cases/{case_id}/{path.name}"
     id_prefix = f"BLIND-{session_id}-" if case_id == "BLIND" else f"{case_id}-"
 
+    _check_docx_archive(path)
     document = Document(str(path))
     materials: list[Material] = []
     para_seq = 0
+    text_chars = 0
     for block in _iter_body_blocks(document):
         if isinstance(block, Paragraph):
             texts = [block.text]  # 不清洗不改写（含首尾空白与怪字符）
@@ -117,6 +145,9 @@ def parse_docx(
         for text in texts:
             if not text.strip():
                 continue  # 纯空白段或空白表格行跳过（不占 seq）
+            text_chars += len(text)
+            if text_chars > _MAX_DOCUMENT_TEXT_CHARS:
+                raise ValueError("docx_document_text_budget_exceeded")
             para_seq += 1
             materials.append(
                 Material(
@@ -137,7 +168,7 @@ def parse_docx(
 def ingest_dir(dir_path: str | Path, case_id: str) -> list[Material]:
     """目录内全部 docx 按文件名序解析（文件名序即 doc_seq 序，如 01_讯问笔录.docx）。"""
     dir_path = Path(dir_path)
-    files = sorted(dir_path.glob("*.docx"))
+    files = sorted(dir_path.glob("*.docx"), key=stable_source_key)
     materials: list[Material] = []
     for doc_seq, f in enumerate(files, start=1):
         materials.extend(parse_docx(f, case_id, doc_seq))

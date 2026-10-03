@@ -1,0 +1,35 @@
+{
+  "checked_at_utc": "2026-10-03T05:39:43.592850+00:00",
+  "configuration_changed": false,
+  "purpose": "User-requested ping; at most two minimal Jev logical calls",
+  "calls": [
+    {
+      "name": "production_default",
+      "model": "typesafe/jev-1.13",
+      "timeout_s": 2.0,
+      "status": "success",
+      "engine": "jev(typesafe/jev-1.13-20260917)",
+      "noul": 0.99,
+      "elapsed_s": 1.141,
+      "http_attempts": [
+        {
+          "provider": "openrouter",
+          "model": "typesafe/jev-1.13",
+          "success": true,
+          "http_status": 200,
+          "usage": {
+            "input_tokens": 324,
+            "output_tokens": 20
+          },
+          "elapsed_s": 1.1090000000003783,
+          "attempt": 1
+        }
+      ]
+    }
+  ],
+  "credits_http_status": 200,
+  "credits": {
+    "total_credits": 5,
+    "total_usage": 0.403159008
+  }
+}

@@ -68,7 +68,7 @@ def test_auditor_rejects_rule_ref_for_missing_element_on_non_gap():
     assert intercepted == 1
 
 
-def test_adjudicator_deduplicates_reworded_same_price_issue():
+def test_adjudicator_defers_reworded_same_price_issue_to_semantic_dedup():
     first = _finding("价格认定书确认该批模拟设备价格为7200元，与合同记载的4800元不符，需核实价差")
     reworded = _finding(
         "价格认定书认定该批模拟设备价值7200元，合同约定价格为4800元，"
@@ -77,7 +77,7 @@ def test_adjudicator_deduplicates_reworded_same_price_issue():
 
     findings, _, _ = Adjudicator({}, "crime224", []).adjudicate([first, reworded], [])
 
-    assert findings == [first]
+    assert findings == [first, reworded]
 
 
 def test_adjudicator_keeps_different_issue_on_same_material():

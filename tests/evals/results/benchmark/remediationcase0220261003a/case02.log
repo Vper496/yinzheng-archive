@@ -1,0 +1,121 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache C:\Users\Vper4\AppData\Local\Temp\jieba.cache
+Loading model cost 0.371 seconds.
+Prefix dict has been built successfully.
+event 1 builder/stage_started 按材料原文提取事实与候选问题。
+call 1 builder/extract start
+call 1 complete 9.266s
+call 2 builder/extract start
+event 2 builder/builder_progress GLM 功能任务完成：extract
+call 2 complete 9.765s
+call 3 builder/extract start
+event 3 builder/builder_progress GLM 功能任务完成：extract
+call 3 complete 10.235s
+call 4 builder/extract start
+event 4 builder/builder_progress GLM 功能任务完成：extract
+call 4 complete 7.625s
+call 5 builder/extract start
+event 5 builder/builder_progress GLM 功能任务完成：extract
+call 5 complete 8.922s
+call 6 builder/extract start
+event 6 builder/builder_progress GLM 功能任务完成：extract
+call 6 complete 11.531s
+call 7 builder/extract start
+event 7 builder/builder_progress GLM 功能任务完成：extract
+call 7 complete 8.531s
+event 8 builder/builder_progress GLM 功能任务完成：extract
+call 8 builder/conflicts start
+event 9 builder/jev_degraded Jev分拣 shared_fact_index：60项 → 60项（已降级，保留不确定项）
+event 10 builder/builder_progress Jev分拣 conflicts:elm1：60项 → 60项
+call 8 complete 6.828s
+call 9 builder/conflicts start
+event 11 builder/builder_progress GLM 功能任务完成：conflicts
+event 12 builder/builder_progress Jev分拣 conflicts:elm2：60项 → 60项
+call 9 complete 11.953s
+call 10 builder/conflicts start
+event 13 builder/builder_progress GLM 功能任务完成：conflicts
+event 14 builder/builder_progress Jev分拣 conflicts:elm3：60项 → 60项
+call 10 complete 6.829s
+call 11 builder/conflicts start
+event 15 builder/builder_progress GLM 功能任务完成：conflicts
+event 16 builder/builder_progress Jev分拣 conflicts:elm4：60项 → 60项
+call 11 complete 7.375s
+call 12 builder/procedure start
+event 17 builder/builder_progress GLM 功能任务完成：conflicts
+event 18 builder/builder_progress Jev分拣 procedure：60项 → 60项
+call 12 complete 14.734s
+event 19 builder/builder_progress GLM 功能任务完成：procedure
+call 13 builder/element_relation start
+event 20 builder/jev_degraded Jev分拣 element:elm1：68项 → 68项（已降级，保留不确定项）
+call 13 complete 2.828s
+event 21 builder/builder_progress GLM 输出未完成或校验未通过：element:elm1
+event 22 builder/stage_completed Builder 阶段未完成：element:elm1（ValueError）；已保留 checkpoint。
+event 23 auditor/stage_started 结构审核：核对引文定位、规则引用与真实检索日志。
+event 24 auditor/finding_released 放行 [conflict] 价格认定P22 V1意见八项明细合计32000元…
+event 25 auditor/finding_released 放行 [conflict] 同批扣押入库材料中，扣押清单Q22载明八台（序列…
+event 26 auditor/finding_released 放行 [conflict] 扣押清单Q22载明收到N01至N08共八台笔记本…
+event 27 auditor/finding_released 放行 [conflict] 价格认定P22 V1八项明细逐台4000元合计3…
+event 28 auditor/finding_released 放行 [conflict] 扣押清单Q22载明收到N01至N08共八台笔记本…
+event 29 auditor/finding_released 放行 [conflict] 同一份价格认定P22 V1中，逐项认定每台400…
+event 30 auditor/finding_released 放行 [procedure] 扣押清单Q22载N01至N08八台电脑且照片逐台…
+event 31 auditor/finding_released 放行 [procedure] 八台电脑已权属核对后返还丁某并有接收签名，但基于…
+event 32 auditor/stage_completed 结构审核结束：放行 8 条，拦截 0 条。
+event 33 reconciler/stage_started 确定性核对器生成来源明确的候选检查项。
+event 34 reconciler/stage_completed 确定性核对完成：0 条候选，0 条通过结构审核。
+event 35 auditor/stage_started Scoped Review 核对逐字见证、语义状态与重复争点。
+call 14 auditor/semantic_review start
+call 14 complete 9.359s
+call 15 auditor/semantic_review start
+call 15 complete 7.141s
+call 16 auditor/semantic_review start
+call 16 complete 7.797s
+call 17 auditor/semantic_review start
+call 17 complete 13.171s
+call 18 auditor/semantic_review start
+call 18 complete 4.688s
+call 19 auditor/semantic_review start
+call 19 complete 5.031s
+call 20 auditor/semantic_review start
+call 20 complete 6.688s
+call 21 auditor/semantic_review start
+call 21 complete 9.031s
+call 22 auditor/semantic_review start
+call 22 complete 7.453s
+call 23 auditor/semantic_review start
+call 23 complete 16.5s
+call 24 auditor/semantic_review start
+call 24 complete 10.203s
+call 25 auditor/semantic_review start
+call 25 complete 5.719s
+call 26 auditor/semantic_review start
+call 26 complete 40.312s
+call 27 auditor/semantic_review start
+call 27 complete 35.047s
+call 28 auditor/semantic_review start
+call 28 complete 8.328s
+call 29 auditor/semantic_review start
+call 29 complete 51.016s
+call 30 auditor/semantic_review start
+call 30 complete 28.906s
+call 31 auditor/semantic_review start
+call 31 complete 8.219s
+call 32 auditor/semantic_review start
+call 32 complete 21.547s
+event 36 auditor/builder_progress Jev分拣 candidate:q0：21项 → 21项
+event 37 auditor/builder_progress Jev分拣 candidate:q1：21项 → 21项
+event 38 auditor/builder_progress Jev分拣 candidate:q2：21项 → 21项
+event 39 auditor/builder_progress Jev分拣 candidate:q3：21项 → 21项
+event 40 auditor/builder_progress Jev分拣 candidate:q4：21项 → 21项
+event 41 auditor/builder_progress Jev分拣 candidate:q5：21项 → 21项
+event 42 auditor/builder_progress Jev分拣 candidate:q6：21项 → 21项
+event 43 auditor/builder_progress Jev分拣 candidate:q7：21项 → 21项
+event 44 auditor/finding_released 放行 [conflict] 价格认定P22 V1意见八项明细合计32000元…
+event 45 auditor/finding_released 放行 [conflict] 同批扣押入库材料中，扣押清单Q22载明八台（序列…
+event 46 auditor/stage_completed Scoped Review 已处理候选：2 条保留，1 条待核。
+event 47 adjudicator/stage_started 按明确相同项去重并排序已审核候选。
+event 48 adjudicator/stage_completed 去重与排序完成：输出 2 条结论；最终覆盖待代码聚合。
+event 49 corroboration/stage_started 整理 0 个要件关联材料的候选关系。
+event 50 corroboration/stage_completed 形成 0 组待核材料关联；来源独立性与语义支持未自动认定。
+event 51 done/run_completed 案审流程结束：状态 incomplete，2 条结论，3 项待核。
+{"pipeline_returned": true, "elapsed_s": 439.813, "error": null, "counts_by_provider_status": {"zhipu:complete": 13, "deepseek:complete": 19}, "jev_attempts": 17, "source_drift": []}
+{"completion_status": "incomplete", "stage_statuses": {"checkpoint_persistence": "complete", "builder": "incomplete", "structural_auditor": "complete", "reconciler": "complete", "scoped_review": "complete", "adjudicator": "complete", "coverage_review": "incomplete", "corroboration": "complete", "run": "incomplete"}, "findings": 2, "pending": 3}

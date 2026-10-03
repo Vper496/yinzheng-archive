@@ -48,14 +48,24 @@
             </option>
           </select>
         </label>
-        <label class="mock-toggle" :title="mockEnabled ? '复演真实首跑结果，不调用模型、零成本' : '调用真实大模型（约 1-2 分钟）'">
+        <label class="mock-toggle" :title="mockEnabled ? '夹具示例，未经过真实语义与法律审核' : '真实模型调用，耗时与质量待验证'">
           <input type="checkbox" v-model="mockEnabled" :disabled="running">
           <i></i>
           <span>Mock 模式</span>
         </label>
-        <button class="run-btn" :class="{ running }" :disabled="running || !caseId" @click="startRun">
+        <button class="run-btn" :class="{ running }" :disabled="running || !cases.length || (!mockEnabled && !reviewReady)" @click="startRun">
           {{ running ? '运行中…' : '开始案审' }}
         </button>
+        <p class="control-note">案审模型配置：{{ reviewReady ? '已配置' : '未就绪' }} · 文书配置：{{ documentReady ? '已配置' : '未就绪' }}。服务可达性未探测。</p>
+        <details class="access-control">
+          <summary>服务访问口令 · {{ tokenConfigured ? '已设置' : '未设置' }}</summary>
+          <form @submit.prevent="applyToken">
+            <label for="service-token">访问口令</label>
+            <input id="service-token" type="password" v-model="tokenInput" autocomplete="off" spellcheck="false">
+            <button type="submit">应用</button><button type="button" @click="clearToken">清除</button>
+          </form>
+          <p>访问令牌只保存在当前页面内存；变更时清除结果并停止旧订阅。</p>
+        </details>
       </div>
 
       <div class="side-foot">
@@ -71,29 +81,17 @@
     <main class="main">
       <header class="mainbar">
         <div class="crumb">印证 <span>/</span> <b>案件审查</b></div>
-        <span class="status-pill" :class="running ? 'st-run' : (findings.length ? 'st-done' : 'st-idle')">
-          <i class="dot"></i>{{ running ? '流水线运行中' : (findings.length ? '案审完成' : '待命') }}
+        <span class="status-pill" :class="running ? 'st-run' : 'st-idle'">
+          <i class="dot"></i>{{ runStatus }}
         </span>
       </header>
 
       <!-- KPI 概览行（Advanced Stats / Statistics Card 语言） -->
       <section class="kpis">
         <article class="kpi kpi-dark">
-          <div class="kpi-label">要件覆盖</div>
-          <div class="kpi-ring">
-            <svg viewBox="0 0 64 64">
-              <defs>
-                <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#7cb0ec"/><stop offset="100%" stop-color="#2e8bd8"/>
-                </linearGradient>
-              </defs>
-              <circle class="ring-track" cx="32" cy="32" r="26"/>
-              <circle class="ring-value" cx="32" cy="32" r="26"
-                :stroke-dasharray="`${(coveragePct * 1.6336).toFixed(1)} 163.4`"/>
-            </svg>
-            <b>{{ coveragePct ? coveragePct + '%' : '—' }}</b>
-          </div>
-          <p class="kpi-sub">红黄绿灯明细见底部</p>
+          <div class="kpi-label">覆盖状态数</div>
+          <div class="kpi-value">{{ coverage.length }}</div>
+          <p class="kpi-sub">已聚合 {{ coverageReviewed }} 项 · 待人工审定，无证明力评分</p>
         </article>
         <article class="kpi">
           <div class="kpi-label">审查结论</div>
@@ -108,8 +106,19 @@
         <article class="kpi">
           <div class="kpi-label">卷宗材料</div>
           <div class="kpi-value">{{ materials.length }}</div>
-          <p class="kpi-sub">案例 {{ caseId }}<template v-if="mockEnabled"> · Mock 复演</template></p>
+          <p class="kpi-sub">{{ runId ? '本轮冻结来源' : '工作区预览' }} · 案例 {{ caseId }}<template v-if="detail ? detail.mock : mockEnabled"> · Mock 示例</template></p>
         </article>
+      </section>
+
+      <section class="run-qualification" aria-live="polite">
+        <p v-if="error" class="run-error" role="alert">{{ error }}</p>
+        <template v-if="detail">
+          <p>运行 {{ runId }} · {{ runStatus }} · {{ detail.mock ? 'Mock 示例' : '真实模型请求' }}</p>
+          <p>待核 {{ pending.length }} 项 · 检索线索 {{ (detail.retrieval_hints || []).length }} 项 · 事件缺口 {{ seqGaps.length }} 处</p>
+          <div class="stage-states"><span v-for="(state, stage) in stageStatuses" :key="stage">{{ stageZh[stage] || stage }}：{{ statusZh(state) }}</span></div>
+          <details><summary>本轮待核与检查点记录</summary><pre>{{ inspection }}</pre></details>
+        </template>
+        <p v-else>案审结果须人工核定；引文出现和流程结束不等于证据充分。</p>
       </section>
 
       <!-- 三区主体（事件时间线 / 结论 / 原文） -->
@@ -117,17 +126,18 @@
         <section class="panel events-panel">
           <div class="panel-head">
             <h2>流水线时间线</h2>
-            <span class="panel-hint">多智能体实时协作</span>
+            <span class="panel-hint">实际阶段事件</span>
           </div>
           <div class="panel-body" ref="eventsBox">
             <div v-if="!events.length" class="empty">点击左侧「开始案审」——检索、构建、审计、裁决全程实时可见</div>
-            <div v-for="e in events" :key="e.seq" class="tl-item" :class="'stage-' + e.stage">
-              <span class="tl-node" :class="{ done: e.event_type === 'stage_completed' || e.event_type === 'run_completed' }"></span>
+            <p v-if="eventsTruncated" class="control-note">页面已省略 {{ eventsTruncated }} 条较早事件；完整结果以本轮状态为准。</p>
+            <div v-for="e in events" :key="e.transport_id || ('pipeline:' + e.seq)" class="tl-item" :class="'stage-' + e.stage">
+              <span class="tl-node" :class="{ done: e.event_type === 'stage_completed' && e.payload && e.payload.status === 'complete' }"></span>
               <div class="tl-card">
                 <div class="tl-meta">
                   <span class="tl-stage">{{ stageZh[e.stage] || e.stage }}</span>
                   <span class="tl-etype" :class="'et-' + e.event_type">{{ evtZh[e.event_type] || e.event_type }}</span>
-                  <span class="tl-seq">#{{ e.seq }}</span>
+                  <span class="tl-seq">{{ e.transport_id ? '运输事件' : '#' + e.seq }}</span>
                 </div>
                 <p class="tl-msg">{{ e.message }}</p>
               </div>
@@ -146,10 +156,10 @@
           </div>
           <div class="panel-body">
             <div v-if="!findings.length" class="empty">
-              {{ running ? 'Builder 抽取中，结论将在流水线完成后呈现…' : '暂无结论——起跑一次案审后，缺口 / 冲突 / 程序瑕疵在此分型列出' }}
+              {{ running ? '案审进行中，终态结果尚未开放。' : detail ? '本轮没有放行结论；请查看待核事项，空结果不表示证据完整。' : '起跑案审后，缺口、冲突和程序瑕疵在此列出。' }}
             </div>
             <article v-for="f in filteredFindings" :key="f.finding_id" class="finding"
-                     :class="'sev-' + f.severity" @click="selectFinding(f)">
+                     :class="'sev-' + f.severity">
               <div class="finding-head">
                 <span class="finding-id">{{ f.finding_id }}</span>
                 <span class="finding-type" :class="'type-' + f.type">{{ typeZh[f.type] }}</span>
@@ -173,7 +183,7 @@
 
         <section class="panel source-panel">
           <div class="panel-head">
-            <h2>卷宗原文</h2>
+            <h2>{{ runId ? '本轮冻结原文' : '卷宗预览' }}</h2>
             <input class="mat-filter" v-model="matFilter" placeholder="检索原文…">
           </div>
           <div class="panel-body" ref="matBox">
@@ -195,11 +205,11 @@
         <div class="coverage" v-if="coverage.length">
           <span class="coverage-title">要件覆盖</span>
           <div v-for="cv in coverage" :key="cv.element_id" class="coverage-chip"
-               :class="'verdict-' + cv.verdict" :title="cv.note">
-            <span class="dot"></span>{{ cv.element_id }} · {{ verdictZh[cv.verdict] }}
+               :class="'verdict-' + (cv.coverage_state === 'aggregated' ? (cv.verdict || 'unverified') : 'unverified')" :title="cv.note">
+            <span class="dot"></span>{{ cv.element_id }} · {{ coverageLabel(cv) }} · 人工待审
           </div>
         </div>
-        <div v-else class="coverage coverage-idle">要件覆盖判定将在案审完成后呈现（红=未覆盖 / 黄=部分 / 绿=已覆盖）</div>
+        <div v-else class="coverage coverage-idle">尚无覆盖结果；缺规则审核或来源时显示待核。</div>
         <div class="audit" v-if="record">
           <span class="audit-chip">模型 {{ record.models.builder }}</span>
           <span class="audit-chip warn" v-if="record.intercepted">拦截 {{ record.intercepted }} 条</span>

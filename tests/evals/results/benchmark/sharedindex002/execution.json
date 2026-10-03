@@ -1,0 +1,9 @@
+{
+  "exit_codes": {
+    "case01": 0,
+    "case02": 0,
+    "case03": 0
+  },
+  "source_drift": [],
+  "attempts_per_case": 1
+}

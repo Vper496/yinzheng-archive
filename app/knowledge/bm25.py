@@ -1,12 +1,8 @@
-"""BM25 真实检索索引（P0-2）——法条与卷宗材料共用。
+"""Local BM25 candidate retrieval for legal snapshots and material text.
 
-背景：骨架版"检索"把全部材料按 0.0 分记入日志（假检索，毕鑫审查 P1-②）——
-本模块提供真实 BM25（jieba 分词 + rank_bm25）：任何进入 SearchLog 的分数
-都来自真实词频统计，零命中即零命中，不注水。
-
-向量后端（chromadb + bge-small-zh-v1.5）为可选增强：环境变量 YINZHENG_VECTOR=1
-且依赖可用时启用（见 vector_backend.py），否则本索引即最终检索结果——
-检索语义的正确性不依赖向量模型（与 Jev 门同一降级哲学）。
+Scores describe keyword ranking only. They do not establish legal authority,
+rule applicability, or that an unreturned fact is absent from the dossier.
+Vector search is explicitly unavailable (see ``vector_backend.py``).
 """
 from __future__ import annotations
 

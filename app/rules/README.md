@@ -1,26 +1,9 @@
-# app/rules — 证据标准规则表加载与校验
+# app/rules — 覆盖规则编译
 
-**Owner：毕鑫** ｜ 契约：`docs/contracts/rules-schema.md` ｜ 数据落位：`data/rules/{crime_id}.yaml`
+Owner：毕鑫。当前数据是 data/standards/element_rules.yaml；主链加载，coverage.py 编译 coverage_rule.v1。没有规划中的 loader.py / mapper.py 或自动认证专家审核功能。
 
-## 职责
+传统 required_evidence / checks 仅作为未审核的证据映射线索，不能从字段名推断法律必要性。可聚合核心规则须声明法源、版本、人工审核记录、共同义务、分支与触发、替代项与穷尽性；引用须能在原规则字段回查，coverage_review 内自报引文不能自证。审核字段是声明，代码不能鉴定审核人身份或法条现行效力。
 
-规则表（作品的护城河载体）的加载器与校验器：读 YAML → 结构化对象 → 供流水线（要件映射、gap 判定依据）与前端（规则展示/演示"专家可编辑"）使用。**schema 校验器是关键**：YAML 不合 schema 启动即报错，让侦查学专家敢手改、改坏了立刻知道。
+模型仅关联输入 ID 和语义状态，代码聚合替代项及必要义务。可选/从宽/加重/解释参考目录不进入核心必要项；异常参考目录隔离。未审核、未明适用性或无法完整核对时，最终 verdict 为 null / unverified，不自动判 covered、missing 或 not_applicable。
 
-## 内部结构规划
-
-```
-rules/
-├── loader.py            # 读 data/rules/*.yaml -> RuleSet（带缓存）
-├── validator.py         # 启动时全量校验（element_id 唯一性/必填字段/枚举）
-└── mapper.py            # 必需证据类型 ↔ Material.doc_type 映射表
-```
-
-## DoD
-
-- 首批 3 罪名（crime224/crime266/crime176）过校验 + 蒋南飞老师审定签字（记录进 decisions.md）；
-- 故意改坏一个 YAML → 启动报错信息能指出文件与字段（专家体验）。
-
-## 边界与禁止
-
-- 代码不含任何规则内容（知识全部在 YAML，专家编辑不动代码）；
-- element_id/check_id 永不改号（见 rules-schema.md 字段纪律）。
+实际已有规则尚缺足以放行必要性聚合的人工审核资料；本轮不虚构签字或改动法规语料。回归源码已补，均未运行，不能声称已完成专家审定。

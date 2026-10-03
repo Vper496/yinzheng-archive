@@ -1,14 +1,11 @@
-"""印证 · Builder（链条构建者）— 刘政地盘。
+"""印证 · Legacy Builder 兼容模块—共享解析/流式工具保留。
+
+真实模式的旧业务入口统一委托 functional_builder.build，避免绕过统一预算和草稿边界。
+历史实现只用于显式 Mock 夹具；共享解析和转换工具仍供现有调用方使用。
 
 输入：段落级 Material 列表 + 规则表（crime224/266/176 YAML）
-输出：Finding 列表（claim 态引用/含 gap 类 search_log_ids）+ CoverageJudgment 列表
-
-三条路径（2026-09-24 统一版）：
-- build()          整包抽取（Mock 复放 / 中小卷宗真实模式）
-- build_stream()   真流式（D22：候选即出即审，≤15 材料的真实模式）
-- build_chunked()  分块 map-reduce（B 席夜间队列：>15 材料的大卷宗，3.2× 提速）
-
-v0.6 SYSTEM：报缺逐类化 + 勾稽做减法 + procedure_checks 逐条过（B 案 3/5→4/5 实证）。
+输出：候选问题和覆盖草稿。真实模式不在本模块生成权威覆盖判断。
+旧 build_stream 在真实模式完成 Builder 后输出候选；实时进度由主链回调提供。
 """
 
 from __future__ import annotations
@@ -22,6 +19,23 @@ from ..schemas import Citation, Finding, dimension_of
 from . import llm
 
 PROMPT_VERSION = "builder-v0.7"  # v0.6.1 + 三性标注 + 结构化 procedure_checks 法律后果引用
+LEGACY_BUILDER_STATUS = "mock_only_real_delegates_to_functional"
+
+
+def _functional_compat(
+    materials: list[dict],
+    rules: dict,
+    crime_id: str,
+    run_id: str,
+    search_log_ids: list[str],
+    entrypoint: str,
+) -> tuple[list[Finding], list[dict], list[dict], dict]:
+    from .functional_builder import build as functional_build
+
+    findings, coverage, events, metadata = functional_build(
+        materials, rules, crime_id, run_id, search_log_ids
+    )
+    return findings, coverage, events, {**metadata, "legacy_entrypoint": entrypoint}
 
 SYSTEM = (
     "你是刑事案审辅助系统的链条构建者。依据给定的证据标准规则表，从卷宗材料中"
@@ -229,11 +243,17 @@ def build(
     fixture: dict | None = None,
     mock: bool = False,
 ):
-    """整包抽取。返回 (findings, coverage, events, meta)。
+    """兼容入口：真实模式委托 Functional Builder；显式 Mock 复放历史夹具。
+
+    返回 (findings, coverage, events, meta)。
 
     search_log_ids：检索基础设施为本次运行落盘的日志 id（模型只能引用，不能自造）。
     mock=True 强制 Mock（API 演示模式——Key 就绪也不花钱不联网）。
     """
+    if not mock:
+        return _functional_compat(
+            materials, rules, crime_id, run_id, search_log_ids, "build"
+        )
     user = _user_prompt(materials, rules, crime_id, search_log_ids)
     reply = llm.chat("builder", SYSTEM, user, fixture=fixture, force_mock=mock)
     data = _loads_model_json(reply.content)
@@ -337,13 +357,20 @@ def build_stream(
     fixture: dict | None = None,
     mock: bool = False,
 ):
-    """流式构建（D22 真流式，真实模式专用）：
+    """兼容迭代接口；真实模式在 Functional Builder 完成后输出候选。
 
-    yield ("candidate", 候选raw_dict, 序号n) —— 模型每吐完一条结论对象即产出，
-        供编排层即到即审（定位+审计事件随生成实时外发）；
+    yield ("candidate", 候选raw_dict, 序号n)；主链的实时阶段进度使用新 Builder 回调。
     yield ("reset", None, 0) —— 网络重试，消费方应清空对应状态；
-    return (findings, coverage, events, meta) —— 权威全量结果（与 build 同构）。
+    return (findings, coverage, events, meta) —— 全量候选与覆盖草稿（与 build 同构）。
     """
+    if not mock:
+        result = _functional_compat(
+            materials, rules, crime_id, run_id, search_log_ids, "build_stream"
+        )
+        result[3]["candidate_delivery"] = "after_builder_complete"
+        for index, finding in enumerate(result[0], 1):
+            yield ("candidate", finding.model_dump(mode="json"), index)
+        return result
     user = _user_prompt(materials, rules, crime_id, search_log_ids)
 
     scanner = _FindingStreamScanner()
@@ -655,12 +682,18 @@ def build_chunked(
     fixture: dict | None = None,
     mock: bool = False,
 ):
-    """分块 map-reduce 抽取：map=逐块抽取+采集事实句，reduce=跨块矛盾核对。
+    """兼容入口：真实模式委托 Functional Builder；历史 map-reduce 仅供 Mock。
+
+    map=逐块抽取+采集事实句，reduce=跨块矛盾核对。
 
     fixture 约定（仅 Mock 态生效）：{"chunks": [第1块payload, 第2块payload…],
     "reduce": reduce段payload}，payload 为该次调用的目标 JSON（dict）。
     返回与 build() 同形：(findings, coverage, events, meta)。
     """
+    if not mock:
+        return _functional_compat(
+            materials, rules, crime_id, run_id, search_log_ids, "build_chunked"
+        )
     crime_rules = rules.get(crime_id, {})
     rule_brief = json.dumps(crime_rules, ensure_ascii=False)
     logs_brief = "本次运行可引用的检索日志 id：" + "、".join(search_log_ids)
