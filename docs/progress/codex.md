@@ -322,3 +322,12 @@
 - backup：/opt/yinzheng-backups/pre-4321e9a-20261003T060511Z 保存旧 app/web/requirements、完整数据副本、私有 .env、unit 和前端目录，权限 0700；旧 .venv 保留。仅新增 systemd drop-in 90-release-runtime.conf 替换 ExecStart，旧 unit 不变。发布 manifest、隔离与正式冒烟、依赖冻结保存在 /opt/yinzheng-releases/20261003-4321e9a；运行版本另记 /opt/yinzheng/DEPLOY_VERSION.json。
 - public_access：直接访问 http://49.233.87.80 的首页、shell.html、API、已完成 Mock 结果及 SSE 均通过。http://yinzheng.online 被腾讯云跳转到 https://dnspod.qcloud.com/static/webblock.html?d=yinzheng.online 的备案页，不能宣称域名可用；该项需要用户处理腾讯云侧备案接入。未修改 DNS、nginx 或另开端口绕过拦截。公网验证采用直接连接，避免本机代理的 418 干扰。
 - remaining：此前 8 项 Jev 专属离线失败仍保留，当前没有新版完整真实模型回归或人工法律审核。发布完成不代表这些问题解决。后端运行源码为 4321e9a；后续 main 文档提交仅补发布结果，不改变运行源码。证据见 docs/plans/2026-10-03-release-verification.json；官网仍在后端 Git 仓库外。
+
+#### Mock 示例结论显示修复并发布（2026-10-03）
+
+- task_plan：用户反馈接入后端后 Mock 审不出结论并要求修复；定位结果字段与网页展示关系，只修官网的演示展示，不改变真实结论放行、覆盖资格或 Jev。
+- findings：Mock 流程将结构校验后的样例放入 pending_review.original_finding（mock-candidate-*），正式 findings 按既定未审核边界为空；官网只读取 findings，隐藏了待核样例正文，结论区看起来没有产出。此前发布冒烟只核验接口与流程，没有断言示例可见，本轮补上。
+- progress：新增官网 src/lib/reviewPresentation.ts 作为共享显示适配，只有 mock=true 且 status=done 才展示带 mock-candidate 前缀、结构合法的预置样例。CaseReview 的结果更新与缓存恢复、EvidenceChain 的结论视图使用同一适配；每条样例有稳定编号、演示/待核标记，详情保留引文、引用定位、检索记录和补证方向。后端及缓存的正式 findings、pending_review 和覆盖状态保持原样；真实/未知模式不提升待核项。
+- verification：官网类型检查与生产构建通过，Node 内建测试 5 项通过（Mock 展示/原始状态不变、真实模式隔离、未结束不提前显示、无效数据保护、旧缓存恢复）。服务器 A/B/C 各一次显式 Mock，分别保留 8/9/11 个预置样例；真实 API 回复经共享显示函数核验显示数及演示标记，改成 mock=false 后均不显示待核项。15 个新前端文件经 nginx 和公网 IP 哈希验证，health 正常；没有运行浏览器交互验收或付费整案测试。
+- release：2026-10-03 14:21（北京时间）官网更新，后端服务未重启、运行源码仍 4321e9a。备份 /opt/yinzheng-backups/pre-mock-display-20261003T062106Z；新构建、完整官网源码（含测试）和摘要存 /opt/yinzheng-releases/20261003-mock-display，当前版本记录新增 frontend_hotfix。官网在后端 Git 仓库外，main 只补该发布记录，不能称官网源文件已进后端 main。发布证据见 docs/plans/2026-10-03-mock-display-release.json；本地回归入口为官网前端/tests/reviewPresentation.test.mjs 与后端审查/整改/release-20261003-mock-display/verify_mock_display.mjs。
+- next：用户刷新 http://49.233.87.80 再运行 Mock 即可加载新脚本；之前运行的演示结果也可由缓存恢复显示。真实模型回归、规则人工审核和腾讯云域名备案拦截仍按此前边界单独处理。
