@@ -16,11 +16,37 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
+from ..config import AUDITOR_MAX_TOKENS
 from ..jev.context_router import ContextRouter, routing_event
 from ..schemas import Finding, dimension_of
 from . import llm
 
-PROMPT_VERSION = "scoped-review-v17-validated-core-identity"
+PROMPT_VERSION = "scoped-review-v18-bounded-validation-repair"
+MIN_REVIEW_SECONDS = 900.0
+MAX_REVIEW_SECONDS = 3600.0
+PER_CANDIDATE_REVIEW_SECONDS = 120.0
+FINAL_DEDUP_SECONDS = 120.0
+
+
+def default_deadline_seconds(candidate_count: int) -> float:
+    """Each candidate has source, semantic and optional triage calls, then final dedup.
+
+    This is a protective upper bound, not a calibrated runtime estimate. A fixed
+    900-second stage budget cannot accommodate larger batches of independent checks.
+    """
+    if (
+        isinstance(candidate_count, bool)
+        or not isinstance(candidate_count, int)
+        or candidate_count < 0
+    ):
+        raise ValueError("candidate_count must be a non-negative integer")
+    return min(
+        MAX_REVIEW_SECONDS,
+        max(
+            MIN_REVIEW_SECONDS, FINAL_DEDUP_SECONDS + candidate_count * PER_CANDIDATE_REVIEW_SECONDS
+        ),
+    )
+
 
 SOURCE_SYSTEM = (
     "你只负责核对卷内事实，不判断罪名、证据排除或最终结论。"
@@ -85,6 +111,10 @@ REASON_SYSTEM = (
     "不要把更正后的gap判断为可发布，可留给triage作为待核。"
     "type_verdict判断原type是否合适；verdict在type_verdict=incorrect时判断建议更正后的内容，"
     "否则判断原候选。没有可支持的替代问题时可以判unsupported并留空更正字段。"
+    "type_verdict=supported或uncertain时，corrected_type必须为JSON null（不是字符串null），"
+    "corrected_statement必须为空字符串。type_verdict=incorrect且无可支持替代问题时，"
+    "verdict不得supported，corrected_type为null且corrected_statement为空。"
+    "只有incorrect且有具体替代问题时才给不同于原type的corrected_type和非空corrected_statement。"
     "不自行断言定罪、证据排除或补正的确定法律后果。"
     "复合候选还须分开列出supported_cores与verification_requests。supported_cores只写来源层明确"
     "supported、构成可独立核对异常的事实核心；普通背景事实不能单独成为核心。"
@@ -96,7 +126,7 @@ REASON_SYSTEM = (
     '"preserve_point":"有据部分或空串","narrow_issue":"可核对的收窄表述或空串",'
     '"supported_cores":["有来源支持的独立异常核心"],'
     '"verification_requests":["附属核验请求"],'
-    '"type_verdict":"supported|incorrect|uncertain","corrected_type":"gap|conflict|procedure|null",'
+    '"type_verdict":"supported|incorrect|uncertain","corrected_type":null,'
     '"corrected_statement":"更正后的完整statement或空串"}。'
 )
 TRIAGE_SYSTEM = (
@@ -979,6 +1009,32 @@ def _json_object(content: str) -> dict:
     return result
 
 
+_SAFE_VALIDATION_ERRORS = {
+    "scoped review returned a non-object JSON value",
+    "scoped source check has invalid structure",
+    "scoped source check contains invalid fact or source",
+    "supported source claim has no source id or exact quote witness",
+    "source quote is not a verbatim excerpt from an allowed source",
+    "source quote has no exact source position",
+    "every supported source id must have its own exact quote witness",
+    "scoped reason check has invalid structure",
+    "scoped reason check has invalid type assessment",
+    "scoped reason check changed a supported type",
+    "scoped reason check proposed an uncertain correction",
+    "scoped reason check omitted a required type correction",
+    "scoped reason check proposed an invalid type correction",
+    "scoped reason check has no explanation",
+    "scoped reason check has invalid supported_cores",
+    "scoped reason check has invalid verification_requests",
+}
+
+
+def _validation_reason(exc: Exception) -> str:
+    if isinstance(exc, json.JSONDecodeError):
+        return "invalid_json_response"
+    return str(exc) if str(exc) in _SAFE_VALIDATION_ERRORS else "response_validation_failed"
+
+
 def _quote_ids(material_id: str, source_text: str, quote: str) -> list[str]:
     ids = []
     start = 0
@@ -1176,6 +1232,7 @@ def review(
     chat_fn: Callable | None = None,
     router: ContextRouter | None = None,
     deadline_seconds: float | None = None,
+    progress_callback: Callable[[dict], None] | None = None,
 ) -> ScopedReviewResult:
     """Independently review each candidate; stage failures remain pending and visible."""
     if not findings:
@@ -1185,9 +1242,12 @@ def review(
         )
 
     model_chat = chat_fn or llm.chat
-    deadline_at = (
-        time.monotonic() + max(0.0, deadline_seconds) if deadline_seconds is not None else None
+    stage_seconds = (
+        default_deadline_seconds(len(findings))
+        if deadline_seconds is None
+        else max(0.0, deadline_seconds)
     )
+    deadline_at = time.monotonic() + stage_seconds
     context_router = router or ContextRouter(chat_fn=model_chat)
     inventory = _inventory(materials)
     results: list[dict] = []
@@ -1203,6 +1263,30 @@ def review(
     received_reply = False
     source_stage_failed = False
     semantic_stage_failed = False
+
+    def progress(task: str, candidate_id: str, status: str, message: str) -> None:
+        if progress_callback is None:
+            return
+        candidate_index = (
+            int(candidate_id[1:]) + 1
+            if candidate_id.startswith("q") and candidate_id[1:].isdigit()
+            else len(findings)
+        )
+        progress_callback(
+            {
+                "stage": "auditor",
+                "event_type": "review_progress",
+                "payload": {
+                    "task": task,
+                    "candidate_id": candidate_id,
+                    "candidate_index": candidate_index,
+                    "candidates": len(findings),
+                    "calls": calls,
+                    "status": status,
+                },
+                "message": message,
+            }
+        )
 
     try:
         signature = inspect.signature(model_chat)
@@ -1240,7 +1324,7 @@ def review(
         for name, value in {
             "max_input_chars": 80_000,
             "max_output_chars": 100_000,
-            "max_tokens": 16_384,
+            "max_tokens": AUDITOR_MAX_TOKENS,
             "max_attempts": 1,
         }.items():
             if accepts_kwargs or (signature is not None and name in signature.parameters):
@@ -1255,12 +1339,22 @@ def review(
         }
         call_records.append(record)
         calls += 1
+        stage_name = {
+            "source": "核对引用原文",
+            "source_recheck": "重新核对引用原文",
+            "semantic": "核对结论是否有据",
+            "triage": "整理待核问题",
+            "dedup": "合并重复问题",
+        }.get(stage, "核对候选问题")
+        ordinal = int(candidate_id[1:]) + 1 if candidate_id.startswith("q") else len(findings)
+        progress(stage, candidate_id, "started", f"正在{stage_name}（第 {ordinal} 项）")
         try:
             reply = model_chat("auditor", system, user, **kwargs)
         except Exception as exc:
             record.update(
                 status="failed", error_type=type(exc).__name__, error_detail=error_detail(exc)
             )
+            progress(stage, candidate_id, "failed", f"{stage_name}调用失败，保留待人工核验")
             raise
         record.update(
             provider=str(getattr(reply, "provider", "")),
@@ -1273,7 +1367,54 @@ def review(
             record.update(status="failed", error_type="mock_response")
             raise RuntimeError("scoped review unexpectedly used a Mock response")
         received_reply = True
+        progress(
+            stage,
+            candidate_id,
+            "response_received",
+            f"{stage_name}已收到模型回复，正在检查格式与来源",
+        )
         return reply, record
+
+    def checked_invoke(stage: str, candidate_id: str, system: str, user: str, validate: Callable):
+        from ..diagnostics import log_diagnostic
+
+        current_user = user
+        for repair_attempt in range(2):
+            reply, record = invoke(stage, candidate_id, system, current_user)
+            record["repair_attempt"] = repair_attempt
+            try:
+                value = validate(reply.content)
+            except ValueError as exc:
+                reason = _validation_reason(exc)
+                record.update(
+                    status="validation_failed", error_type=type(exc).__name__, error_reason=reason
+                )
+                log_diagnostic(
+                    {
+                        "role": "auditor",
+                        "phase": stage,
+                        "candidate_id": candidate_id,
+                        "status": "validation_failed",
+                        "error_reason": reason,
+                        "repair_attempt": repair_attempt,
+                    }
+                )
+                progress(stage, candidate_id, "validation_failed", f"模型回复未通过校验：{reason}")
+                if repair_attempt:
+                    raise
+                request = json.loads(user)
+                request["repair_instruction"] = (
+                    f"上次回复未通过校验：{reason}。请按完整JSON契约重新核对并生成回复。"
+                    "不得编造或改写原文引用；每条supported/contradicted事实的全部source_ids"
+                    "均须有逐字连续的quotes。type_verdict=supported/uncertain时corrected_type"
+                    "必须为JSON null、corrected_statement为空字符串；只有incorrect且明确"
+                    "可支持不同类型的替代问题时才给更正。不为通过格式校验升级事实或结论。"
+                )
+                current_user = json.dumps(request, ensure_ascii=False)
+                progress(stage, candidate_id, "repair_started", "正在按原文与输出要求重新核对一次")
+            else:
+                record["response_valid"] = True
+                return value, record
 
     def capture_router_observations(audit: dict, candidate_id: str) -> None:
         nonlocal calls
@@ -1334,7 +1475,7 @@ def review(
         evidence: dict | None,
         state: dict,
     ) -> None:
-        detail = error_detail(exc)
+        detail = _validation_reason(exc) if isinstance(exc, ValueError) else error_detail(exc)
         reason = f"{stage}阶段未完成：{type(exc).__name__} {detail}".strip()
         errors.append(f"{candidate_id}:{stage}:{type(exc).__name__} {detail}".strip())
         source_ids = list(
@@ -1367,7 +1508,9 @@ def review(
                 "source_witness_ids": source_witness_ids,
             }
         )
-        state.update(status="pending", error_type=type(exc).__name__, failed_stage=stage)
+        state.update(
+            status="pending", error_type=type(exc).__name__, error_reason=detail, failed_stage=stage
+        )
 
     for index, finding in enumerate(findings):
         item_id = f"q{index}"
@@ -1376,6 +1519,7 @@ def review(
         evidence = None
         checked_evidence = None
         active_stage = "router"
+        progress("candidate", item_id, "started", f"正在核对第 {index + 1}/{len(findings)} 项候选")
         try:
             packet = context_router.materials(
                 {
@@ -1410,9 +1554,13 @@ def review(
             )
 
             active_stage = "source"
-            reply, call_record = invoke(active_stage, item_id, SOURCE_SYSTEM, source_user)
-            evidence = _source_check(reply.content, source_texts)
-            call_record["response_valid"] = True
+            evidence, call_record = checked_invoke(
+                active_stage,
+                item_id,
+                SOURCE_SYSTEM,
+                source_user,
+                lambda content, source_texts=source_texts: _source_check(content, source_texts),
+            )
             candidate_witnesses = add_witnesses(evidence, item_id)
             checked_evidence = evidence
             state["source"] = "complete"
@@ -1427,9 +1575,13 @@ def review(
                 },
                 ensure_ascii=False,
             )
-            reply, call_record = invoke(active_stage, item_id, REASON_SYSTEM, reasoning_user)
-            judgment = _reason_check(reply.content, finding.type)
-            call_record["response_valid"] = True
+            judgment, call_record = checked_invoke(
+                active_stage,
+                item_id,
+                REASON_SYSTEM,
+                reasoning_user,
+                lambda content, original_type=finding.type: _reason_check(content, original_type),
+            )
             if judgment["verdict"] == "supported" and (
                 not evidence["facts"]
                 or any(fact["status"] != "supported" for fact in evidence["facts"])
@@ -1477,11 +1629,15 @@ def review(
                         ensure_ascii=False,
                     )
                     active_stage = "source_recheck"
-                    reply, call_record = invoke(
-                        active_stage, item_id, SOURCE_SYSTEM, correction_user
+                    correction_evidence, call_record = checked_invoke(
+                        active_stage,
+                        item_id,
+                        SOURCE_SYSTEM,
+                        correction_user,
+                        lambda content, source_texts=source_texts: _source_check(
+                            content, source_texts
+                        ),
                     )
-                    correction_evidence = _source_check(reply.content, source_texts)
-                    call_record["response_valid"] = True
                     candidate_witnesses.extend(add_witnesses(correction_evidence, item_id))
                     checked_evidence = {
                         "facts": evidence["facts"] + correction_evidence["facts"],
@@ -1570,6 +1726,13 @@ def review(
                 item_id, finding, active_stage, exc, checked_evidence or evidence, state
             )
             continue
+        finally:
+            progress(
+                "candidate",
+                item_id,
+                "processed",
+                f"已核对 {index + 1}/{len(findings)} 项候选，正在继续审查",
+            )
 
     groups: list[dict] = []
     eligible = [

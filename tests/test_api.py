@@ -99,6 +99,7 @@ def test_runstore_retains_active_runs_and_recovers_with_real_event_sequences(tmp
     assert [event["seq"] for event in state.events] == [2, 3]
 
     recovered = RunStore(database, max_runs=0, max_events=2)
+    recovered.start_execution()
     restored = recovered.get(state.run_id)
     assert restored is not None
     assert restored.status == "interrupted"
@@ -128,7 +129,9 @@ def test_runstore_persists_identity_bound_checkpoints_and_error_class(tmp_path):
     assert state.checkpoint_error_type == "ValueError"
     assert state.checkpoint == checkpoint  # Keep the last valid payload only.
 
-    recovered = RunStore(database).get(state.run_id)
+    restarted_store = RunStore(database)
+    restarted_store.start_execution()
+    recovered = restarted_store.get(state.run_id)
     assert recovered is not None and recovered.status == "interrupted"
     assert recovered.checkpoint == checkpoint
     assert recovered.checkpoint_status == "error"
@@ -139,6 +142,7 @@ def test_run_detail_exposes_checkpoint_as_incomplete_not_final(tmp_path, monkeyp
     monkeypatch.setenv("YINZHENG_RUNS_DB", str(tmp_path / "runs.sqlite3"))
     app = create_app()
     store = app.state.run_store
+    store.start_execution()
     state = store.create("A-incomplete", "A", True, crime_id="crime224")
     checkpoint = {
         "schema_version": "pipeline.checkpoint.v1",

@@ -10,14 +10,28 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..config import AUDITOR_MAX_TOKENS
 from ..review_context import FinalResultSnapshot, result_inventory_note
 from ..rules.coverage import compile_coverage_rule
 
-PROMPT_VERSION = "coverage-review-v1-fact-registry-rule-ids"
+PROMPT_VERSION = "coverage-review-v2-explicit-output-contract"
 MAX_ELEMENT_INPUT_CHARS = 80_000
 MAX_ELEMENT_FACTS = 80
 MAX_ELEMENT_OUTPUT_CHARS = 65_536
 DEFAULT_STAGE_BUDGET_SECONDS = 300.0
+MAX_STAGE_BUDGET_SECONDS = 1800.0
+PER_ELEMENT_BUDGET_SECONDS = 120.0
+
+
+def default_deadline_seconds(element_count: int) -> float:
+    """Allow each sequential element its existing request cap, within a stage ceiling."""
+    if isinstance(element_count, bool) or not isinstance(element_count, int) or element_count < 0:
+        raise ValueError("element_count must be a non-negative integer")
+    return min(
+        MAX_STAGE_BUDGET_SECONDS,
+        max(DEFAULT_STAGE_BUDGET_SECONDS, 60.0 + element_count * PER_ELEMENT_BUDGET_SECONDS),
+    )
+
 
 _SAFE_NOTE = (
     "本项覆盖审查未完成或必要性规则未经人工核验；当前不得据此确认覆盖状态。"
@@ -35,6 +49,20 @@ SYSTEM = (
     "not_triggered、missing和conflicting必须有直接支持相应状态的fact_id及quote_id。"
     "只输出一个JSON对象，包含element_id、fact_links、branch_states、requirement_states；"
     "备选项与备选组状态由代码按其子要求聚合。不得输出完整说明、引文原文、全局问题清单或未输入的ID。"
+    "fact_links每项只对应一个fact_id且不重复；relation只能是supports/contradicts/uncertain/unrelated，"
+    "reference_ids只能取evidence_catalog中的reference_id或输入规则中的branch/requirement/option的id。"
+    "非unrelated关系必须至少有一个reference_id；supports/contradicts必须有该fact的citations内quote_id。"
+    "branch_states逐一覆盖response_ids.branch_ids，每项branch_id唯一，trigger_status只能是"
+    "triggered/not_triggered/unknown；requirement_states逐一覆盖response_ids.requirement_ids，"
+    "每项requirement_id唯一，status只能是supported/missing/unknown/conflicting。"
+    "所有fact_ids和quote_ids均为不重复的字符串数组，quote_ids须属于同项fact_ids的citations。"
+    "triggered/not_triggered和supported/missing/conflicting均须有非空fact_ids及quote_ids；"
+    "unknown可用空数组。没有分支或要求时对应数组为空。示例中的占位ID须替换为实际输入ID。"
+    '唯一JSON结构：{"element_id":"输入element_id","fact_links":[{"fact_id":"输入fact_id",'
+    '"relation":"uncertain","reference_ids":["输入reference_id"],"quote_ids":["输入quote_id"]}],'
+    '"branch_states":[{"branch_id":"输入branch_id","trigger_status":"unknown",'
+    '"fact_ids":[],"quote_ids":[]}],"requirement_states":[{"requirement_id":"输入requirement_id",'
+    '"status":"unknown","fact_ids":[],"quote_ids":[]}]}。'
 )
 
 _LINK_RELATIONS = {"supports", "contradicts", "uncertain", "unrelated"}
@@ -811,10 +839,10 @@ def _render_note(
 
 def _call_with_budgets(model_chat: Callable[..., Any], user: str, remaining_seconds: float) -> Any:
     options = {
-        "deadline_seconds": min(120.0, remaining_seconds),
+        "deadline_seconds": min(PER_ELEMENT_BUDGET_SECONDS, remaining_seconds),
         "max_input_chars": MAX_ELEMENT_INPUT_CHARS,
         "max_output_chars": 65_536,
-        "max_tokens": 16_384,
+        "max_tokens": AUDITOR_MAX_TOKENS,
         "max_attempts": 1,
     }
     try:
@@ -873,7 +901,7 @@ def review(
     stage_budget = (
         max(0.0, deadline_seconds)
         if isinstance(deadline_seconds, (int, float))
-        else DEFAULT_STAGE_BUDGET_SECONDS
+        else default_deadline_seconds(len(coverage))
     )
     originals = [_plain(item) for item in coverage]
     if not originals:
@@ -959,7 +987,7 @@ def review(
             else:
                 local_snapshot_error = ""
 
-            raw_fact_ids = output_item.get("fact_ids")
+            raw_fact_ids = output_item.get("review_scope_fact_ids", output_item.get("fact_ids"))
             if not isinstance(raw_fact_ids, list) or any(
                 not isinstance(item, str) or not item for item in raw_fact_ids
             ):

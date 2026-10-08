@@ -1,0 +1,24 @@
+/* 转场幕布 · 21st Preloader(2556) 改造：液态玻璃 + 实心底衬 + 曲面揭幕 + 品牌词轮播
+         实底(#curtain-solid)遮加载过程；玻璃(#loading-curtain)只在该露面的时刻出现 */
+      #curtain-solid{position:fixed;inset:0;z-index:99998;background:var(--color-background,#ffffff);opacity:1;transition:opacity .3s ease;will-change:clip-path}
+      html.dark #curtain-solid{background:#0a0a0a}
+      #loading-curtain{position:fixed;inset:0;z-index:99999;background:rgba(255,255,255,.42);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);will-change:clip-path}
+      html.dark #loading-curtain{background:rgba(8,8,8,.5)}
+      html.dark{color-scheme:dark;background:#0a0a0a}
+      html{scrollbar-gutter:stable;background:var(--color-background,#ffffff)} /* 滚动条槽不横跳；html 底色随主题过渡，槽底不闪 */
+      #curtain-word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;margin:0;display:flex;align-items:center;gap:16px;font-family:ui-sans-serif,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-size:clamp(1.9rem,6vw,3.2rem);font-weight:600;color:var(--color-foreground,#171717);opacity:0;transition:opacity .25s ease;white-space:nowrap}
+      html.dark #curtain-word{color:#fafafa}
+      #curtain-word.show{opacity:.92}
+      #curtain-word.brand #curtain-text{color:var(--color-destructive,#dc2626);animation:curtain-neon .5s linear both;text-shadow:0 0 12px currentColor,0 0 30px color-mix(in srgb,currentColor 45%,transparent)}
+      html.dark #curtain-word.brand #curtain-text{color:#ef4444}
+      #curtain-dot{width:12px;height:12px;border-radius:9999px;background:var(--color-destructive,#dc2626);animation:curtain-pulse 1.2s ease-in-out infinite}
+      html.dark #curtain-dot{background:#ef4444}
+      #curtain-text{letter-spacing:.18em}
+      @keyframes curtain-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.55);opacity:.55}}
+      /* 霓虹供电不稳：硬切闪烁数次后稳定亮起 */
+      @keyframes curtain-neon{
+        0%,4%{opacity:1}5%,9%{opacity:.04}10%,15%{opacity:1}16%,19%{opacity:.3}
+        20%,26%{opacity:1}27%,29%{opacity:.08}30%,36%{opacity:1}37%,39%{opacity:.4}
+        40%,100%{opacity:1}
+      }
+      @media (prefers-reduced-motion:reduce){#loading-curtain,#curtain-solid{display:none}}

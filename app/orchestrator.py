@@ -17,6 +17,7 @@ from typing import Any
 
 import yaml
 
+from .cancellation import ReviewCancelled, check_cancelled
 from .agents import builder, coverage_review, functional_builder, reconciler, scoped_review
 from .agents.adjudicator import Adjudicator
 from .agents.auditor import Auditor
@@ -452,6 +453,10 @@ def _safe_observation(source: str, value: dict[str, Any]) -> dict[str, Any]:
         "elapsed_seconds",
         "usage",
         "error_kind",
+        "exception_type",
+        "cause_types",
+        "error_reason",
+        "failure_phase",
         "finish_reason",
         "terminal_seen",
         "done_seen",
@@ -480,6 +485,8 @@ def _safe_observation(source: str, value: dict[str, Any]) -> dict[str, Any]:
                 }
             }
             result[key] = _safe_json(safe_usage)
+        elif key == "cause_types" and isinstance(item, list):
+            result[key] = [name for name in item if isinstance(name, str)][:6]
         elif item is None or isinstance(item, (str, int, float, bool)):
             result[key] = item
     return result
@@ -610,6 +617,7 @@ def _review_pipeline(
         payload: dict[str, Any] | None = None,
         ts=None,
     ) -> PipelineEvent:
+        check_cancelled()
         nonlocal seq
         event = PipelineEvent(
             seq=seq,
@@ -644,6 +652,7 @@ def _review_pipeline(
             "finding_released",
             "stage_completed",
             "builder_progress",
+            "review_progress",
             "jev_review",
             "jev_degraded",
         }
@@ -765,6 +774,8 @@ def _review_pipeline(
                     checkpoint_callback=builder_checkpoint_callback,
                 )
                 messages.put(("result", result))
+            except ReviewCancelled as exc:
+                messages.put(("cancelled", exc))
             except functional_builder.BuilderIncompleteError as exc:
                 messages.put(("incomplete", exc))
             except Exception as exc:
@@ -781,128 +792,134 @@ def _review_pipeline(
         thread.start()
         result: tuple | None = None
         builder_error: Exception | None = None
-        while not worker_done.is_set() or not messages.empty():
-            try:
-                kind, value = messages.get(timeout=0.05)
-            except queue.Empty:
-                continue
-            if kind == "event":
-                builder_events.append(value)
-                if (
-                    isinstance(value, dict)
-                    and value.get("stage") == "builder"
-                    and value.get("event_type") == "stage_completed"
-                ):
+        try:
+            while not worker_done.is_set() or not messages.empty():
+                check_cancelled()
+                try:
+                    kind, value = messages.get(timeout=0.05)
+                except queue.Empty:
                     continue
-                yield emit_sub_event(value)
-            elif kind == "checkpoint":
-                checkpoint_count += 1
-                checkpoint_value = _safe_json(value)
-                if not isinstance(checkpoint_value, dict):
-                    checkpoint_value = {
-                        "status": "incomplete",
-                        "builder_status": {
-                            "state": "incomplete",
-                            "phase": "checkpoint",
-                            "reason_code": "invalid_checkpoint_shape",
-                        },
-                        "coverage_drafts": [],
-                        "candidate_drafts": [],
-                        "facts": [],
-                    }
-                checkpoint_builder_status = checkpoint_value.get("builder_status")
-                checkpoint_draft_errors: dict[str, Any] | None = None
-                checkpoint_raw_drafts = _safe_json(checkpoint_value.get("coverage_drafts", []))
-                if isinstance(checkpoint_builder_status, dict) and checkpoint_builder_status.get(
-                    "state"
-                ) in {"complete", "incomplete"}:
-                    checkpoint_draft_errors = _builder_coverage_draft_errors(
-                        checkpoint_value.get("coverage_drafts"), elements
-                    )
-                    if _has_builder_coverage_draft_errors(checkpoint_draft_errors):
-                        checkpoint_value["builder_coverage_drafts_raw"] = checkpoint_raw_drafts
-                        checkpoint_value["coverage_drafts"] = (
-                            _builder_coverage_drafts_with_placeholders(
-                                checkpoint_value.get("coverage_drafts"),
-                                elements,
-                                element_logs,
-                            )
+                if kind == "cancelled":
+                    raise value
+                if kind == "event":
+                    builder_events.append(value)
+                    if (
+                        isinstance(value, dict)
+                        and value.get("stage") == "builder"
+                        and value.get("event_type") == "stage_completed"
+                    ):
+                        continue
+                    yield emit_sub_event(value)
+                elif kind == "checkpoint":
+                    checkpoint_count += 1
+                    checkpoint_value = _safe_json(value)
+                    if not isinstance(checkpoint_value, dict):
+                        checkpoint_value = {
+                            "status": "incomplete",
+                            "builder_status": {
+                                "state": "incomplete",
+                                "phase": "checkpoint",
+                                "reason_code": "invalid_checkpoint_shape",
+                            },
+                            "coverage_drafts": [],
+                            "candidate_drafts": [],
+                            "facts": [],
+                        }
+                    checkpoint_builder_status = checkpoint_value.get("builder_status")
+                    checkpoint_draft_errors: dict[str, Any] | None = None
+                    checkpoint_raw_drafts = _safe_json(checkpoint_value.get("coverage_drafts", []))
+                    if isinstance(checkpoint_builder_status, dict) and checkpoint_builder_status.get(
+                        "state"
+                    ) in {"complete", "incomplete"}:
+                        checkpoint_draft_errors = _builder_coverage_draft_errors(
+                            checkpoint_value.get("coverage_drafts"), elements
                         )
-                        checkpoint_builder_status.update(
-                            state="incomplete",
-                            phase="coverage_drafts",
-                            reason_code="builder_element_drafts_incomplete",
-                        )
-                        checkpoint_value["status"] = "incomplete"
-                        checkpoint_value["reason_code"] = "builder_element_drafts_incomplete"
-                        metadata = checkpoint_value.get("metadata")
-                        if isinstance(metadata, dict):
-                            metadata_status = metadata.get("builder_status")
-                            if isinstance(metadata_status, dict):
-                                metadata_status.update(
-                                    state="incomplete",
-                                    phase="coverage_drafts",
-                                    reason_code="builder_element_drafts_incomplete",
+                        if _has_builder_coverage_draft_errors(checkpoint_draft_errors):
+                            checkpoint_value["builder_coverage_drafts_raw"] = checkpoint_raw_drafts
+                            checkpoint_value["coverage_drafts"] = (
+                                _builder_coverage_drafts_with_placeholders(
+                                    checkpoint_value.get("coverage_drafts"),
+                                    elements,
+                                    element_logs,
                                 )
-                        draft_diagnostics["builder_coverage"] = (
-                            _merge_builder_coverage_draft_diagnostics(
-                                draft_diagnostics.get("builder_coverage"),
-                                checkpoint_draft_errors,
-                                checkpoint_raw_drafts,
-                                source="checkpoint",
                             )
+                            checkpoint_builder_status.update(
+                                state="incomplete",
+                                phase="coverage_drafts",
+                                reason_code="builder_element_drafts_incomplete",
+                            )
+                            checkpoint_value["status"] = "incomplete"
+                            checkpoint_value["reason_code"] = "builder_element_drafts_incomplete"
+                            metadata = checkpoint_value.get("metadata")
+                            if isinstance(metadata, dict):
+                                metadata_status = metadata.get("builder_status")
+                                if isinstance(metadata_status, dict):
+                                    metadata_status.update(
+                                        state="incomplete",
+                                        phase="coverage_drafts",
+                                        reason_code="builder_element_drafts_incomplete",
+                                    )
+                            draft_diagnostics["builder_coverage"] = (
+                                _merge_builder_coverage_draft_diagnostics(
+                                    draft_diagnostics.get("builder_coverage"),
+                                    checkpoint_draft_errors,
+                                    checkpoint_raw_drafts,
+                                    source="checkpoint",
+                                )
+                            )
+                            builder_draft_validation = checkpoint_draft_errors
+                            stage_statuses["builder"] = "incomplete"
+                    checkpoint_stages = dict(stage_statuses)
+                    checkpoint_stages["builder"] = (
+                        "incomplete"
+                        if _has_builder_coverage_draft_errors(checkpoint_draft_errors)
+                        else (
+                            checkpoint_builder_status.get("state", "in_progress")
+                            if isinstance(checkpoint_builder_status, dict)
+                            else "in_progress"
                         )
-                        builder_draft_validation = checkpoint_draft_errors
-                        stage_statuses["builder"] = "incomplete"
-                checkpoint_stages = dict(stage_statuses)
-                checkpoint_stages["builder"] = (
-                    "incomplete"
-                    if _has_builder_coverage_draft_errors(checkpoint_draft_errors)
-                    else (
-                        checkpoint_builder_status.get("state", "in_progress")
-                        if isinstance(checkpoint_builder_status, dict)
-                        else "in_progress"
                     )
-                )
-                if checkpoint_callback is None:
-                    checkpoint_stages["checkpoint_persistence"] = "not_requested"
-                else:
-                    checkpoint_stages["checkpoint_persistence"] = (
-                        "incomplete" if checkpoint_sink_errors else "in_progress"
-                    )
-                try:
-                    envelope = _checkpoint_envelope(
-                        checkpoint_value,
-                        run_id=run_id,
-                        case_id=case_id,
-                        crime_id=crime_id,
-                        stage_statuses=checkpoint_stages,
-                    )
-                except Exception as exc:
-                    checkpoint_sink_errors.append(type(exc).__name__)
-                    stage_statuses["checkpoint_persistence"] = "incomplete"
-                    continue
-                latest_checkpoint = envelope
-                if checkpoint_callback is None:
-                    continue
-                try:
-                    saved = checkpoint_callback(envelope)
-                    if saved is False:
-                        raise RuntimeError("checkpoint_callback_returned_false")
-                except Exception as exc:
-                    checkpoint_sink_errors.append(type(exc).__name__)
-                    stage_statuses["checkpoint_persistence"] = "incomplete"
-                else:
-                    if not checkpoint_sink_errors:
-                        stage_statuses["checkpoint_persistence"] = "complete"
-            elif kind == "result":
-                result = value
-            elif kind == "incomplete":
-                builder_error = value
-                builder_incomplete = value.checkpoint
-            elif kind == "error":
-                builder_error = value
-        thread.join()
+                    if checkpoint_callback is None:
+                        checkpoint_stages["checkpoint_persistence"] = "not_requested"
+                    else:
+                        checkpoint_stages["checkpoint_persistence"] = (
+                            "incomplete" if checkpoint_sink_errors else "in_progress"
+                        )
+                    try:
+                        envelope = _checkpoint_envelope(
+                            checkpoint_value,
+                            run_id=run_id,
+                            case_id=case_id,
+                            crime_id=crime_id,
+                            stage_statuses=checkpoint_stages,
+                        )
+                    except Exception as exc:
+                        checkpoint_sink_errors.append(type(exc).__name__)
+                        stage_statuses["checkpoint_persistence"] = "incomplete"
+                        continue
+                    latest_checkpoint = envelope
+                    if checkpoint_callback is None:
+                        continue
+                    try:
+                        saved = checkpoint_callback(envelope)
+                        if saved is False:
+                            raise RuntimeError("checkpoint_callback_returned_false")
+                    except Exception as exc:
+                        checkpoint_sink_errors.append(type(exc).__name__)
+                        stage_statuses["checkpoint_persistence"] = "incomplete"
+                    else:
+                        if not checkpoint_sink_errors:
+                            stage_statuses["checkpoint_persistence"] = "complete"
+                elif kind == "result":
+                    result = value
+                elif kind == "incomplete":
+                    builder_error = value
+                    builder_incomplete = value.checkpoint
+                elif kind == "error":
+                    builder_error = value
+        finally:
+            thread.join()
+        check_cancelled()
 
         if checkpoint_callback is not None and checkpoint_count == 0:
             stage_statuses["checkpoint_persistence"] = "not_emitted"
@@ -1201,21 +1218,58 @@ def _review_pipeline(
         stage_statuses["reconciler"] = "skipped_mock"
 
     if not mock:
-        scope_deadline = float(stage_deadlines.get("scoped_review", 900.0))
+        scope_deadline = float(stage_deadlines.get(
+            "scoped_review", scoped_review.default_deadline_seconds(len(passed))
+        ))
         yield emit(
             "auditor",
             "stage_started",
             "Scoped Review 核对逐字见证、语义状态与重复争点。",
             {"candidates": len(passed), "deadline_seconds": scope_deadline},
         )
-        scoped_result = scoped_review.review(
-            passed,
-            materials,
-            rules,
-            crime_id,
-            router=context_router,
-            deadline_seconds=scope_deadline,
+        scope_messages: queue.Queue[tuple[str, Any]] = queue.Queue()
+        scope_done = threading.Event()
+
+        def scope_worker() -> None:
+            try:
+                result = scoped_review.review(
+                    passed,
+                    materials,
+                    rules,
+                    crime_id,
+                    router=context_router,
+                    deadline_seconds=scope_deadline,
+                    progress_callback=lambda event: scope_messages.put(("event", event)),
+                )
+                scope_messages.put(("result", result))
+            except BaseException as exc:
+                scope_messages.put(("error", exc))
+            finally:
+                scope_done.set()
+
+        scope_context = contextvars.copy_context()
+        scope_thread = threading.Thread(
+            target=lambda: scope_context.run(scope_worker),
+            name=f"scoped-{run_id}",
+            daemon=True,
         )
+        scope_thread.start()
+        try:
+            while not scope_done.is_set() or not scope_messages.empty():
+                check_cancelled()
+                try:
+                    kind, value = scope_messages.get(timeout=0.05)
+                except queue.Empty:
+                    continue
+                if kind == "event":
+                    yield emit_sub_event(value, "auditor")
+                elif kind == "result":
+                    scoped_result = value
+                elif kind == "error":
+                    raise value
+        finally:
+            scope_thread.join()
+        check_cancelled()
         for route_event in scoped_result.routing_events:
             yield emit_sub_event(route_event, "auditor")
         corrected, rejected_count, corrected_events = auditor.review(scoped_result.findings)
@@ -1323,7 +1377,9 @@ def _review_pipeline(
         coverage_state = "incomplete"
         stage_statuses["coverage_review"] = "incomplete"
     else:
-        coverage_deadline = float(stage_deadlines.get("coverage_review", 300.0))
+        coverage_deadline = float(stage_deadlines.get(
+            "coverage_review", coverage_review.default_deadline_seconds(len(coverage_drafts))
+        ))
         yield emit(
             "auditor",
             "stage_started",

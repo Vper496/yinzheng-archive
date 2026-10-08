@@ -178,6 +178,7 @@ EVENT_TYPES = (
     "stage_completed",
     "run_completed",
     "builder_progress",
+    "review_progress",
     "jev_review",
     "jev_degraded",
 )
@@ -207,6 +208,7 @@ class PipelineEvent(BaseModel):
         "stage_completed",
         "run_completed",
         "builder_progress",
+        "review_progress",
         "jev_review",
         "jev_degraded",
     ]

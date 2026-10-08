@@ -4,6 +4,7 @@ The service is intentionally deployed with one ASGI worker. SQLite preserves run
 events and session authorization across process restarts; unfinished work is marked
 interrupted on startup and is never resumed as if execution had continued.
 """
+
 from __future__ import annotations
 
 import json
@@ -16,10 +17,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-MAX_RUNS = 500          # Retain this many terminal runs; active runs are never evicted.
-MAX_EVENTS = 500        # Per-run sequence ring, retained in SQLite.
-MAX_WORKERS = 1         # The model pipeline is serialized within the single API process.
-MAX_QUEUED_RUNS = 4     # Plus the active worker, bounds accepted unfinished work.
+MAX_RUNS = 500  # Retain this many terminal runs; active runs are never evicted.
+MAX_EVENTS = 500  # Per-run sequence ring, retained in SQLite.
+MAX_WORKERS = 1  # Each mode has its own bounded lane; real calls remain serialized.
+MAX_QUEUED_RUNS = 4  # Plus the active worker, bounds accepted unfinished work.
 INTERRUPTED_MESSAGE = "服务重启时案审尚未完成；没有自动续跑，请重新提交运行。"
 CHECKPOINT_SCHEMA_VERSION = "pipeline.checkpoint.v1"
 
@@ -58,7 +59,9 @@ class RunState:
         self.session_id = session_id
         self.materials = [dict(material) for material in materials]
         self.mock = mock
-        self.status = status  # running / done / error / interrupted
+        self.status = (
+            status  # queued / running / cancelling / cancelled / done / error / interrupted
+        )
         self.events: list[dict[str, Any]] = list(events)[-MAX_EVENTS:]
         self.error = error
         self.result = result
@@ -66,6 +69,8 @@ class RunState:
         self.checkpoint_status = checkpoint_status
         self.checkpoint_error_type = checkpoint_error_type
         self.created_at = created_at or _utc_now()
+        self.started_at = None
+        self.updated_at = self.created_at
         self._lock = threading.RLock()
 
     def snapshot(self) -> tuple[list[dict[str, Any]], str, str, dict[str, Any] | None]:
@@ -103,6 +108,7 @@ class RunStore:
         self.max_events = max(1, max_events)
         self._runs: dict[str, RunState] = {}
         self._lock = threading.RLock()
+        self._execution_lock = None
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
@@ -144,17 +150,14 @@ class RunStore:
                 )
                 """
             )
-            columns = {
-                row["name"] for row in db.execute("PRAGMA table_info(runs)").fetchall()
-            }
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(runs)").fetchall()}
             if "materials_json" not in columns:
-                db.execute(
-                    "ALTER TABLE runs ADD COLUMN materials_json TEXT NOT NULL DEFAULT '[]'"
-                )
+                db.execute("ALTER TABLE runs ADD COLUMN materials_json TEXT NOT NULL DEFAULT '[]'")
             checkpoint_columns = {
                 "checkpoint_json": "TEXT",
                 "checkpoint_status": "TEXT NOT NULL DEFAULT 'none'",
                 "checkpoint_error_type": "TEXT NOT NULL DEFAULT ''",
+                "started_at": "TEXT",
             }
             for name, definition in checkpoint_columns.items():
                 if name not in columns:
@@ -171,16 +174,45 @@ class RunStore:
                 """
             )
             db.execute(
-                "CREATE INDEX IF NOT EXISTS run_events_by_run_seq "
-                "ON run_events(run_id, seq)"
-            )
-            # A process restart cannot reconstruct a Python generator or its model calls.
-            db.execute(
-                "UPDATE runs SET status = 'interrupted', error = ?, updated_at = ? "
-                "WHERE status = 'running'",
-                (INTERRUPTED_MESSAGE, _utc_now()),
+                "CREATE INDEX IF NOT EXISTS run_events_by_run_seq ON run_events(run_id, seq)"
             )
         self._load()
+
+    def start_execution(self) -> None:
+        """Only the ASGI execution owner may recover abandoned work, never an import."""
+        with self._lock:
+            if self._execution_lock is not None:
+                return
+            handle = open(str(self.db_path) + ".worker.lock", "a+b")
+            try:
+                import os
+
+                if os.name == "nt":
+                    import msvcrt
+
+                    handle.seek(0)
+                    if not handle.read(1):
+                        handle.write(b"0")
+                        handle.flush()
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except (OSError, BlockingIOError) as exc:
+                handle.close()
+                raise RuntimeError("案审数据库已有执行服务占用，不能启动第二个执行服务。") from exc
+            self._execution_lock = handle
+            # Keep the lock for the process lifetime, including daemon workers after
+            # an ASGI client closes. Releasing it earlier could corrupt live work.
+            with self._db() as db:
+                db.execute(
+                    "UPDATE runs SET status = 'interrupted', error = ?, updated_at = ? "
+                    "WHERE status IN ('queued', 'running', 'cancelling')",
+                    (INTERRUPTED_MESSAGE, _utc_now()),
+                )
+            self._load()
 
     def _load(self) -> None:
         with self._db() as db:
@@ -192,9 +224,7 @@ class RunStore:
                     (row["run_id"],),
                 ).fetchall()
                 result = json.loads(row["result_json"]) if row["result_json"] else None
-                checkpoint = (
-                    json.loads(row["checkpoint_json"]) if row["checkpoint_json"] else None
-                )
+                checkpoint = json.loads(row["checkpoint_json"]) if row["checkpoint_json"] else None
                 events = [json.loads(item["payload_json"]) for item in event_rows]
                 loaded[row["run_id"]] = RunState(
                     run_id=row["run_id"],
@@ -212,6 +242,8 @@ class RunStore:
                     events=events,
                     created_at=row["created_at"],
                 )
+                loaded[row["run_id"]].updated_at = row["updated_at"]
+                loaded[row["run_id"]].started_at = row["started_at"]
         with self._lock:
             self._runs = loaded
 
@@ -247,7 +279,7 @@ class RunStore:
                 )
                 # Retention applies only to terminal history. No active run is eligible.
                 stale = db.execute(
-                    "SELECT run_id FROM runs WHERE status != 'running' AND run_id != ? "
+                    "SELECT run_id FROM runs WHERE status NOT IN ('queued', 'running', 'cancelling') AND run_id != ? "
                     "ORDER BY created_at DESC, run_id DESC LIMIT -1 OFFSET ?",
                     (run_id, self.max_runs),
                 ).fetchall()
@@ -260,14 +292,57 @@ class RunStore:
                 self._runs.pop(stale_id, None)
         return state
 
+    def set_execution_status(self, run_id: str, status: str) -> bool:
+        with self._lock:
+            state = self._runs.get(run_id)
+            if state is None:
+                return False
+            with state._lock:
+                if state.status not in {"queued", "running", "cancelling"}:
+                    return False
+                if state.status == "cancelling" and status != "cancelled":
+                    return False
+                now = _utc_now()
+                with self._db() as db:
+                    db.execute(
+                        "UPDATE runs SET status = ?, updated_at = ?, started_at = CASE WHEN ? = 'running' THEN ? ELSE started_at END WHERE run_id = ?",
+                        (status, now, status, now, run_id),
+                    )
+                state.status = status
+                state.updated_at = now
+                if status == "running":
+                    state.started_at = now
+                return True
+
+    def cancellation_requested(self, run_id: str) -> bool:
+        state = self.get(run_id)
+        return bool(state and state.status in {"cancelling", "cancelled"})
+
+    def request_cancel(self, run_id: str) -> str | None:
+        with self._lock:
+            state = self._runs.get(run_id)
+            if state is None:
+                return None
+            self.set_execution_status(
+                run_id, "cancelled" if state.status == "queued" else "cancelling"
+            )
+            return state.status
+
     def discard_unsubmitted(self, run_id: str) -> None:
         """Roll back a newly created row when bounded executor admission fails."""
         with self._lock:
             state = self._runs.get(run_id)
-            if state is None or state.status != "running" or state.events:
+            if (
+                state is None
+                or state.status not in {"queued", "running", "cancelling"}
+                or state.events
+            ):
                 return
             with self._db() as db:
-                db.execute("DELETE FROM runs WHERE run_id = ? AND status = 'running'", (run_id,))
+                db.execute(
+                    "DELETE FROM runs WHERE run_id = ? AND status IN ('queued', 'running', 'cancelling')",
+                    (run_id,),
+                )
             self._runs.pop(run_id, None)
 
     def get(self, run_id: str) -> RunState | None:
@@ -290,12 +365,15 @@ class RunStore:
             if state is None:
                 return False
             with state._lock:
-                if state.status != "running":
+                if state.status not in {"queued", "running", "cancelling"}:
                     return False
                 latest = int(state.events[-1]["seq"]) if state.events else 0
                 if raw_seq <= latest:
                     return False  # Callback/yield duplicate: never manufacture another seq.
                 with self._db() as db:
+                    db.execute(
+                        "UPDATE runs SET updated_at = ? WHERE run_id = ?", (_utc_now(), run_id)
+                    )
                     db.execute(
                         "INSERT INTO run_events(run_id, seq, payload_json, created_at) "
                         "VALUES(?, ?, ?, ?)",
@@ -307,6 +385,7 @@ class RunStore:
                         "ORDER BY seq DESC LIMIT ?)",
                         (run_id, run_id, self.max_events),
                     )
+                state.updated_at = _utc_now()
                 state.events.append(event)
                 if len(state.events) > self.max_events:
                     del state.events[: len(state.events) - self.max_events]
@@ -319,7 +398,7 @@ class RunStore:
             if state is None:
                 return False
             with state._lock:
-                if state.status != "running":
+                if state.status not in {"queued", "running", "cancelling"}:
                     return False
                 try:
                     if not isinstance(payload, dict):
@@ -342,7 +421,7 @@ class RunStore:
                         cursor = db.execute(
                             "UPDATE runs SET checkpoint_json = ?, checkpoint_status = 'saved', "
                             "checkpoint_error_type = '', updated_at = ? "
-                            "WHERE run_id = ? AND status = 'running'",
+                            "WHERE run_id = ? AND status IN ('queued', 'running', 'cancelling')",
                             (payload_json, _utc_now(), run_id),
                         )
                         if cursor.rowcount != 1:
@@ -362,14 +441,18 @@ class RunStore:
 
     def record_checkpoint_error(self, run_id: str, error_type: str) -> bool:
         """Persist only the checkpoint failure class, never exception text or payload."""
-        safe_type = error_type if error_type.isascii() and error_type.isidentifier() else "CheckpointSaveError"
+        safe_type = (
+            error_type
+            if error_type.isascii() and error_type.isidentifier()
+            else "CheckpointSaveError"
+        )
         safe_type = safe_type[:80]
         with self._lock:
             state = self._runs.get(run_id)
             if state is None:
                 return False
             with state._lock:
-                if state.status != "running":
+                if state.status not in {"queued", "running", "cancelling"}:
                     return False
                 state.checkpoint_status = "error"
                 state.checkpoint_error_type = safe_type
@@ -378,7 +461,7 @@ class RunStore:
                     cursor = db.execute(
                         "UPDATE runs SET checkpoint_status = 'error', "
                         "checkpoint_error_type = ?, updated_at = ? "
-                        "WHERE run_id = ? AND status = 'running'",
+                        "WHERE run_id = ? AND status IN ('queued', 'running', 'cancelling')",
                         (safe_type, _utc_now(), run_id),
                     )
                     return cursor.rowcount == 1
@@ -397,12 +480,15 @@ class RunStore:
             if state is None:
                 return
             with state._lock:
-                if state.status != "running":
+                if state.status == "cancelling":
+                    self.set_execution_status(run_id, "cancelled")
+                    return
+                if state.status not in {"queued", "running", "cancelling"}:
                     return
                 with self._db() as db:
                     cursor = db.execute(
                         "UPDATE runs SET result_json = ?, status = 'done', error = '', "
-                        "updated_at = ? WHERE run_id = ? AND status = 'running'",
+                        "updated_at = ? WHERE run_id = ? AND status IN ('queued', 'running', 'cancelling')",
                         (result_json, now, run_id),
                     )
                     if cursor.rowcount != 1:
@@ -410,6 +496,7 @@ class RunStore:
                 state.result = result
                 state.error = ""
                 state.status = "done"
+                state.updated_at = now
 
     def fail(self, run_id: str, message: str) -> None:
         now = _utc_now()
@@ -418,18 +505,22 @@ class RunStore:
             if state is None:
                 return
             with state._lock:
-                if state.status != "running":
+                if state.status == "cancelling":
+                    self.set_execution_status(run_id, "cancelled")
+                    return
+                if state.status not in {"queued", "running", "cancelling"}:
                     return
                 with self._db() as db:
                     cursor = db.execute(
                         "UPDATE runs SET status = 'error', error = ?, updated_at = ? "
-                        "WHERE run_id = ? AND status = 'running'",
+                        "WHERE run_id = ? AND status IN ('queued', 'running', 'cancelling')",
                         (message, now, run_id),
                     )
                     if cursor.rowcount != 1:
                         return
                 state.error = message
                 state.status = "error"
+                state.updated_at = now
 
 
 class RunExecutor:
@@ -474,6 +565,21 @@ class RunExecutor:
                 )
                 worker.start()
                 self._threads.append(worker)
+
+    def cancel_pending(self, run_id: str) -> bool:
+        """Release admission for a queued run; executing work keeps its capacity."""
+        with self._queue.mutex:
+            for item in list(self._queue.queue):
+                _target, args = item
+                if len(args) > 1 and args[1] == run_id:
+                    self._queue.queue.remove(item)
+                    self._queue.unfinished_tasks -= 1
+                    if self._queue.unfinished_tasks == 0:
+                        self._queue.all_tasks_done.notify_all()
+                    self._queue.not_full.notify()
+                    self._capacity.release()
+                    return True
+        return False
 
     def _run(self) -> None:
         while True:

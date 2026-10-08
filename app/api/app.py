@@ -6,8 +6,8 @@
 启动：python -m app.api（默认 127.0.0.1:8000，环境变量 YINZHENG_HOST/PORT 可改）。
 鉴权：YINZHENG_API_TOKEN 设置后通用 API 须带 Bearer；BLIND 会话始终另需会话口令，
 全体会话列表仅在配置全局口令时开放给管理员。
-运行状态和事件落标准库 SQLite（默认 `data/runs.sqlite3`）；每进程一个案审 worker，
-队列再收 4 个运行。部署必须使用一个 ASGI worker；多进程任务协调不在本阶段范围。
+运行状态和事件落标准库 SQLite（默认 `data/runs.sqlite3`）；真实与演示各一个案审 worker，
+每种模式队列再收 4 个运行。部署必须使用一个 ASGI worker；多进程任务协调不在本阶段范围。
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ import shutil
 import threading
 import unicodedata
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -33,12 +34,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
+from ..cancellation import ReviewCancelled, cancellation_scope, check_cancelled
 from ..config import export_disclosure, llm_ready
 from ..documents import indictment
-from ..ingest.parser import parse_docx, stable_source_key
+from ..ingest.parser import parse_document, stable_source_key
+from ..ingest.extra_formats import SUPPORTED_SUFFIXES, file_report
+from ..ingest.pdf import PdfInputError
 from ..orchestrator import RunOutcome, load_rules, review_iter
-from ..schemas import Material, PipelineEvent
+from ..schemas import DocType, Material, PipelineEvent
 from ..timeline import extractor as timeline
 from .runstore import (
     INTERRUPTED_MESSAGE,
@@ -60,6 +65,7 @@ DOCUMENT_FAILURE_MESSAGE = "文书生成失败；敏感细节已省略，请联�
 _STORE_REGISTRY: dict[Path, RunStore] = {}
 _STORE_REGISTRY_LOCK = threading.Lock()
 _PROCESS_EXECUTOR = RunExecutor()
+_MOCK_EXECUTOR = RunExecutor()
 _DOCUMENT_MODEL_SEMAPHORE = threading.BoundedSemaphore(1)
 _rules_cache: dict | None = None
 
@@ -94,6 +100,11 @@ class RunRequest(BaseModel):
     # 动态卷宗上传时已在 case_meta.json 记录罪名；省略时继承卷宗罪名。
     crime_id: str | None = None
     mock: bool | None = None
+
+
+class MaterialTypeUpdate(BaseModel):
+    filename: str
+    doc_type: DocType
 
 
 class DocumentRequest(BaseModel):
@@ -138,7 +149,7 @@ def _shared_run_store() -> RunStore:
 async def _receive_uploads(files: list[UploadFile]) -> list[tuple[str, bytes]]:
     """Read a bounded batch and sort names before assigning stable source numbers."""
     if not files:
-        raise ApiError(400, "bad_input", "至少上传一个 docx 文件")
+        raise ApiError(400, "bad_input", "至少上传一个卷宗文件")
     if len(files) > MAX_UPLOAD_FILES:
         raise ApiError(413, "upload_limit", f"单次最多上传 {MAX_UPLOAD_FILES} 个文件")
 
@@ -149,8 +160,12 @@ async def _receive_uploads(files: list[UploadFile]) -> list[tuple[str, bytes]]:
         name = unicodedata.normalize("NFC", Path(original).name)
         if not name or name in {".", ".."}:
             raise ApiError(400, "bad_input", "上传文件名无效")
-        if not name.lower().endswith(".docx"):
-            raise ApiError(415, "unsupported_file", "暂仅支持 docx 文件")
+        if Path(name).suffix.lower() not in SUPPORTED_SUFFIXES:
+            raise ApiError(
+                415,
+                "unsupported_file",
+                f"“{name}”暂不支持，请使用Word、PDF、扫描图片、文本或Excel文件",
+            )
         key = unicodedata.normalize("NFKC", name).casefold()
         if key in seen_names:
             raise ApiError(400, "bad_input", "上传批次中存在重复文件名")
@@ -189,9 +204,20 @@ def _parse_upload_batch(
         names.append(name)
         source = staging_dir / name
         source.write_bytes(content)
-        parsed = parse_docx(
-            str(source), case_id, doc_seq, session_id=session_id
-        )
+        try:
+            parsed = parse_document(str(source), case_id, doc_seq, session_id=session_id)
+        except PdfInputError as exc:
+            raise ApiError(422, "parse_failed", f"“{name}”：{exc}") from exc
+        except Exception as exc:
+            raise ApiError(
+                422, "parse_failed", f"“{name}”无法读取，请检查是否损坏、加密或文件内容与扩展名不符"
+            ) from exc
+        if not parsed:
+            raise ApiError(
+                422,
+                "parse_failed",
+                f"“{name}”没有读到文字，请检查是否为空文件；扫描材料请换用清晰的PDF或图片",
+            )
         text_chars += sum(len(material.text) for material in parsed)
         if text_chars > MAX_PARSED_TEXT_CHARS:
             raise ApiError(
@@ -203,9 +229,7 @@ def _parse_upload_batch(
             if session_id:
                 # source_file is an auditable project-relative source path, not a temp path.
                 data = material.model_dump(mode="json")
-                data["source_file"] = (
-                    f"data/cases/{SESSION_CASE_ID}/sessions/{session_id}/{name}"
-                )
+                data["source_file"] = f"data/cases/{SESSION_CASE_ID}/sessions/{session_id}/{name}"
                 material = type(material)(**data)
             materials.append(material)
             previews.append(
@@ -213,10 +237,24 @@ def _parse_upload_batch(
                     "material_id": material.material_id,
                     "doc_type": material.doc_type,
                     "seq": material.seq,
+                    "page": material.page,
+                    "text_origin": (material.meta or {}).get("text_origin", "docx_text"),
+                    "source_file": name,
+                    "source_region": (material.meta or {}).get("source_region"),
+                    "requires_original_check": (material.meta or {}).get(
+                        "requires_original_check", False
+                    ),
                     "preview": material.text[:50],
                 }
             )
     return materials, previews, names
+
+
+def _upload_file_reports(names: list[str], materials: list[Material]) -> list[dict]:
+    return [
+        file_report(name, [m for m in materials if Path(m.source_file).name == name])
+        for name in names
+    ]
 
 
 def _validate_material_snapshot(materials: list[dict[str, Any]]) -> None:
@@ -234,9 +272,7 @@ def _validate_material_snapshot(materials: list[dict[str, Any]]) -> None:
 def _write_json_atomic(path: Path, value: object) -> None:
     temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temporary.write_text(
-            json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
@@ -440,6 +476,7 @@ def _run_worker(
     mock: bool,
 ) -> None:
     """The bounded executor consumes review_iter and stores only sanitized failures."""
+
     def checkpoint_callback(payload: dict[str, Any]) -> None:
         try:
             saved = store.save_checkpoint(run_id, payload)
@@ -452,56 +489,76 @@ def _run_worker(
         if not saved:
             raise CheckpointPersistenceError("checkpoint persistence failed")
 
+    if store.cancellation_requested(run_id):
+        return
+    store.set_execution_status(run_id, "running")
     try:
-        item: PipelineEvent | RunOutcome
-        for item in review_iter(
-            materials,
-            rules,
-            crime_id,
-            case_id,
-            fixture=fixture,
-            mock=mock,
-            run_id=run_id,
-            scoped_review_enabled=True,
-            functional_builder_enabled=True,
-            checkpoint_callback=checkpoint_callback,
-        ):
-            if isinstance(item, PipelineEvent):
-                store.push_event(run_id, item.model_dump(mode="json"))
-            else:
-                outcome_crime_id = getattr(item, "crime_id", crime_id)
-                result_snapshot = getattr(item, "result_snapshot", None)
-                if (
-                    outcome_crime_id != crime_id
-                    or not isinstance(result_snapshot, dict)
-                    or result_snapshot.get("crime_id") != crime_id
-                ):
-                    raise ValueError("final snapshot is missing the immutable run crime id")
-                store.finish(
-                    run_id,
-                    {
-                        "findings": [f.model_dump(mode="json") for f in item.findings],
-                        "coverage": item.coverage,
-                        "corroboration": item.corroboration,
-                        "closure": item.closure,
-                        "pending_review": item.pending_review,
-                        "crime_id": outcome_crime_id,
-                        "result_snapshot": result_snapshot,
-                        "fact_registry": getattr(item, "fact_registry", None),
-                        "completion_status": getattr(item, "completion_status", "incomplete"),
-                        "stage_statuses": getattr(item, "stage_statuses", {}),
-                        "retrieval_hints": getattr(item, "retrieval_hints", []),
-                        "model_observations": getattr(item, "model_observations", []),
-                        "record": item.record.model_dump(mode="json"),
-                        "search_logs": [log.model_dump(mode="json") for log in item.search_logs],
-                    },
-                )
+        with cancellation_scope(lambda: store.cancellation_requested(run_id)):
+            item: PipelineEvent | RunOutcome
+            for item in review_iter(
+                materials,
+                rules,
+                crime_id,
+                case_id,
+                fixture=fixture,
+                mock=mock,
+                run_id=run_id,
+                scoped_review_enabled=True,
+                functional_builder_enabled=True,
+                checkpoint_callback=checkpoint_callback,
+            ):
+                check_cancelled()
+                if isinstance(item, PipelineEvent):
+                    store.push_event(run_id, item.model_dump(mode="json"))
+                else:
+                    outcome_crime_id = getattr(item, "crime_id", crime_id)
+                    result_snapshot = getattr(item, "result_snapshot", None)
+                    if (
+                        outcome_crime_id != crime_id
+                        or not isinstance(result_snapshot, dict)
+                        or result_snapshot.get("crime_id") != crime_id
+                    ):
+                        raise ValueError("final snapshot is missing the immutable run crime id")
+                    store.finish(
+                        run_id,
+                        {
+                            "findings": [f.model_dump(mode="json") for f in item.findings],
+                            "coverage": item.coverage,
+                            "corroboration": item.corroboration,
+                            "closure": item.closure,
+                            "pending_review": item.pending_review,
+                            "crime_id": outcome_crime_id,
+                            "result_snapshot": result_snapshot,
+                            "fact_registry": getattr(item, "fact_registry", None),
+                            "completion_status": getattr(item, "completion_status", "incomplete"),
+                            "stage_statuses": getattr(item, "stage_statuses", {}),
+                            "retrieval_hints": getattr(item, "retrieval_hints", []),
+                            "model_observations": getattr(item, "model_observations", []),
+                            "record": item.record.model_dump(mode="json"),
+                            "search_logs": [
+                                log.model_dump(mode="json") for log in item.search_logs
+                            ],
+                        },
+                    )
+    except ReviewCancelled:
+        store.set_execution_status(run_id, "cancelled")
     except Exception:  # provider / parser exceptions can contain prompts, raw facts or credentials
-        store.fail(run_id, RUN_FAILURE_MESSAGE)
+        if store.cancellation_requested(run_id):
+            store.set_execution_status(run_id, "cancelled")
+        else:
+            store.fail(run_id, RUN_FAILURE_MESSAGE)
 
 
 def create_app() -> FastAPI:
+    store = _shared_run_store()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        store.start_execution()
+        yield
+
     app = FastAPI(
+        lifespan=lifespan,
         title="印证 · 刑事证据链智能案审",
         version="0.5.0",
         description="Mock 与真实模式共用同一契约（docs/contracts/api-contract.md）",
@@ -509,7 +566,6 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
     )
-    store = _shared_run_store()
     executor = _PROCESS_EXECUTOR
     document_semaphore = _DOCUMENT_MODEL_SEMAPHORE
     app.state.run_store = store
@@ -577,7 +633,7 @@ def create_app() -> FastAPI:
     async def upload_case(
         case_id: Annotated[str, Form()], files: Annotated[list[UploadFile], File()]
     ) -> dict:
-        """正式案例 A/B/C 的 docx 上传（更新内置卷宗）。
+        """正式案例 A/B/C 的 DOCX/PDF 上传（更新内置卷宗）。
 
         动态/匿名上传走 `POST /sessions`——不占用正式案例命名空间。
         """
@@ -589,8 +645,8 @@ def create_app() -> FastAPI:
         staging_dir = case_dir / f".upload-{uuid.uuid4().hex}"
         staging_dir.mkdir(parents=False, exist_ok=False)
         try:
-            all_materials, previews, names = _parse_upload_batch(
-                batch, case_id, staging_dir
+            all_materials, previews, names = await run_in_threadpool(
+                _parse_upload_batch, batch, case_id, staging_dir
             )
             _validate_material_snapshot(
                 [material.model_dump(mode="json") for material in all_materials]
@@ -607,7 +663,12 @@ def create_app() -> FastAPI:
             raise ApiError(422, "parse_failed", "卷宗解析失败；敏感细节已省略。") from e
         finally:
             shutil.rmtree(staging_dir, ignore_errors=True)
-        return {"case_id": case_id, "materials": previews, "total": len(all_materials)}
+        return {
+            "case_id": case_id,
+            "materials": previews,
+            "total": len(all_materials),
+            "files": _upload_file_reports(names, all_materials),
+        }
 
     # ---- 匿名会话（动态案例）----
     @app.post("/api/v1/sessions", dependencies=[Depends(_auth)])
@@ -630,8 +691,8 @@ def create_app() -> FastAPI:
         session_dir.mkdir(parents=True, exist_ok=False)  # uuid 唯一，已存在即异常
         try:
             batch = await _receive_uploads(files)
-            all_materials, previews, names = _parse_upload_batch(
-                batch, SESSION_CASE_ID, session_dir, session_id=sid
+            all_materials, previews, names = await run_in_threadpool(
+                _parse_upload_batch, batch, SESSION_CASE_ID, session_dir, session_id=sid
             )
             _validate_material_snapshot(
                 [material.model_dump(mode="json") for material in all_materials]
@@ -665,12 +726,37 @@ def create_app() -> FastAPI:
             "label": label,
             "materials": previews,
             "total": len(all_materials),
+            "files": _upload_file_reports(names, all_materials),
         }
 
     @app.get("/api/v1/sessions", dependencies=[Depends(_admin_auth)])
     def list_sessions() -> dict:
         items = _all_sessions()
         return {"items": items, "total": len(items)}
+
+    @app.put("/api/v1/sessions/{sid}/file-type", dependencies=[Depends(_auth)])
+    def update_file_type(sid: str, req: MaterialTypeUpdate, request: Request) -> dict:
+        _authorize_session(sid, request.headers.get("x-session-token"))
+        materials = [Material.model_validate(m) for m in _load_session_materials(sid)]
+        selected = [m for m in materials if Path(m.source_file).name == req.filename]
+        if not selected:
+            raise ApiError(404, "not_found", "该卷宗中没有这个文件")
+        from ..ingest.parser import _extract_meta
+
+        for m in selected:
+            m.doc_type = req.doc_type
+            m.meta = m.meta or {}
+            m.meta.pop("speaker", None)
+            m.meta.update(_extract_meta(m.text, req.doc_type) or {})
+            m.meta["doc_type_basis"] = "用户指定"
+            m.meta["parse_warnings"] = [
+                w for w in m.meta.get("parse_warnings", []) if not w.startswith("未确定文书类型")
+            ]
+        # 已启动案审使用自己的冻结快照；更正只影响之后的新案审。
+        _write_json_atomic(
+            _session_dir(sid) / "materials.json", [m.model_dump(mode="json") for m in materials]
+        )
+        return {"file": file_report(req.filename, selected)}
 
     @app.get("/api/v1/sessions/{sid}", dependencies=[Depends(_auth)])
     def session_detail(sid: str, request: Request) -> dict:
@@ -687,7 +773,7 @@ def create_app() -> FastAPI:
         if not session_dir.exists():
             raise ApiError(404, "not_found", f"会话 {sid} 不存在")
         if any(
-            run.session_id == sid and run.status == "running"
+            run.session_id == sid and run.status in {"queued", "running", "cancelling"}
             for run in store.latest_first()
         ):
             raise ApiError(409, "run_in_progress", "会话存在运行中的案审，暂不能删除来源材料")
@@ -757,7 +843,8 @@ def create_app() -> FastAPI:
 
         run_id = f"{case_id}-{uuid.uuid4().hex[:8]}"
         store.create(run_id, case_id, mock, crime_id=crime_id, materials=materials)
-        if not executor.submit(
+        store.set_execution_status(run_id, "queued")
+        if not (_MOCK_EXECUTOR if mock else executor).submit(
             _run_worker,
             (store, run_id, case_id, materials, rules_all, crime_id, fixture, mock),
         ):
@@ -792,7 +879,8 @@ def create_app() -> FastAPI:
             session_id=sid,
             materials=materials,
         )
-        if not executor.submit(
+        store.set_execution_status(run_id, "queued")
+        if not (_MOCK_EXECUTOR if mock else executor).submit(
             _run_worker,
             (store, run_id, SESSION_CASE_ID, materials, rules_all, crime_id, None, mock),
         ):
@@ -805,6 +893,61 @@ def create_app() -> FastAPI:
             "session_id": sid,
             "case_id": SESSION_CASE_ID,
             "crime_id": crime_id,
+        }
+
+    def run_management(state: RunState) -> dict:
+        active = [
+            r for r in store.latest_first()[::-1] if r.mock == state.mock and r.status == "queued"
+        ]
+        stage = state.events[-1].get("stage") if state.events else None
+        return {
+            "run_id": state.run_id,
+            "case_id": state.case_id,
+            "crime_id": state.crime_id,
+            "mock": state.mock,
+            "status": state.status,
+            "execution_status": state.status,
+            "created_at": state.created_at,
+            "updated_at": state.updated_at,
+            "started_at": state.started_at,
+            "current_stage": stage,
+            "queue_position": active.index(state) + 1 if state in active else 0,
+        }
+
+    @app.get("/api/v1/runs", dependencies=[Depends(_auth)])
+    def list_runs(
+        request: Request, case_id: str | None = None, session_id: str | None = None, limit: int = 50
+    ) -> dict:
+        if session_id:
+            _authorize_session(session_id, request.headers.get("x-session-token"))
+        elif case_id == SESSION_CASE_ID:
+            raise ApiError(400, "bad_input", "查看上传卷宗运行需要提供 session_id 与会话口令。")
+        selected = [
+            r
+            for r in store.latest_first()
+            if (
+                r.session_id == session_id
+                if session_id
+                else r.session_id is None and r.case_id != SESSION_CASE_ID
+            )
+            and (case_id is None or r.case_id == case_id)
+        ]
+        return {"items": [run_management(r) for r in selected[: max(1, min(limit, 100))]]}
+
+    @app.post("/api/v1/runs/{run_id}/cancel", dependencies=[Depends(_auth)])
+    def cancel_run(run_id: str, request: Request) -> dict:
+        _authorize_run_access(request, run_id)
+        state = store.get(run_id)
+        if state is None:
+            raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
+        store.request_cancel(run_id)
+        if state.status == "cancelled":
+            (_MOCK_EXECUTOR if state.mock else executor).cancel_pending(run_id)
+        return {
+            **run_management(state),
+            "detail": "正在等待当前模型请求返回后停止。"
+            if state.status == "cancelling"
+            else "运行已结束。",
         }
 
     @app.get("/api/v1/runs/{run_id}/events", dependencies=[Depends(_auth)])
@@ -884,7 +1027,7 @@ def create_app() -> FastAPI:
                         f"data: {json.dumps(summary, ensure_ascii=False)}\n\n"
                     )
                     return
-                if status in {"error", "interrupted"}:
+                if status in {"error", "interrupted", "cancelled"}:
                     payload = {"run_id": run_id, "status": status, "detail": error}
                     yield (
                         f"id: {latest_seq}\nevent: error\n"
@@ -903,10 +1046,12 @@ def create_app() -> FastAPI:
         state = store.get(run_id)
         if state is None:
             raise ApiError(404, "not_found", f"运行 {run_id} 不存在")
-        if state.status == "running":
+        if state.status in {"queued", "running", "cancelling"}:
             raise ApiError(409, "run_in_progress", "运行未结束（先消费 SSE 事件流）")
         if state.status == "error":
             raise ApiError(500, "internal", RUN_FAILURE_MESSAGE)
+        if state.status == "cancelled":
+            raise ApiError(409, "run_cancelled", "本次运行已取消，未完成审查。")
         if state.status == "interrupted":
             raise ApiError(409, "run_interrupted", state.error or INTERRUPTED_MESSAGE)
         if state.status != "done" or state.result is None:
@@ -927,11 +1072,7 @@ def create_app() -> FastAPI:
                 checkpoint.get("stage_statuses", {}) if isinstance(checkpoint, dict) else {}
             )
             return {
-                "run_id": run_id,
-                "case_id": state.case_id,
-                "crime_id": state.crime_id,
-                "mock": state.mock,
-                "status": status,
+                **run_management(state),
                 "completion_status": "incomplete",
                 "stage_statuses": checkpoint_stages,
                 "checkpoint": checkpoint,
@@ -940,11 +1081,7 @@ def create_app() -> FastAPI:
             }
         result = _finished_result(run_id)
         return {
-            "run_id": run_id,
-            "case_id": state.case_id,
-            "crime_id": state.crime_id,
-            "mock": state.mock,
-            "status": "done",
+            **run_management(state),
             "completion_status": result.get("completion_status", "incomplete"),
             "stage_statuses": result.get("stage_statuses", {}),
             "result_snapshot": result.get("result_snapshot"),

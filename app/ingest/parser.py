@@ -8,7 +8,7 @@
 - meta 为检索加权槽位（金额/日期/问答角色），**不作为结论依据**（契约 §1）
 - 正文按段落/表格的阅读顺序读取；表格每个非空行生成一个 Material，仅以制表符连接单元格原文
 - 表格首个非空行独立成为表头 Material，不复制或标注到数据行；§1 没有表格结构字段，Material.text 不能表达列头与值的关联
-- 局限：不读取页眉页脚、图片/OCR、脚注或嵌套表格；表格内容只覆盖正文直接包含的表格
+- Word 正文、页眉页脚、文本框、脚注/尾注、内容控件及嵌套表格按区域保留；图片使用本地 OCR
 """
 
 from __future__ import annotations
@@ -123,6 +123,7 @@ def parse_docx(
         not session_id or not re.fullmatch(r"[A-Za-z0-9]{6,32}", session_id)
     ):
         raise ValueError("BLIND 卷宗解析必须提供 6–32 位字母数字 session_id")
+    explicit_type = doc_type
     if doc_type is None:
         doc_type = guess_doc_type(path.name)
     title = path.stem
@@ -137,12 +138,11 @@ def parse_docx(
     materials: list[Material] = []
     para_seq = 0
     text_chars = 0
-    for block in _iter_body_blocks(document):
-        if isinstance(block, Paragraph):
-            texts = [block.text]  # 不清洗不改写（含首尾空白与怪字符）
-        else:
-            texts = _table_material_texts(block)
-        for text in texts:
+    from .document_types import classify_materials
+    from .docx_content import WordReader
+
+    for entry in WordReader(document).entries():
+        for text in [entry.text]:
             if not text.strip():
                 continue  # 纯空白段或空白表格行跳过（不占 seq）
             text_chars += len(text)
@@ -159,19 +159,52 @@ def parse_docx(
                     page=0,  # docx 记 0（契约 §1）
                     seq=para_seq,
                     text=text,
-                    meta=_extract_meta(text, doc_type),
+                    meta=entry.meta | (_extract_meta(text, doc_type) or {}),
                 )
             )
-    return materials
+    return classify_materials(materials, path.name, explicit_type)
+
+
+def parse_document(
+    path: str | Path,
+    case_id: str,
+    doc_seq: int,
+    doc_type: str | None = None,
+    *,
+    session_id: str | None = None,
+) -> list[Material]:
+    """上传和目录导入共用的 DOCX/PDF 入口。"""
+    if Path(path).suffix.lower() == ".pdf":
+        from .pdf import parse_pdf
+
+        return parse_pdf(path, case_id, doc_seq, doc_type, session_id=session_id)
+    if Path(path).suffix.lower() == ".docx":
+        return parse_docx(path, case_id, doc_seq, doc_type, session_id=session_id)
+    from .extra_formats import SUPPORTED_SUFFIXES, parse_extra
+
+    if Path(path).suffix.lower() in SUPPORTED_SUFFIXES:
+        return parse_extra(path, case_id, doc_seq, session_id)
+    raise ValueError("暂不支持这种文件，请使用Word、PDF、扫描图片、文本或Excel文件")
 
 
 def ingest_dir(dir_path: str | Path, case_id: str) -> list[Material]:
-    """目录内全部 docx 按文件名序解析（文件名序即 doc_seq 序，如 01_讯问笔录.docx）。"""
+    """目录内全部 DOCX/PDF 按同一文件名序分配 doc_seq。"""
     dir_path = Path(dir_path)
-    files = sorted(dir_path.glob("*.docx"), key=stable_source_key)
+    from .extra_formats import SUPPORTED_SUFFIXES
+
+    files = sorted(
+        (
+            p
+            for p in dir_path.iterdir()
+            if p.is_file()
+            and p.suffix.lower() in SUPPORTED_SUFFIXES
+            and not p.name.startswith("~$")
+        ),
+        key=stable_source_key,
+    )
     materials: list[Material] = []
     for doc_seq, f in enumerate(files, start=1):
-        materials.extend(parse_docx(f, case_id, doc_seq))
+        materials.extend(parse_document(f, case_id, doc_seq))
     return materials
 
 

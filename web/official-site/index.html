@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>印证 · 刑事证据链智能案审与文书生成平台</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      /* 主题预启动：暗色用户首帧即暗（三态值 system/light/dark），避免幕布/页面白闪 */
+      try {
+        var __t = localStorage.getItem('theme');
+        if (__t === 'dark' || ((!__t || __t === 'system') && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+    <script>
+      /* 从工作台返回时尽早标记首页；URL 标记兜底，避免揭幕后才启动 Hero 入场动画 */
+      try {
+        var __returnParams = new URLSearchParams(location.search);
+        var __homeReturn = __returnParams.get('__yzh_home_return') === '1' || sessionStorage.getItem('yinzheng:home-reveal-ready') === '1';
+        if (__returnParams.has('__yzh_home_return')) {
+          __returnParams.delete('__yzh_home_return');
+          var __cleanSearch = __returnParams.toString();
+          history.replaceState(history.state, '', location.pathname + (__cleanSearch ? '?' + __cleanSearch : '') + location.hash);
+        }
+        if (__homeReturn) {
+          try { sessionStorage.removeItem('yinzheng:home-reveal-ready'); } catch (e) {}
+          document.documentElement.classList.add('is-home-return');
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="/transition-curtain.css" />
+    <noscript><style>#loading-curtain,#curtain-solid{display:none}</style></noscript>
+  </head>
+  <body>
+    <div id="curtain-solid" aria-hidden="true"></div>
+    <div id="loading-curtain" aria-hidden="true">
+      <p id="curtain-word"><i id="curtain-dot"></i><span id="curtain-text">取证</span></p>
+    </div>
+    <div id="root"></div>
+    <script src="/transition-curtain.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

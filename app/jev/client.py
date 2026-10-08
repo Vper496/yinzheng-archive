@@ -11,13 +11,14 @@ Key 约定：OPENROUTER_API_KEY 环境变量（key 不入库，红线4）。
 from __future__ import annotations
 
 import math
-import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
+from ..diagnostics import log_diagnostic
+from .provider import route_settings
 from .transport import post_decisions
 
 OPENROUTER_URL = "https://openrouter.ai/api/alpha/decisions"
@@ -41,7 +42,7 @@ class JevResult:
 
     @property
     def ok(self) -> bool:
-        return self.engine.startswith("jev")
+        return self.engine.startswith(("jev", "decision("))
 
 
 @dataclass
@@ -125,6 +126,7 @@ def _observed_post(
     attempts = []
 
     def record(event: dict) -> None:
+        log_diagnostic(event)
         attempts.append(dict(event))
         if observer is not None:
             observer(dict(event))
@@ -143,7 +145,7 @@ def _observed_post(
     if not isinstance(response, dict):
         return response
     observed = dict(response)
-    observed["_jev_provider"] = "openrouter"
+    observed["_jev_provider"] = route_settings()["provider"]
     observed["_jev_transport_observation"] = {
         "attempts": len(attempts),
         "retries": max(0, len(attempts) - 1),
@@ -164,7 +166,9 @@ class JevClient:
         *,
         observer: Callable[[dict], None] | None = None,
     ):
-        self.model = model or os.environ.get("JEV_MODEL", DEFAULT_MODEL)
+        route = route_settings()
+        self.provider = route["provider"]
+        self.model = model or route["model"]
         self.observer = observer
         self.transport = transport or partial(_openrouter_transport, observer=observer)
         self.timeout_s = timeout_s
@@ -250,7 +254,9 @@ class JevClient:
                     raise self._response_error("Invalid routing Noul probability", observation)
                 results[key] = JevNoulResult(
                     noul=float(value),
-                    engine=f"jev({model})",
+                    engine=(
+                        f"decision({provider}/{model})" if provider == "aliyun" else f"jev({model})"
+                    ),
                     raw=answer,
                     latency_s=time.monotonic() - started,
                     provider=provider,
@@ -266,13 +272,17 @@ class JevClient:
                 raise self._response_error("Invalid routing choice", observation)
             try:
                 confidence = self._probability(answer.get("confidence"), "routing confidence")
-                self._validate_probability_map(answer.get("probabilities"), set(question["criteria"]))
+                self._validate_probability_map(
+                    answer.get("probabilities"), set(question["criteria"])
+                )
             except JevError as exc:
                 raise self._response_error(str(exc), observation) from exc
             results[key] = JevResult(
                 choice=choice,
                 confidence=confidence,
-                engine=f"jev({model})",
+                engine=(
+                    f"decision({provider}/{model})" if provider == "aliyun" else f"jev({model})"
+                ),
                 raw=answer,
                 latency_s=time.monotonic() - started,
                 provider=provider,
@@ -292,7 +302,9 @@ class JevClient:
         return result
 
     @classmethod
-    def _validate_probability_map(cls, values: Any, allowed_choices: set[str] | None = None) -> None:
+    def _validate_probability_map(
+        cls, values: Any, allowed_choices: set[str] | None = None
+    ) -> None:
         if values is None:
             return
         if not isinstance(values, dict) or any(not isinstance(key, str) for key in values):
@@ -398,7 +410,7 @@ class JevClient:
         return JevResult(
             choice=choice,
             confidence=confidence,
-            engine=f"jev({model})",
+            engine=(f"decision({provider}/{model})" if provider == "aliyun" else f"jev({model})"),
             raw=answer,
             latency_s=time.monotonic() - started,
             provider=provider,

@@ -331,3 +331,142 @@
 - verification：官网类型检查与生产构建通过，Node 内建测试 5 项通过（Mock 展示/原始状态不变、真实模式隔离、未结束不提前显示、无效数据保护、旧缓存恢复）。服务器 A/B/C 各一次显式 Mock，分别保留 8/9/11 个预置样例；真实 API 回复经共享显示函数核验显示数及演示标记，改成 mock=false 后均不显示待核项。15 个新前端文件经 nginx 和公网 IP 哈希验证，health 正常；没有运行浏览器交互验收或付费整案测试。
 - release：2026-10-03 14:21（北京时间）官网更新，后端服务未重启、运行源码仍 4321e9a。备份 /opt/yinzheng-backups/pre-mock-display-20261003T062106Z；新构建、完整官网源码（含测试）和摘要存 /opt/yinzheng-releases/20261003-mock-display，当前版本记录新增 frontend_hotfix。官网在后端 Git 仓库外，main 只补该发布记录，不能称官网源文件已进后端 main。发布证据见 docs/plans/2026-10-03-mock-display-release.json；本地回归入口为官网前端/tests/reviewPresentation.test.mjs 与后端审查/整改/release-20261003-mock-display/verify_mock_display.mjs。
 - next：用户刷新 http://49.233.87.80 再运行 Mock 即可加载新脚本；之前运行的演示结果也可由缓存恢复显示。真实模型回归、规则人工审核和腾讯云域名备案拦截仍按此前边界单独处理。
+
+
+#### 文书文本展示修复（2026-10-08）
+
+- task_plan：用户提供线上文书截图并要求修复；定位混合 Markdown/HTML 展示、英文状态及阻断解释，保持来源校验，完成回归与官网发布。
+- progress：官网新增 documentPresentation.ts，按生成器格式安全分离原文块和编号标记，React 文本节点解码一次；保留原文换行，不将原文内标题、引用或脚本当作格式执行。引用明细仅折叠到下一个二级标题；法律依据、人工确认及落款继续显示。案审及生成状态改中文，旧 Mock 无来源个人信息的省略原因在正文与校验面板直接说明。
+- findings：截图标签泄漏来自 DocumentGen.tsx 只按行展示，后端实际输出 <code>/<pre><code>；旧 Mock basic_info 无 anchors，后端以 legacy_free_text_without_source_unit 阻断，不是模型故障。没有补写未核实个人信息、关闭阻断或改后端；经验记入官网前端/AGENTS.md。
+- verification：11 项 Node 回归通过，含实际 React 静态渲染与恶意样式原文保护；tsc --noEmit、Vite build 通过。未进行完整浏览器点击或真实付费模型回归。发布证据在项目根 后端审查/整改/release-20261008-document-display。
+- release：北京时间 12:47 发布官网，服务器 nginx 15 个文件哈希与本地构建一致；备份 /opt/yinzheng-backups/pre-document-display-20261008T044724Z。后端源码、服务、规则、固定演示数据、凭据未改；官网源码与测试另存服务器发布目录的 frontend-source.zip。Git 当前工作分支 fix/document-text-display-20261008；没有提交或推送。
+
+
+#### 两次线上真实运行诊断（2026-10-08）
+
+- task_plan：用户要求开始检查并重点看Jev，延续不干预运行要求；只读线上记录与代码，不追加模型请求。
+- progress：区分首次extract校验ValueError、第二轮Jev分拣退化、DeepSeek source_recheck截断及覆盖关联失败；诊断报告 docs/plans/2026-10-08-real-run-diagnosis.md。
+- findings：21次Jev实际HTTP中8次200、13次无响应状态；另27次未发HTTP。4/2并发与含排队2秒期限存在冲突，全轮60秒期限包含中间GLM耗时。长候选复核14段原文全量输入、0次Jev；DeepSeek29调用记录合计706.024秒，一次16384输出上限、15525思考tokens导致length截断。首次失败没有Jev调用，覆盖elm1/2 invalid_fact_link、elm3无注册事实，均不能归为Jev连接错误。
+- verification：交叉核对SQLite最终观测、事件、检查点与线上有关源码；未运行测试、模型探针或参数实验，不能声称修复通过。
+- scope：生产服务、配置、数据库、模型参数与业务源码未改；只在本地新增报告、更新AGENTS经验与进度。
+
+
+#### 问题来源深入排查（2026-10-08）
+
+- task_plan：用户要求先弄清问题来源再自行判断修法；不修业务代码、线上参数或追加模型调用。
+- progress：下载六个只读线上源码快照并核对逐行一致；两项本地假传输/假时钟机制断言通过。新增确认Jev读取超时后的共享冷却会放大零HTTP失败，失败排队时长记录遗漏；60秒期限包括非Jev耗时。
+- findings：DeepSeek source_recheck/q1与length截断明确对应。首次extract及覆盖invalid_fact_link未保存原回复和具体校验分支，不能恢复精确字段；覆盖提示缺对象结构/关系枚举，空fact_ids在Builder合法而覆盖阶段直接失败，分别标为确认的输入规范及处理口径问题，不冒充历史唯一根因。刷新丢入口、Mock阻塞及伪running状态已定位到内存Map、共享单worker和创建默认running。
+- verification：reproduce_offline.py实际运行通过；证据与报告详见 docs/plans/2026-10-08-real-run-diagnosis.md 第二轮深入核验。业务源码、线上服务、模型参数与历史结果未修改；仅本地诊断记录及经验。
+
+
+#### 国内决策模型与DeepSeek参数核验（2026-10-08）
+
+- task_plan：用户要求寻找国内Jev替代并确认DeepSeek截断是参数还是输入长度问题；仅调研核验，不更换或上线。
+- progress：官方模型页与API文档确认百炼decision-model-preview北京区域提供TypeSafe System One API、choice/noul/score及原生概率。核对线上DeepSeek配置与请求构造，并用本地假HTTP捕获参数。
+- findings：截断请求input2423tokens而completion恰好16384，reasoning15525；source_recheck/q1不是上下文溢出，而是默认high思考与16K显式额度不匹配。temperature=0在思考模式不生效；未指定thinking/reasoning_effort。完整历史更正陈述未留存，不声称恢复原始请求或验证降低思考后质量。
+- verification：公开官方文档抓取、历史usage与事件交叉核对、假requests.post参数检查完成；没有新模型调用、代码修复、服务变更或账户可用性测试。报告 docs/plans/2026-10-08-jev-alternative-deepseek-settings.md；文档快照及参数检查在项目根后端审查/整改/diagnosis-20261008。
+
+
+#### DeepSeek复核截断修复并发布（2026-10-08）
+
+- task_plan：用户授权先修DeepSeek，Jev替代自行判断；仅改Auditor思考/输出额度，执行相关离线回归、一条真实来源核对及空闲发布。
+- progress：Auditor显式low，Scoped/coverage共用AUDITOR_MAX_TOKENS=32768，llm将reasoning_effort传给DeepSeek；保持JSON、原文、截止时限、单次请求及截断拒绝。4个生产文件更新。
+- verification：相关101项离线通过、3个依赖warnings；新增输入保持与参数传递回归及原有截断保护通过。config/Scoped/coverage/tests lint及后三文件format通过；llm原有UP035/B023未处理，不宣称全仓lint通过。一条历史q1原候选加14段冻结材料真实核对HTTP200、stop、5条来源事实校验通过，input3049/completion6774/reasoning6269、30.236秒，不作精确历史更正重放或速度/质量对比。
+- release：北京时间14:10确认无活跃任务后发布4文件并重启API，公网health和low/32768核对通过；备份 /opt/yinzheng-backups/pre-deepseek-budget-20261008T061026Z，发布 /opt/yinzheng-releases/20261008-deepseek。Jev3文件/.env/规则保持原哈希，前端未改。
+- findings：修复当前明确的默认high与16K输出不匹配，不承诺所有任务无截断；未重跑整案，抽取/覆盖关联/规则人工审核及页面/队列独立问题仍在。详见 docs/plans/2026-10-08-deepseek-fix.md。
+- scope：分支fix/deepseek-review-budget-20261008；新增实际1次DeepSeek调用、0次Jev；无新依赖、凭据修改、提交、推送或队友消息。
+
+
+#### Jev配置与API稳定性再次确认（2026-10-08）
+
+- task_plan：用户要求区分合理配置可解与供应商不稳；只读核验加独立6次固定HTTP对照，不修生产。
+- progress：最小问题8秒两次、同一案例A重建12问题2秒两次/8秒两次全部200且Noul结构有效。测试直接perform_http绕过本地调度，无重试、整案或其他模型调用。脚本tests/evals/probe_jev_transport_20261008.py，结果tests/evals/results/jev_transport_diagnostic_20261008/probe.json。
+- findings：当前API和批请求可用，27次历史零HTTP不能归接口失败；优先验证本地排队/冷却/超时合理。不能证明8秒优于2秒、长时间高并发稳定，历史13次HTTP失败因异常缺失仍不可逐条还原；不说配置已修好。
+- scope：生产代码、参数、契约、服务未改；固定6次Jev请求，0次重试/GLM/DeepSeek。报告docs/plans/2026-10-08-jev-transport-confirmation.md。
+
+
+#### 三模型异常日志与一次真实案例（2026-10-08）
+
+- task_plan：用户授权补具体异常原因并跑一次真实案例，只检查GLM/DeepSeek/Jev调用状态。
+- progress：发布7文件日志改动及原因链分类修正，保留请求参数/预算/守卫。一次整案A-8f39b985在GLM extract引文非逐字处停止；后续用历史案例A输入各补一次Jev与DeepSeek独立任务。
+- findings：GLM200/stop但引文校验失败；Jev实际HTTP ReadTimeout，排队仅6毫秒，不能归零HTTP；DeepSeek200/stop且来源检查通过，无截断。本次不确认整案质量或供应商长期稳定。
+- verification：本地/线上专项57通过；扩大检查原代码39通过/4失败、新代码95通过/相同4失败。7文件哈希与health核验，config/.env/规则不变。备份pre-model-diagnostics-20261008T063617Z与063954Z。
+- scope：新增GLM/Jev/DeepSeek各1次HTTP，无第二次整案、新依赖、凭据更改、提交、推送或队友消息。证据及具体计数见docs/plans/2026-10-08-model-diagnostics-run.md。
+
+
+#### Token Plan决策模型接入可行性（2026-10-08）
+
+- task_plan：用户贴官方接入说明，要求判断能否接入；只核对文档与现有代码。
+- findings：state/questions、Choice/Noul答案格式与现有Jev判断客户端匹配；网站可直接HTTP，不需要创建Skill/Slash Command。传输地址/Key/model/provider与错误分类需适配，不能仅修改模型名。贴文Token Plan个人版使用sk-sp-套餐Key，固定北京token-plan端点；与此前WorkspaceId百炼路径不同。
+- progress：确认技术可行，未确认用户套餐/Key权限、真实速度、阈值效果；没有新模型调用或业务/线上配置改动。国内入口不能据此宣称底层独立于TypeSafe/Jev或消除GLM引文校验错误。
+
+
+#### 百炼业务空间真实调用验证（2026-10-08）
+
+- task_plan：用户提供WorkspaceId，延续Key可用性验证，不切换生产。
+- progress：北京业务空间最小Noul及案例A重建12Noul+1Choice两次HTTP均200；13答案经现有客户端格式校验通过。
+- findings：Key在所属空间有效，Token Plan固定地址401系入口不匹配。实际13问题约0.227秒，小样本不证明长期稳定/法律准确率。生产仍为OpenRouter/Jev。
+- scope：无模型参数/线上配置更改、凭据落盘、整案或其他模型调用。脚本/数据与记录见docs/plans/2026-10-08-aliyun-workspace-probe.md。
+
+
+#### PDF 与扫描件卷宗上传（2026-10-08）
+
+- task_plan：用户要求后端增加 PDF 上传，补充明确扫描件也支持；实现解析、混合上传、中文 OCR、真实页码、官网入口与失败隔离，完成本地验证。
+- progress：正式案例与匿名会话共用 parse_document；PDF 使用 pypdf、PDFium、Tesseract chi_sim+eng；目录导入也接受 DOCX/PDF。OCR 保留来源提示和人工核对标识，官网上传及原文区显示页码。解析移到工作线程，PDFium 串行保护。定位器三条匹配路径从材料取真实页码。
+- findings：原定位器固定 page=0 导致 PDF 引用丢页码，已修复并覆盖 exact/normalized/fuzzy；Tesseract 缺中文库可能仍返回成功，不能只检查 returncode；PdfPage 不支持上下文管理。经验已记录 AGENTS.md。含图片页整页识别防漏读，但复杂版式和手写识别质量未评测。
+- verification：73 项后端相关测试通过（PDF/DOCX解析、真实中文扫描OCR及匿名上传/鉴权读取、混合格式两个上传入口、错误提示/失败清理、引用三条路径页码、原API/契约回归）；3项既有依赖弃用警告。6个改动Python文件ruff check通过，git diff --check通过。官网npx tsc --noEmit和npm run build通过；原11项Node回归通过；未做完整浏览器点选测试或Docker构建。
+- scope：工作分支feat/pdf-dossier-upload-20261008，保留已有其他任务未提交修改；本轮未提交、推送、创建PR、部署服务器或调用付费模型。新增依赖和许可记录于docs/decisions.md；安装步骤与限制见docs/plans/2026-10-08-pdf-upload.md。本机中文模型在用户缓存，本地忽略.env仅追加OCR模型路径，既有凭据未改。
+
+
+#### Jev与阿里云能力对照（2026-10-08）
+
+- task_plan：用户授权先对照，表现接近才替换；预先固定96判断和替换门槛。
+- progress：两家各8批均200；Choice24/24一致，Noul路由差异大。之后单条3状态×3格式各家9请求，全部正常；inline条件6批/72判断各家均200，行为仍未接近。
+- findings：初始动作一致36/96；inline39/72。明确文本按现行路由策略初始Jev48/48、阿里云36/48；inline Noul分别24/24与13/24。速度中位数初始1.695秒与0.179秒，只是这组请求实测，不宣称全案性能或法律准确率。单条正常但批量差异，说明请求写法及概率尺度需专项验证。
+- scope：条件未达，不替换生产，不新增业务修改。新增HTTP共46、每家23，无重试/整案/其他模型调用。凭据不落盘；脚本/计划/结果/报告已留档，详见docs/plans/2026-10-08-decision-comparison.md。
+
+
+#### PDF上线、OCR能力测试与GitHub方案（2026-10-08）
+
+- task_plan：用户授权部署服务器并测试OCR能力，后续要求GitHub检索更合适的方案；完成既有PDF功能发布、线上合成验收、同样本OCR对照与选型记录。
+- release：北京时间15:15发布6个后端/依赖文件与官网15文件，备份/opt/yinzheng-backups/pre-pdf-upload-20261008T071517Z；发布前无running/queued案审，前后内容哈希一致，.env/config/Jev客户端与传输/规则未改。生产业务环境新增pypdf6.17.0、pypdfium2 5.13.0、Pillow12.3.0；系统安装Tesseract中文英文库。公网IP health及15静态文件哈希通过，域名仍跳转DNSPod拦截页（既有问题）。DEPLOY_VERSION追加本轮记录。
+- verification：服务器隔离候选72通过/1跳过/1依赖弃用警告；Linux缺Windows中文字体的单项跳过由独立8页合成中文PDF实测补充，不能把跳过写成通过。初次漏web导致两个测试404，补齐后通过，不改API断言。线上nginx混合PDF/DOCX上传、OCR页码/核对标识、未持会话令牌拒读、损坏PDF422通过；测试会话删除，无付费模型调用或正式案例替换。
+- progress：8种合成页面生产Tesseract测试完成，另建隔离RapidOCR3.9.2/ONNX Runtime1.30.0环境（非生产应用依赖），同样本同渲染对照，单线程且nice10。所需系统libgl1另安装；默认PP-OCRv6 small模型从官方ModelScope发布下载，模型哈希留存。
+- findings：清晰页CER12.68%→0.98%，但横放/双栏顺序尚未解决；RapidOCR双栏字串全到仍CER58.06%，因为左右交替阅读。8张单一字体合成页不代表真实卷宗准确率；字段出现不代表人物/行列关联正确；无手写测试。服务器2CPU/3.7GB，RapidOCR研究进程峰值1088MiB，含渲染等。
+- scope：当前线上仍Tesseract，只研究/隔离实测RapidOCR；GitHub核验RapidOCR/PaddleOCR/RapidOrientation/RapidLayout/MinerU/Surya，未安装全局技能、替换线上OCR或启动新付费模型请求。结果及样本tests/evals/results/pdf_ocr_20261008/，报告docs/plans/2026-10-08-ocr-capability-and-github.md；发布日志在项目根后端审查/整改/release-20261008-pdf-upload/。未提交、推送或PR。
+
+
+#### 阿里云工程适配并替换线上Jev（2026-10-08）
+
+- task_plan：用户取消先前条件限制，明确要求工程适配后替换线上。
+- progress：新增provider配置及显式Choice适配，问题内写具体condition/anchor，避免共享state中第二组模糊目标列表；严格校验概率/置信度、原样返回正类概率与来源信息。Aliworker2、bridge单题、独立调度库、529有界恢复；低置信答案及缓存保留材料。公开disclosure与engine准确标为aliyun/decision-model-preview，旧Jev类/事件名仅兼容。
+- findings：初步适配48明确文本测试均符合预期，但24补充关系样本仅15符合排除/保留标签，另外9额外保留，已知相关无误排除；只做单题并未解决所有概率差异，未将高请求量单题策略用于focus主链。仍需区分服务接通与法律准确率，不能宣称完全解决模型能力差异。
+- verification：原线上105通过/8既有失败；候选114通过/相同8失败。候选/生产各2次真实完整客户端检查（否认相关、无关病历排除、缓存复用）通过，均Ali200，0次OpenRouter。公网health确认Ali配置；Mock A-8ac19984 done，8预置待核，未冒充法律核验。
+- release：15:32:05北京时间发布6文件并配置Ali，备份/opt/yinzheng-backups/pre-aliyun-decision-20261008T073203Z；配置保留旧OpenRouter项便于显式回滚。Key存服务器私有.env0600，未保存本地、Git或日志。DeepSeek/GLM/API/规则受保护文件哈希未变。DEPLOY_VERSION补decision_hotfix。
+- scope：未修GLM逐字引文问题、未跑新真实整案，未改阈值/法律资格/60秒预算或48调用额度。无新依赖、提交、推送、前端发布或队友消息。证据见docs/plans/2026-10-08-aliyun-replacement.md。
+
+#### RapidOCR 接入并部署（2026-10-08 16:04）
+
+- 用户明确选用 RapidOCR；扫描页采用固定本地模型、整页四方向纠正、简单双栏/表格行排序，保存原页坐标、模型分数与核对标记。每页隔离进程和单服务进程内串行限制控制内存。
+- 同一8张合成印刷页候选与生产实测均成功，CER 0–0.98%，全部指定字段命中；四方向、原页坐标边界及禁止常见下载入口后的实际模型检查通过。约3.5–3.7秒/页，资源测试峰值约875MiB。
+- 回归82通过/1跳过（Linux缺Windows字体），实际中文样本另测；线上混合上传、横放纠正、页码、权限401、损坏文件422、会话删除、公网health均通过，0付费模型调用。受保护文件哈希未变。
+- 发布6文件，备份/opt/yinzheng-backups/pre-rapidocr-20261008T080435Z，DEPLOY_VERSION追加rapidocr_release。详细结果及脚本在项目根后端审查/整改/release-20261008-rapidocr/。Dockerfile已更新但未构建；不声称真实卷宗、手写或复杂表格准确率。无提交、推送、其他模型改动或队友消息。
+
+#### 首次使用与非模板卷宗解析（2026-10-08 17:25 发布）
+
+- task_plan：按用户要求修复已确认的漏读/文件名依赖/批次空白掩盖问题，并完成首次匿名上传验收。
+- progress：逐文件非空检查及结果报告；Word页眉页脚、嵌套/合并表格、内容控件、文本框、超链接、脚注/尾注及图片OCR；标题/明确字段优先赋型、会话口令保护的类型更正。新增旧Word、常见扫描图片、多页TIFF、文本、XLSX/XLS入口，保留区域/行列/类型依据/OCR提示；长段连续无损拆分，扫描总限900秒。
+- findings：实际17份合成附件全部指定文字找到；7格式混合内部解析不漏文件。60页重复合成扫描PDF读全540段、全部页码及每页字段保留，220.772秒证明旧180秒限制不足。LibreOffice writer缺calc无法生成XLS，测试XLS改隔离xlwt生成；生产xlrd直接读取。嵌入附件/图表提示核对，未展开导入明确拒绝。
+- verification：最终候选114通过/1跳过；Vite构建/TypeScript通过。线上8文件混合上传、Word图片/结构、内容赋型、更正权限401及原文保持、空白文件422、会话清理、15静态文件HTTP哈希、公网全新匿名普通叙述+表格上传及health均通过。浏览器工具两次连接超时，未完成视觉验收。所有验收0付费模型调用。
+- release：17:25:41发布7后端文件及官网，备份/opt/yinzheng-backups/pre-document-formats-20261008T092540Z；等待线上案审自然结束。另一轮orchestrator发布造成保护哈希漂移，候选同步后重新回归并保留该更新，无覆盖其他业务修改。DEPLOY_VERSION追加document_formats_release。证据在项目根后端审查/整改/release-20261008-document-formats/与docs/plans/2026-10-08-document-formats-repair.md。
+- scope：不宣称真实卷宗/OCR手写或复杂版面准确率；未改法律规则、其他模型接线、引用验证或核心案审预算。Dockerfile同步但未构建。无提交、推送或队友消息。
+
+#### 八项案审问题并行整改（2026-10-08）
+
+- source_release：用户追加要求提交/推送及确认网页后端版本，整理已发布模型修复/八项整改/PDF-OCR及非模板解析源码与测试；官网源码归入web/official-site，固定Tailwind扫描范围，两目录构建15产物一致，19:39只发布官网、未重启后端。51后端Python文件与线上一致，public health同服务、Nginx确实转发8001。提交使用fix/platform-review-release-20261008分支，不改main；源码/产物清单docs/releases/2026-10-08-platform-review.json。
+- final_verification：执行锁、取消传播、逐条进度、候选数期限已上线；17:41再次发布Scoped严格校验一次重生成及具体异常、coverage要件数期限，108项隔离相关测试通过。历史q7/q16真实重放6调用全部合法；全新A-28a6f613约21分5秒结束、Scoped49调用全部合法、所有技术阶段complete，0放行/5待核，completion unverified仅保留人工规则审核及待核口径。八项工程整改已验收，不承诺实时十余秒或法律准确率；浏览器点击验证仍受工具连接限制。
+- final_routing：19:22只发布context_router事实包阈值优化，23项相关回归及生产历史67事实卡完整保留/0调用验证通过，四个最终补丁文件哈希与health复核通过。真实整案在此优化前完成；这项只减少分拣开销，不改变原已保留的输入。没有覆盖另一聊天上传/官网改动。
+- task_plan：用户明确要求并行修复H1/H2/M1/M2/M3/L1/L2/L3，逐项汇报，直到处理完成；模型/后端/官网三路代理工作，主代理统一集成上线和真实整案验收。
+- progress：16:10首版后端7文件及官网15静态文件发布；16:21官网跟进排队状态和刷新阶段更新，后端不重启。隔离服务器168项相关回归通过，官网后续18项状态/接口/渲染测试、tsc/build通过，公网15文件哈希一致。历史、排队取消、真实与Mock并行已线上实测。
+- findings：真实A-972988e8从GLM抽取失败重抽成功，66事实/10候选，Scoped30调用完整结束，最后1结论/6待核；因RunStore无条件恢复导致SQLite被误标interrupted、checkpoint失败，completion_status仍incomplete，不能声称H1完成。触发进程未确认，服务PID未变。已新增只在真正服务startup取得同库执行锁后恢复的修复，以及Scoped逐条进度、后台线程取消传播，待跟进发布再验收。
+- scope：保持逐字来源/规则审核守卫，不将legacy_unreviewed伪造为人工批准，不带入并行OCR未发布改动，无新依赖/提交/推送。浏览器DOM连接超时，未声称本轮浏览器点击验证完成。报告docs/plans/2026-10-08-eight-review-issues.md，证据项目根后端审查/整改/release-20261008-eight-issues/。

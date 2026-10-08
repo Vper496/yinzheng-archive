@@ -121,7 +121,7 @@ class Locator:
                     quoted_text=quoted_text,
                     locator={
                         "path": "exact",
-                        "page": 0,
+                        "page": self.materials[mid].get("page", 0),
                         "span": [raw_position, raw_position + len(quoted_text)],
                         "score": 1.0,
                         "seq": seq,
@@ -141,7 +141,7 @@ class Locator:
                     quoted_text=quoted_text,
                     locator={
                         "path": "normalized_candidate",
-                        "page": 0,
+                        "page": self.materials[mid].get("page", 0),
                         "span": span,
                         "score": 1.0,
                         "seq": seq,
@@ -165,7 +165,7 @@ class Locator:
                     quoted_text=quoted_text,
                     locator={
                         "path": "fuzzy_candidate",
-                        "page": 0,
+                        "page": self.materials[mid].get("page", 0),
                         "span": span,
                         "score": round(score, 4),
                         "seq": seq,

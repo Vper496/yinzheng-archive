@@ -84,3 +84,10 @@ Jev 是 decisions 模型，**criteria 就是它的判断依据**。传占位描�
 裁量分级类（severity_score）此前判错系 criteria 空转**。按本规范补齐 criteria 后重测：
 - 达标 → 四插槽全留 Jev；
 - 仍不达标 → severity_score 降级回 LLM，并在此写明理由。
+
+
+## 2026-10-08 运行服务更新
+
+用户明确授权将线上决策服务替换为阿里云百炼decision-model-preview（业务空间北京systemone）。上述Jev名称及JevClient/jev事件保持兼容，实际provider/model/engine必须披露aliyun/decision-model-preview，不暗示仍调用typesafe/jev-1.13或底层权重相同。旧OpenRouter配置仅供显式回滚。
+
+外部路由接口仍使用Noul结果；Ali传输内部改为明确相关/无关Choice，直接取原生related概率，保留原分拣阈值，不伪造概率/置信度。低置信、格式异常、超时、预算不足一律保留材料或进入现有后续核查，不能据此断定事实/法律结论。来源逐字校验、原文定位与人工审核资格保持不变。工程验证范围及残余多保留问题见../plans/2026-10-08-aliyun-replacement.md。此运行配置更新未进行人工法律准确率认证。

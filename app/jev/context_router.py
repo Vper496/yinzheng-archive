@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import inspect
 import json
@@ -12,6 +13,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 
+from ..cancellation import check_cancelled
 from ..review_context import FinalResultSnapshot
 from .client import JevClient
 
@@ -55,6 +57,7 @@ class RoutingPolicy:
     max_bridge_anchors: int = 32
     fallback_items: int = 6
     full_context_max_items: int = 32
+    full_context_max_fact_items: int = 128
     full_context_max_bytes: int = 96000
     max_review_seconds: float = 60.0
 
@@ -83,6 +86,8 @@ class RoutingPolicy:
                 raise ValueError("Routing budgets must be positive")
         if self.full_context_max_items < 0:
             raise ValueError("Full-context item threshold cannot be negative")
+        if self.full_context_max_fact_items < 0:
+            raise ValueError("Full-context fact threshold cannot be negative")
 
 
 @dataclass
@@ -219,8 +224,7 @@ def _call_router_fallback(chat: Callable, payload: list[dict], deadline_seconds:
     except (TypeError, ValueError):
         parameters = ()
     accepts_deadline = any(
-        parameter.name == "deadline_seconds"
-        or parameter.kind == inspect.Parameter.VAR_KEYWORD
+        parameter.name == "deadline_seconds" or parameter.kind == inspect.Parameter.VAR_KEYWORD
         for parameter in parameters
     )
     kwargs = {"deadline_seconds": deadline_seconds} if accepts_deadline else {}
@@ -238,7 +242,11 @@ class ContextRouter:
     ):
         self.client = client or JevClient(observer=observer)
         self.chat_fn = chat_fn
-        self.policy = policy or RoutingPolicy()
+        self.policy = policy or (
+            RoutingPolicy(workers=2)
+            if getattr(self.client, "provider", "") == "aliyun"
+            else RoutingPolicy()
+        )
         self.observer = observer
         # Extraction can take minutes before optional routing first needs a model.
         self._review_deadline: float | None = None
@@ -246,6 +254,7 @@ class ContextRouter:
         self._review_budget_lock = threading.Lock()
         # This index belongs to one review, never to a process or another case.
         self._probability_index: dict[str, tuple[float, str]] = {}
+        self._confidence_index: dict[str, float] = {}
         self._fallback_index: dict[str, dict] = {}
         self._index_lock = threading.Lock()
 
@@ -299,11 +308,25 @@ class ContextRouter:
 
     @staticmethod
     def _context_bytes(target: dict, items: list[dict]) -> int:
-        return len(json.dumps({"target": target, "items": items}, ensure_ascii=False).encode("utf-8"))
+        return len(
+            json.dumps({"target": target, "items": items}, ensure_ascii=False).encode("utf-8")
+        )
 
     def _small_context(self, target: dict, items: list[dict]) -> bool:
+        # Atomic extraction expands a short dossier into many small cards. Keep
+        # the material threshold independent, and bound the complete packet size.
+        fact_packet = (
+            bool(items)
+            and any(item.get("kind") == "fact" for item in items)
+            and all(item.get("kind") in {"fact", "candidate"} for item in items)
+        )
+        threshold = (
+            self.policy.full_context_max_fact_items
+            if fact_packet and self.policy.full_context_max_items > 0
+            else self.policy.full_context_max_items
+        )
         return (
-            len(items) <= self.policy.full_context_max_items
+            len(items) <= threshold
             and self._context_bytes(target, items) <= self.policy.full_context_max_bytes
         )
 
@@ -376,7 +399,10 @@ class ContextRouter:
                 }
                 jobs.append((state, questions, "focus"))
         with ThreadPoolExecutor(max_workers=self.policy.workers) as pool:
-            outcomes = list(pool.map(lambda job: self._evaluate(*job), jobs))
+            futures = [
+                pool.submit(contextvars.copy_context().run, self._evaluate, *job) for job in jobs
+            ]
+            outcomes = [future.result() for future in futures]
         reasons = sorted({outcome["reason"] for outcome in outcomes if outcome["reason"]})
         return {
             "prompt_version": PROMPT_VERSION,
@@ -412,6 +438,7 @@ class ContextRouter:
         }
 
     def _evaluate(self, state: dict, questions: dict, layer: str) -> dict:
+        check_cancelled()
         if (
             len(json.dumps(state, ensure_ascii=False).encode("utf-8")) > self.policy.max_state_bytes
             or len(json.dumps(questions, ensure_ascii=False).encode("utf-8"))
@@ -480,6 +507,9 @@ class ContextRouter:
             with self._index_lock:
                 for question, answer in answers.items():
                     self._probability_index[keys[question]] = (answer.noul, answer.engine)
+                    self._confidence_index[keys[question]] = answer.raw.get(
+                        "decision_confidence", 1.0
+                    )
             request_observations = []
             if answers:
                 first = next(iter(answers.values()))
@@ -492,12 +522,17 @@ class ContextRouter:
                         "elapsed_s": first.request_latency_s,
                     }
                 )
+            with self._index_lock:
+                confidence = {q: self._confidence_index.get(keys[q], 1.0) for q in probabilities}
             maximum = max(probabilities.values())
             choice = (
                 "related"
-                if maximum >= self.policy.keep_min
+                if any(
+                    p >= self.policy.keep_min and confidence[q] >= 0.6
+                    for q, p in probabilities.items()
+                )
                 else "unrelated"
-                if maximum <= self.policy.exclude_max
+                if maximum <= self.policy.exclude_max and all(c >= 0.6 for c in confidence.values())
                 else "uncertain"
             )
             return {
@@ -507,7 +542,13 @@ class ContextRouter:
                 if answers
                 else next(iter(cached.values()))[1],
                 "layer": layer,
-                "reason": "" if choice != "uncertain" else "jev_probability_ambiguous",
+                "reason": ""
+                if choice != "uncertain"
+                else (
+                    "decision_low_confidence"
+                    if any(c < 0.6 for c in confidence.values())
+                    else "jev_probability_ambiguous"
+                ),
                 "calls": int(dispatched),
                 "cache_hits": len(cached),
                 "request_observations": request_observations,
@@ -522,11 +563,25 @@ class ContextRouter:
             request_observations = (
                 [
                     {
-                        "provider": "openrouter" if attempt_count is not None else "unknown",
+                        "provider": getattr(self.client, "provider", "unknown")
+                        if attempt_count is not None
+                        else "unknown",
                         "model": self.client.model,
                         "success": False,
                         "http_attempts": attempt_count,
                         "elapsed_s": transport_observation.get("elapsed_s"),
+                        **{
+                            key: transport_observation.get(key)
+                            for key in (
+                                "exception_type",
+                                "cause_types",
+                                "error_reason",
+                                "failure_phase",
+                                "http_status",
+                                "queue_wait_s",
+                                "http_elapsed_s",
+                            )
+                        },
                     }
                 ]
                 if dispatched
@@ -557,9 +612,7 @@ class ContextRouter:
         if self._small_context(target, items):
             return ContextPacket(
                 list(items),
-                self._full_context_audit(
-                    target.get("id", ""), items, pinned_ids, context_bytes
-                ),
+                self._full_context_audit(target.get("id", ""), items, pinned_ids, context_bytes),
             )
         focuses = _focuses(target)
         rows = {}
@@ -606,7 +659,11 @@ class ContextRouter:
         def execute(batch: list, owners: list[str]) -> dict[str, list[dict]]:
             grouped = {}
             with ThreadPoolExecutor(max_workers=self.policy.workers) as pool:
-                outcomes = list(pool.map(lambda job: self._evaluate(*job), batch))
+                futures = [
+                    pool.submit(contextvars.copy_context().run, self._evaluate, *job)
+                    for job in batch
+                ]
+                outcomes = [future.result() for future in futures]
             for index, (key, outcome) in enumerate(zip(owners, outcomes, strict=True)):
                 grouped.setdefault(key, []).append(outcome)
                 job = batch[index]
@@ -717,7 +774,11 @@ class ContextRouter:
                     if (
                         not isinstance(decisions, list)
                         or len(decisions) != len(keys)
-                        or {decision.get("id") for decision in decisions if isinstance(decision, dict)}
+                        or {
+                            decision.get("id")
+                            for decision in decisions
+                            if isinstance(decision, dict)
+                        }
                         != keys
                     ):
                         raise ValueError("Invalid fallback shape")
@@ -839,8 +900,13 @@ class ContextRouter:
                     for i in range(len(subset))
                     for relation, instruction in BRIDGE_RELATIONS.items()
                 }
-                bridges.append((state, questions, "bridge"))
-                owners.append(key)
+                if getattr(self.client, "provider", "") == "aliyun":
+                    for question_id, question in questions.items():
+                        bridges.append((state, {question_id: question}, "bridge"))
+                        owners.append(key)
+                else:
+                    bridges.append((state, questions, "bridge"))
+                    owners.append(key)
         for key, outcomes in execute(bridges, owners).items():
             rows[key] = combine(outcomes)
         resolve_uncertainty(list(dict.fromkeys(owners)))

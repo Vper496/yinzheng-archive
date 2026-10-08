@@ -8,11 +8,17 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+models/
 
 # 数据库与产物（可重建）
 *.sqlite3
+*.sqlite3.worker.lock
+*.sqlite3-wal
+*.sqlite3-shm
 *.db
 chroma_store/
+node_modules/
+web/official-site/dist/
 
 # 系统
 .DS_Store

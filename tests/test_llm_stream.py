@@ -140,7 +140,25 @@ def test_deepseek_payload_uses_provider_default_token_budget(monkeypatch):
     assert payload["stream"] is True
     assert payload["response_format"] == {"type": "json_object"}
     assert "max_tokens" not in payload
-    assert "reasoning_effort" not in payload
+    assert payload["reasoning_effort"] == "low"
+
+
+def test_deepseek_review_budget_is_forwarded_without_dropping_input(monkeypatch):
+    from app.config import AUDITOR_MAX_TOKENS
+
+    responses = [_Response([_content("{}"), _terminal("stop"), "data: [DONE]"])]
+    attempts = _install_responses(monkeypatch, responses)
+    source = "原文材料，不可因输出截断而删减。" * 100
+    events = list(
+        llm.chat_iter(
+            "auditor", "来源核对要求", source, max_tokens=AUDITOR_MAX_TOKENS, max_attempts=1
+        )
+    )
+    assert events[-1][0] == "reply"
+    payload = attempts[0][1]["json"]
+    assert payload["max_tokens"] == 32768
+    assert payload["reasoning_effort"] == "low"
+    assert payload["messages"][1]["content"] == source
 
 
 def test_zhipu_payload_keeps_explicit_budget_and_low_reasoning(monkeypatch):
@@ -163,7 +181,7 @@ def test_builder_transport_failure_uses_one_paid_attempt(monkeypatch):
             [_content("partial")],
             stream_error=requests.exceptions.ChunkedEncodingError("premature"),
         ),
-        _Response([_content('{}'), _terminal("stop"), "data: [DONE]"]),
+        _Response([_content("{}"), _terminal("stop"), "data: [DONE]"]),
     ]
     attempts = _install_responses(monkeypatch, responses, role="builder")
 
@@ -173,6 +191,8 @@ def test_builder_transport_failure_uses_one_paid_attempt(monkeypatch):
     assert [kind for kind, _ in events] == ["delta", "reset"]
     assert len(error.stream_attempts) == 1
     assert error.stream_attempts[0]["error_kind"] == "transport_error"
+    assert error.stream_attempts[0]["exception_type"] == "ChunkedEncodingError"
+    assert error.stream_attempts[0]["error_reason"] == "response_stream_broken"
 
 
 @pytest.mark.parametrize("content", ["partial JSON", ""])
@@ -225,7 +245,8 @@ def test_reasoning_only_empty_reply_retries_without_becoming_content(monkeypatch
 
     assert len(attempts) == 2
     assert [attempt[1]["headers"]["Authorization"] for attempt in attempts] == [
-        "Bearer local-test-only", "Bearer local-test-only"
+        "Bearer local-test-only",
+        "Bearer local-test-only",
     ]
     assert attempts[0][1]["json"] == attempts[1][1]["json"]
     assert [kind for kind, _ in events] == ["reset", "delta", "reply"]

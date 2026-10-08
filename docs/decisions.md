@@ -50,3 +50,38 @@
 ## 2026-10-03 部署运行环境记录
 
 - 用户授权当前 main 与网站发布；服务器原 Python 3.10 不满足仓库 Python 3.12 要求。独立安装 CPython 3.12.15（PSF 许可）与 uv 0.12.22（MIT/Apache-2.0 许可）准备运行环境，uv 只用于运维和依赖安装，不加入应用 requirements。旧 Python/.venv 保留供回滚；应用及官网不新增依赖，精确已安装版本留存服务器发布目录，见 docs/plans/2026-10-03-main-release.md。
+
+## 2026-10-08 DeepSeek复核思考与输出额度
+
+- 用户授权先修DeepSeek，Jev替代待用户决定。Auditor继续使用官方deepseek-flash，明确reasoning_effort=low；来源/语义/覆盖审核max_tokens统一32768。保留思考、完整卷宗上下文、逐字来源与完整终包校验、原有时限及单次请求上限；截断仍作为未完成处理。依据实际失败input2423、completion16384、reasoning15525及官方默认high说明，详见 docs/plans/2026-10-08-jev-alternative-deepseek-settings.md。
+- 输出上限增加提供余量，不是承诺更快或整体质量通过。没有新第三方依赖。101项相关离线回归通过；一条历史q1原候选的真实来源核对完整返回并通过逐字检查，不是历史更正候选的精确重放，也不是整案测试。Jev、法律规则及人工审定边界保留。
+
+
+## 2026-10-08 PDF 和扫描件上传
+
+- 用户要求增加 PDF 并明确扫描件也支持。新增 pypdf（BSD-3-Clause）读取文本、pypdfium2（Apache-2.0/BSD-3-Clause 双许可，PDFium 及第三方许可随包）渲染、Pillow（MIT-CMU/HPND）编码图片，系统使用 Tesseract 与 tessdata_fast（Apache-2.0）本地 OCR。文件不发送给外部识别服务。
+- Material 现有 page/meta 字段直接保存物理页码和 OCR 来源，不改契约字段或来源放行条件；定位器读取实际页码。扫描文字提示人工对照原件；文字/扫描混合页采用整页 OCR，复杂版式、手写、金额识别准确率未评测。
+- 仅本地实现，部署需追加系统识别依赖；Dockerfile 已配置，镜像未构建。详细安装与限制见 docs/plans/2026-10-08-pdf-upload.md。
+
+
+## 2026-10-08 OCR发布与替代方案实测
+
+- 用户授权发布PDF/OCR及官网入口，已备份上线。研究环境另外采用RapidOCR3.9.2（Apache-2.0，模型来自PaddleOCR且有上游归属）、ONNX Runtime1.30.0（MIT）、OpenCV（Apache-2.0版本）进行同样本对照；未加入业务requirements或替换生产识别器。系统libgl1仅为研究OpenCV缺依赖而安装。具体模型与环境版本/hash保存在评测结果和发布日志。
+- 普通中文印刷样本RapidOCR识别更好，但默认横放和双栏顺序不合格；建议下一步评估整页方向纠正与版面处理，完整流程尚未验收。其他仓库仅文档核验，不引用官方性能为本项目指标；MinerU和Surya模型许可不能写成无条件Apache-2.0。详见docs/plans/2026-10-08-ocr-capability-and-github.md。
+
+
+## 2026-10-08 决策服务替换为百炼
+
+用户明确授权工程适配并替换；线上DECISION_PROVIDER=aliyun、decision-model-preview，使用用户业务空间北京systemone端点。Noul路由经显式相关/无关Choice取实际正类概率，保留0.12/0.65阈值，额外用原生confidence避免低置信负例被删除，缓存也保留该限制。并发2、48逻辑调用/60秒/12问题批次原预算保留；bridge单题，529按原有界重试上限处理。旧OpenRouter实现保留用于显式回滚，不自动双发。
+
+格式和速度通过不等于判断能力一致；部分无关原文仍待核保留，后续核查成本可能增加。没有新依赖或人工法律认证，模型权重来源未据服务厂商猜定，详见docs/plans/2026-10-08-aliyun-replacement.md。
+
+## 2026-10-08 扫描卷宗采用 RapidOCR
+
+按用户明确选择，生产以 RapidOCR3.9.2/ONNX Runtime1.30.0 替代扫描页Tesseract，RapidOrientation0.0.11整页纠正方向。采用本地固定SHA256模型，不在上传时联网下载；简单双栏排序、有网格表格逐行处理，保留原图坐标及人工核对提示。当前单进程服务串行扫描文件、每页子进程退出释放模型。RapidOCR及RapidOrientation wheel许可为Apache-2.0，ONNX Runtime为MIT，模型保留PaddleOCR上游归属；固定版本/hash见发布ocr-runtime.json。
+
+候选与生产合成印刷页实测改善，但复杂表格、多栏、手写及印章遮挡未验收。模型分数不是识别正确率，逐字引用验证也不保证OCR原文正确。详见docs/plans/2026-10-08-ocr-capability-and-github.md。
+
+## 2026-10-08 非模板卷宗与常见附件入口
+
+按用户首次上传也可解析的要求，Word增加附加结构/图片提取，逐文件检查无文字，文书标题优先于文件名并提供人工更正；识别依据记录在meta，未知保持其他，不冒充法律判断。新增openpyxl3.1.5（MIT）和xlrd2.0.2（BSD-3-Clause），服务器LibreOffice7.3.7.2按上游MPL2.0/LGPLv3+许可作独立系统转换器；xlwt1.3.0（BSD）只在研究环境生成测试XLS。扫描900秒总限、原文无损长段拆分解决排版/页数导致的读取超限，其他文件与法律预算保留。详见docs/plans/2026-10-08-document-formats-repair.md。

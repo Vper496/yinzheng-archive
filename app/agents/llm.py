@@ -16,7 +16,9 @@ from dataclasses import dataclass, field
 from threading import Timer
 from typing import Any, Callable, Iterator
 
+from ..cancellation import check_cancelled
 from ..config import MODEL_ROUTES, ModelRoute
+from ..diagnostics import exception_details, log_diagnostic
 
 
 @dataclass
@@ -316,7 +318,7 @@ def chat_iter(
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "temperature": route.temperature,
         "stream": True,  # 流式：字节持续到达，超时语义可靠且进度可见
-        # DeepSeek 的 thinking token 使用官方 max_tokens 默认值；GLM 继续用低思考档和显式预算。
+        # 调用方的显式额度包含思考及正文；未传额度才使用厂商默认值。
         **(
             {"max_tokens": max_tokens or 16_384}
             if route.provider == "zhipu"
@@ -325,7 +327,7 @@ def chat_iter(
         # 思考与正文共享 completion 预算；低思考档仍需显式上限和完整终包检查。
         **(
             {"reasoning_effort": route.reasoning_effort}
-            if route.provider == "zhipu" and route.reasoning_effort
+            if route.provider in {"zhipu", "deepseek"} and route.reasoning_effort
             else {}
         ),
         **({"response_format": {"type": "json_object"}} if json_mode else {}),
@@ -342,15 +344,14 @@ def chat_iter(
 
         def record_attempt() -> None:
             if not any(item is attempt_meta for item in attempts):
-                attempt_meta["elapsed_seconds"] = round(
-                    time.monotonic() - attempt_started, 3
-                )
+                attempt_meta["elapsed_seconds"] = round(time.monotonic() - attempt_started, 3)
                 attempt_meta["status"] = (
                     "completed"
                     if attempt_meta.get("error_kind") is None
                     else attempt_meta["error_kind"]
                 )
                 attempts.append(attempt_meta)
+                log_diagnostic(dict(attempt_meta))
                 if not attempt_meta["http_attempted"]:
                     return
                 _publish_model_attempt(
@@ -362,12 +363,23 @@ def chat_iter(
                         "http_attempted": True,
                         "http_status": attempt_meta.get("http_status"),
                         "error_kind": attempt_meta.get("error_kind"),
+                        **{
+                            key: attempt_meta[key]
+                            for key in (
+                                "exception_type",
+                                "cause_types",
+                                "error_reason",
+                                "failure_phase",
+                            )
+                            if key in attempt_meta
+                        },
                         "elapsed_seconds": attempt_meta["elapsed_seconds"],
                         "status": attempt_meta["status"],
                         "finish_reason": attempt_meta["finish_reason"],
                         "usage": dict(attempt_meta.get("usage", {})),
                     }
                 )
+
         try:
             collected: list[str] = []
             collected_chars = 0
@@ -377,11 +389,10 @@ def chat_iter(
                 record_attempt()
                 raise LLMStreamError("LLM 总 deadline 已耗尽", attempts)
             timeout = (
-                (15, 300)
-                if remaining is None
-                else (min(15.0, remaining), max(0.001, remaining))
+                (15, 300) if remaining is None else (min(15.0, remaining), max(0.001, remaining))
             )
             attempt_meta["http_attempted"] = True
+            check_cancelled()
             response_context = requests.post(
                 endpoints[route.provider],
                 headers={"Authorization": f"Bearer {key}"},
@@ -429,7 +440,9 @@ def chat_iter(
                             record_attempt()
                             if attempt_meta["content_seen"]:
                                 yield ("reset", None)
-                            raise LLMStreamError("Provider stream returned an error event", attempts)
+                            raise LLMStreamError(
+                                "Provider stream returned an error event", attempts
+                            )
                         _merge_usage(attempt_meta, chunk.get("usage"))
                         choices = chunk.get("choices")
                         if not isinstance(choices, list):
@@ -473,6 +486,7 @@ def chat_iter(
                 if timer is not None:
                     timer.cancel()
 
+            check_cancelled()
             if attempt_meta["finish_reason"] == "length":
                 attempt_meta["error_kind"] = "length_truncated"
                 record_attempt()
@@ -545,6 +559,7 @@ def chat_iter(
             requests.ConnectionError,
             requests.exceptions.ChunkedEncodingError,
         ) as e:
+            attempt_meta.update(exception_details(e, phase="http_stream"))
             attempt_meta["error_kind"] = (
                 "deadline_exceeded"
                 if deadline_at is not None and time.monotonic() >= deadline_at
@@ -567,6 +582,7 @@ def chat_iter(
                 attempts,
             ) from e
         except requests.HTTPError as e:
+            attempt_meta.update(exception_details(e, phase="http_stream"))
             attempt_meta["error_kind"] = "http_error"
             status = getattr(getattr(e, "response", None), "status_code", None)
             if isinstance(status, int):
@@ -575,6 +591,7 @@ def chat_iter(
             _attach_stream_attempts(e, attempts)
             raise
         except requests.RequestException as e:
+            attempt_meta.update(exception_details(e, phase="http_stream"))
             attempt_meta["error_kind"] = "request_error"
             record_attempt()
             _attach_stream_attempts(e, attempts)
@@ -582,6 +599,7 @@ def chat_iter(
         except LLMStreamError:
             raise
         except Exception as e:
+            attempt_meta.update(exception_details(e, phase="http_stream"))
             attempt_meta["error_kind"] = "unexpected_error"
             record_attempt()
             _attach_stream_attempts(e, attempts)

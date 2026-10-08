@@ -1,0 +1,310 @@
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@source "./";
+@source "../index.html";
+@source "../shell.html";
+@source "../public";
+
+/* Tailwind v4 class 暗色模式：.dark 挂在 <html> 上切换 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 原生滚动条/表单控件随主题变色（暗色下不再是白色默认条） */
+:root {
+  color-scheme: light;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dark { color-scheme: dark; }
+
+/* 高频主操作：轻按压反馈；保留原有颜色过渡 */
+.press-feedback {
+  transition: transform 100ms var(--ease-out), color 150ms ease, background-color 150ms ease;
+}
+.press-feedback:active:not(:disabled) {
+  transform: scale(0.985);
+  transition-duration: 150ms;
+}
+
+/* 条件渲染的错误提示：只淡入，不移动正文 */
+.upload-error { opacity: 1; transition: opacity 150ms var(--ease-out); }
+@starting-style {
+  .upload-error { opacity: 0; }
+}
+
+/* 主题令牌：白底极简（浅）/ 纯黑白中性灰阶（深） */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --color-brand: #b91c1c;
+  --color-brand-accent: #b91c1c;
+  --color-background: #ffffff;
+  --color-foreground: #0a0a0a;
+  --color-card: #ffffff;
+  --color-card-foreground: #0a0a0a;
+  --color-border: #e4e4e7;
+  --color-muted: #f4f4f5;
+  --color-muted-foreground: #62626b;
+  --color-primary: #171717;
+  --color-primary-foreground: #fafafa;
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #fafafa;
+}
+
+.dark {
+  --color-brand-accent: #f08085;
+  --color-background: #0a0a0a;
+  --color-foreground: #fafafa;
+  --color-card: #0e0e0e;
+  --color-card-foreground: #fafafa;
+  --color-border: #1f1f1f;
+  --color-muted: #101010;
+  --color-muted-foreground: #a3a3a3;
+  --color-primary: #fafafa;
+  --color-primary-foreground: #171717;
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #0a0a0a;
+}
+
+/* ================= 基础 ================= */
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* 全站键盘焦点统一用白色外框，深色细边保证浅色页面上也看得清。 */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 1px #171717;
+}
+
+/* ================= 进场浮现 ================= */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.d1 { animation-delay: 0.08s; }
+.d2 { animation-delay: 0.18s; }
+.d3 { animation-delay: 0.28s; }
+.d4 { animation-delay: 0.40s; }
+html.is-preloading:not(.is-home-return) .rise,
+html.is-preloading:not(.is-home-return) .sheen { animation-play-state: paused; }
+/* 工作台返回官网时，幕布下直接以最终状态绘制所有入场元素，不在揭幕后再上浮。 */
+html.is-home-return .rise { animation: none !important; opacity: 1; transform: none; }
+
+/* ================= 流光描边 ================= */
+
+@keyframes beam-rotate {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.beam-ring {
+  position: absolute;
+  inset: -1.5px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 9999px;
+  padding: 1.5px;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.beam-ring::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 62%,
+    #ffaa40 76%,
+    #ffd28a 82%,
+    #9c40ff 90%,
+    transparent 97%
+  );
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .beam-ring::before {
+    animation: beam-rotate 5s linear infinite;
+  }
+}
+.group:focus-visible .beam-ring::before {
+  animation: beam-rotate 5s linear infinite;
+}
+.dark .beam-ring::before {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 62%,
+    #737373 76%,
+    #fafafa 82%,
+    #525252 90%,
+    transparent 97%
+  );
+}
+
+/* 截图卡流光（圆角矩形版） */
+.beam-frame {
+  position: absolute;
+  inset: -1.5px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 13px;
+  padding: 1.5px;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.beam-frame::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 62%,
+    #ffaa40 76%,
+    #ffd28a 82%,
+    #9c40ff 90%,
+    transparent 97%
+  );
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: beam-rotate 6s linear infinite;
+}
+
+/* ================= 「据」字光泽 ================= */
+
+@keyframes sheen-move {
+  0%, 100% { background-position: 120% 0; }
+  50%      { background-position: -20% 0; }
+}
+.sheen {
+  background: linear-gradient(100deg, currentColor 40%, #71717a 50%, currentColor 60%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: sheen-move 7s ease-in-out infinite;
+}
+.dark .sheen {
+  /* 只覆盖渐变图，勿用 background 简写——会重置 clip/size 使文字裁剪失效 */
+  background-image: linear-gradient(100deg, currentColor 40%, #a3a3a3 50%, currentColor 60%);
+}
+
+/* ================= 两侧竖细线 ================= */
+
+.hairline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--color-border), transparent);
+}
+.hairline-l { left: 16px; }
+.hairline-r { right: 16px; }
+@media (min-width: 768px) {
+  .hairline-l { left: 40px; }
+  .hairline-r { right: 40px; }
+}
+
+/* ================= 鼠标柔光 ================= */
+
+.glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    460px circle at var(--mx, 50%) var(--my, 32%),
+    rgba(17, 17, 17, 0.05),
+    transparent 70%
+  );
+}
+.dark .glow {
+  background: radial-gradient(
+    460px circle at var(--mx, 50%) var(--my, 32%),
+    rgba(250, 250, 250, 0.06),
+    transparent 70%
+  );
+}
+
+/* ================= 明暗切换过渡 ================= */
+/* 首选 View Transitions：切换瞬间冻结旧画面，新旧两帧交叉淡入——
+   文字永远叠在完整画面上，不会经过「灰字灰底」的低对比中间态（不闪） */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: ease;
+}
+
+/* 兜底（不支持 View Transitions 的浏览器）：仅切换瞬间生效（ThemeToggle 挂 550ms），
+   颜色属性统一 0.45s 缓动，平时元素各自的 hover 过渡不受影响 */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition:
+    background-color 0.45s ease,
+    color 0.45s ease,
+    border-color 0.45s ease,
+    fill 0.45s ease,
+    stroke 0.45s ease,
+    box-shadow 0.45s ease,
+    opacity 0.45s ease !important;
+}
+
+/* ================= 极光背景（WebGL，暗色专属） ================= */
+/* 亮色模式白底不放荧光团：主题切换后停止调度帧，切回暗色时恢复 */
+html:not(.dark) .aurora-dark-only { opacity: 0; }
+
+/* ================= 点阵遮罩 ================= */
+
+.dot-mask {
+  -webkit-mask-image: radial-gradient(
+    640px circle at 50% 44%,
+    #000 0%,
+    transparent 75%
+  );
+  mask-image: radial-gradient(640px circle at 50% 44%, #000 0%, transparent 75%);
+}
+
+/* ================= 减少动态 ================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, fill, stroke, opacity !important;
+    transition-duration: 120ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .press-feedback:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

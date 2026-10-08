@@ -17,7 +17,7 @@ class ModelRoute:
     model: str           # 厂商模型名+版本（申报用）
     api_env: str         # 环境变量名（key 不入库）
     temperature: float = 0.2
-    reasoning_effort: str | None = None  # 智谱思考档：low/high/max（glm-5.3 系始终思考，low≈快速）
+    reasoning_effort: str | None = None  # 显式思考强度，避免厂商默认 high 耗尽输出预算
 
 
 def _load_env_file() -> None:
@@ -41,10 +41,13 @@ _load_env_file()
 MODEL_ROUTES: dict[str, ModelRoute] = {
     # 异构交叉审计：Builder 与 Auditor 必须不同厂商基座
     "builder":     ModelRoute("builder",     "zhipu",    "glm-5.3-flash",   "ZHIPU_API_KEY",    0.2, "low"),
-    "auditor":     ModelRoute("auditor",     "deepseek", "deepseek-flash",    "DEEPSEEK_API_KEY", 0.0),
+    "auditor":     ModelRoute("auditor",     "deepseek", "deepseek-flash",    "DEEPSEEK_API_KEY", 0.0, "low"),
     "adjudicator": ModelRoute("adjudicator", "zhipu",    "glm-5.3",         "ZHIPU_API_KEY",    0.3, "low"),
     "document":    ModelRoute("document",    "deepseek", "deepseek-4.1",    "DEEPSEEK_API_KEY", 0.4),
 }
+
+# 来源、语义与覆盖审核共用；思考与 JSON 正文共享此额度，仍拒绝截断回复。
+AUDITOR_MAX_TOKENS = 32_768
 
 # 双厂商标识（异构交叉审计的申报口径）
 CROSS_AUDIT_VENDORS = ("zhipu", "deepseek")
@@ -84,6 +87,9 @@ def model_readiness() -> dict[str, object]:
 
 def export_disclosure() -> dict:
     """Return configured route metadata without claiming independent legal verification."""
+    from .jev.provider import route_settings
+
+    decision = route_settings()
     builder = MODEL_ROUTES["builder"]
     auditor = MODEL_ROUTES["auditor"]
     return {
@@ -91,6 +97,7 @@ def export_disclosure() -> dict:
             {"role": r.role, "provider": r.provider, "model": r.model}
             for r in MODEL_ROUTES.values()
         ],
+        "decision_model": {"provider": decision["provider"], "model": decision["model"], "configured": bool(os.environ.get(decision["key_env"])), "reachability": "not_checked"},
         "readiness": model_readiness(),
         "review_model_routing": {
             "builder_provider": builder.provider,

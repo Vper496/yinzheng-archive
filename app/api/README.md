@@ -44,14 +44,21 @@ RunStore 使用标准库 SQLite，默认保存于 `data/runs.sqlite3`，可用 `
 500 个事件。正在运行的任务永不因历史保留上限而淘汰。重启会把未结束任务标为
 `interrupted`，不续接模型调用；会话 ID、罪名、冻结材料和会话权限关联随运行持久化。
 
-API 进程仅启动 1 个 review worker，并接受最多 4 个排队运行；满额时 `POST runs` 返回
-429。文书生成另限制为同一进程 1 个并发。**部署须使用一个 ASGI worker**；SQLite
-持久化跨重启状态，但本阶段没有跨进程任务队列/worker 所有权协调。文书产物保留在
+API 进程为真实与 Mock 分别启动 1 个 review worker，各接受最多 4 个排队运行；真实长任务
+不阻塞 Mock，满额时 `POST runs` 返回429。文书生成另限制为同一进程 1 个并发。
+**部署须使用一个 ASGI worker**；同库执行锁拒绝第二个执行服务。RunStore构造只加载，
+真正服务启动取得执行锁后才恢复未完成状态；没有跨进程任务队列。文书产物保留在
 进程内存，重启后按 404 处理。`web/` 目录存在时自动同源挂载（P1 前端，免 CORS）。
 
 SSE 保留每运行最后 500 个真实序号事件，`Last-Event-ID` 按 `seq` 重放。请求游标早于
 保留窗口时先发 `event: gap`（带最早/最新可用序号及运行详情重取路径）；`done`、
-`error` 和 `interrupted` 终态由持久状态发送，不依赖仍在 ring 中的事件。
+`error`、`interrupted` 和 `cancelled` 终态由持久状态发送，不依赖仍在 ring 中的事件。
+
+`GET /api/v1/runs?case_id=A` 返回正式案例运行摘要；匿名卷宗用 `session_id` 筛选且必须
+提交该会话的 `X-Session-Token`，默认列表不包含匿名运行。`POST /api/v1/runs/{id}/cancel`
+取消排队任务并释放容量，执行中先为 `cancelling`，当前HTTP返回且子线程停止后才为
+`cancelled`。摘要与运行详情含 `queue_position`（排队时从1开始）、`current_stage`、
+`created_at`、`started_at`、`updated_at`。Scoped通过 `review_progress` 逐候选推送真实进度。
 
 上传最多 20 个 docx、单文件 10 MiB、单批 25 MiB、解析后总文本 1,000,000 字符；文件名
 规范排序后分配材料序号，同批重复文件名会拒绝。更新正式案例要求配置并提交

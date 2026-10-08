@@ -19,6 +19,10 @@ from typing import Any
 
 import requests
 
+from ..cancellation import check_cancelled
+from ..diagnostics import exception_details, log_diagnostic
+from .provider import prepare_request, restore_answers, route_settings
+
 URL = "https://openrouter.ai/api/alpha/decisions"
 _sessions = threading.local()
 _SAFE_USAGE_FIELDS = {
@@ -102,10 +106,14 @@ def transient_error(error: Exception) -> bool:
     if response is None:
         return False
     metadata = error_metadata(response)
-    return response.status_code == 429 or (
-        response.status_code == 402
-        and metadata.get("limit_source") == "openrouter_in_flight_budget"
-        and metadata.get("reason") == "in_flight_budget_exhausted"
+    return (
+        response.status_code == 429
+        or (response.status_code == 529 and os.environ.get("DECISION_PROVIDER") == "aliyun")
+        or (
+            response.status_code == 402
+            and metadata.get("limit_source") == "openrouter_in_flight_budget"
+            and metadata.get("reason") == "in_flight_budget_exhausted"
+        )
     )
 
 
@@ -136,7 +144,11 @@ class RequestBudget:
     ):
         if concurrency < 1 or not math.isfinite(interval_s) or interval_s < 0:
             raise ValueError("Invalid Jev scheduling settings")
-        self.path = path or Path(tempfile.gettempdir()) / "yinzheng-openrouter-budget-v1.sqlite3"
+        self.path = path or Path(tempfile.gettempdir()) / (
+            "yinzheng-decision-aliyun-budget-v1.sqlite3"
+            if os.environ.get("DECISION_PROVIDER") == "aliyun"
+            else "yinzheng-openrouter-budget-v1.sqlite3"
+        )
         self.concurrency = concurrency
         self.interval_s = interval_s
         self.queue_timeout_s = queue_timeout_s
@@ -219,15 +231,17 @@ def perform_http(body: dict, timeout_s: float) -> _HTTPResult:
         raise requests.ReadTimeout("Jev request deadline expired before HTTP dispatch")
     if not hasattr(_sessions, "session"):
         _sessions.session = requests.Session()
+    route = route_settings()
+    prepared, adapted = prepare_request(body, route["provider"])
     started = time.monotonic()
     response = _sessions.session.post(
-        URL,
+        route["url"],
         headers={
-            "Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY', '')}",
+            "Authorization": f"Bearer {os.environ.get(route['key_env'], '')}",
             "HTTP-Referer": "https://yinzheng.local",
             "X-Title": "yinzheng",
         },
-        json=body,
+        json=prepared,
         timeout=(timeout_s / 2, timeout_s / 2),
         stream=True,
     )
@@ -250,7 +264,7 @@ def perform_http(body: dict, timeout_s: float) -> _HTTPResult:
         response._content = b"".join(chunks)
         response._content_consumed = True
         response.raise_for_status()
-        payload = response.json()
+        payload = restore_answers(response.json(), adapted)
     except requests.HTTPError as error:
         try:
             details = response.json().get("error", {}).get("metadata", {})
@@ -305,18 +319,27 @@ def post_decisions(
         "http_elapsed_s": 0.0,
         "elapsed_s": 0.0,
     }
+    phase = "deadline"
+    queue_started = None
+    queue_accounted = True
     try:
         for attempt in range(config["max_retries"] + 1):
+            check_cancelled()
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("Jev request deadline expired")
+            phase = "queue"
+            queue_accounted = False
             queue_started = time.monotonic()
             try:
                 with budget.permit(remaining, deadline_monotonic=deadline):
                     observation["queue_wait_s"] += time.monotonic() - queue_started
+                    queue_accounted = True
                     remaining = deadline - time.monotonic()
                     if remaining <= 0.002:
                         raise TimeoutError("Jev request deadline expired in queue")
+                    check_cancelled()
+                    phase = "http"
                     observation["attempts"] += 1
                     request_started = time.monotonic()
                     try:
@@ -337,9 +360,10 @@ def post_decisions(
                             _notify_attempt(
                                 observer,
                                 {
-                                    "provider": "openrouter",
+                                    "provider": os.environ.get("DECISION_PROVIDER", "openrouter"),
                                     "model": body.get("model") if isinstance(body, dict) else None,
                                     "success": False,
+                                    **exception_details(error, phase="http"),
                                     "http_status": status,
                                     "usage": usage,
                                     "elapsed_s": elapsed,
@@ -355,11 +379,15 @@ def post_decisions(
                         else:
                             payload = sent
                             status = None
-                            usage = _safe_usage(payload.get("usage")) if isinstance(payload, dict) else {}
+                            usage = (
+                                _safe_usage(payload.get("usage"))
+                                if isinstance(payload, dict)
+                                else {}
+                            )
                         _notify_attempt(
                             observer,
                             {
-                                "provider": "openrouter",
+                                "provider": os.environ.get("DECISION_PROVIDER", "openrouter"),
                                 "model": body.get("model") if isinstance(body, dict) else None,
                                 "success": True,
                                 "http_status": status,
@@ -368,6 +396,7 @@ def post_decisions(
                                 "attempt": observation["attempts"],
                             },
                         )
+                        check_cancelled()
                         return payload
                     finally:
                         observation["http_elapsed_s"] += time.monotonic() - request_started
@@ -392,7 +421,22 @@ def post_decisions(
                 raise
         raise RuntimeError("Unreachable retry state")
     except Exception as error:
+        if not queue_accounted and queue_started is not None:
+            observation["queue_wait_s"] += time.monotonic() - queue_started
+        observation.update(exception_details(error, phase=phase))
+        response = getattr(error, "response", None)
+        observation["http_status"] = getattr(
+            response, "status_code", getattr(error, "_jev_http_status", None)
+        )
         observation["elapsed_s"] = time.monotonic() - started
+        log_diagnostic(
+            {
+                "provider": os.environ.get("DECISION_PROVIDER", "openrouter"),
+                "model": body.get("model"),
+                "success": False,
+                **observation,
+            }
+        )
         try:
             error.transport_observation = dict(observation)
         except Exception:

@@ -10,6 +10,29 @@ import pytest
 import requests
 
 from app.jev.transport import RequestBudget, error_metadata, post_decisions, retry_after
+from app.cancellation import ReviewCancelled, cancellation_scope
+
+
+def test_cancel_before_decision_send_and_after_failure_prevents_paid_retry():
+    import threading
+
+    cancelled = threading.Event()
+    budget = Budget()
+    calls = []
+
+    def send(body, timeout):
+        calls.append(body)
+        cancelled.set()
+        raise failure(402, temporary=True, header="0.01")
+
+    with cancellation_scope(cancelled.is_set):
+        with pytest.raises(ReviewCancelled):
+            post_decisions({"model": "test"}, 2, budget=budget, send=send)
+        assert len(calls) == 1
+        assert not budget.held
+        with pytest.raises(ReviewCancelled):
+            post_decisions({"model": "test"}, 2, budget=budget, send=send)
+        assert len(calls) == 1
 
 
 def test_http_response_size_limit_rejects_body_and_closes_transport(monkeypatch):
@@ -245,3 +268,33 @@ def test_full_queue_times_out_without_stealing_a_live_lease(tmp_path):
         with pytest.raises(TimeoutError, match="scheduling queue"):
             with budget.permit(2):
                 pytest.fail("The active lease must not be stolen")
+
+
+def test_failure_diagnostics_keep_read_timeout_type_without_secret_text():
+    events = []
+
+    def send(body, timeout):
+        raise requests.ReadTimeout("Bearer PRIVATE_KEY request_body=PRIVATE_MATERIAL")
+
+    with pytest.raises(requests.ReadTimeout) as caught:
+        post_decisions({"model": "test"}, 2, budget=Budget(), send=send, observer=events.append)
+    assert events[0]["exception_type"] == "ReadTimeout"
+    assert events[0]["error_reason"] == "read_timeout"
+    assert caught.value.transport_observation["attempts"] == 1
+    assert "PRIVATE" not in json.dumps(events + [caught.value.transport_observation])
+
+
+def test_queue_failure_diagnostics_account_wait_without_http(tmp_path):
+    budget = RequestBudget(tmp_path / "diagnostic.sqlite", interval_s=0)
+    budget.cool_down(1)
+
+    def send(body, timeout):
+        pytest.fail("Queued request must never reach HTTP")
+
+    with pytest.raises(TimeoutError) as caught:
+        post_decisions({"model": "test"}, 0.05, budget=budget, send=send)
+    observed = caught.value.transport_observation
+    assert observed["attempts"] == 0
+    assert observed["failure_phase"] == "queue"
+    assert observed["error_reason"] == "queue_timeout"
+    assert observed["queue_wait_s"] >= 0.04

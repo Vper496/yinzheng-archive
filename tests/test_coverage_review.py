@@ -165,7 +165,7 @@ def _review(
 def test_unreviewed_rule_keeps_verdict_null_after_successful_fact_id_review():
     result, calls = _review()
 
-    assert PROMPT_VERSION == "coverage-review-v1-fact-registry-rule-ids"
+    assert PROMPT_VERSION == "coverage-review-v2-explicit-output-contract"
     assert "只返回ID，代码将回填原文" in SYSTEM
     assert len(calls) == result.calls == 1
     assert calls[0]["user"]["rule_status"] == "legacy_unreviewed"

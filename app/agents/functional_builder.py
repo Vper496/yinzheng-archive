@@ -11,11 +11,12 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, TypeVar
 
+from ..diagnostics import exception_details, log_diagnostic
 from ..jev.context_router import ContextRouter, routing_event
 from ..schemas import Citation, Finding
 from . import builder, llm
 
-PROMPT_VERSION = "functional-builder-v10-budgeted-drafts"
+PROMPT_VERSION = "functional-builder-v11-extract-repair"
 T = TypeVar("T")
 APPLICABILITY_STATUSES = {"applicable", "not_applicable", "uncertain"}
 FACT_BATCH_SOURCE_CHARS = 20_000
@@ -86,6 +87,8 @@ FACT_SYSTEM = (
     "明确缺少或未查清的事项，以及更正、说明、正常手续和模拟字段的用途。"
     "言词材料只说某人陈述了什么，不把其陈述当成已证明事实。"
     "每条事实尽量只谈一个对象的一项属性，引用逐字原文；不能创造编号或页码。"
+    "quoted_text必须是对应text中连续出现的完整片段，标点、空格、换行也照抄；"
+    "不得用省略号拼接两段原文，也不得将概括或改写当作引文。"
     "kind可用event/number/identifier/procedure/unresolved/context。"
     '只输出JSON：{"read_material_ids":["所有读过的段落编号"],"facts":['
     '{"subject":"对象","aspect":"属性","claim":"忠于原文的事实",'
@@ -686,6 +689,8 @@ def build(
             reason_code = error.budget_name
         else:
             reason_code = type(error).__name__
+        diagnostics = exception_details(error, phase=phase)
+        log_diagnostic({"role": "builder", "task": phase, **diagnostics})
         value = checkpoint(phase, "incomplete", reason_code)
         status_event = {
             "stage": "builder",
@@ -696,6 +701,7 @@ def build(
                 "phase": phase,
                 "task": phase,
                 "reason_code": reason_code,
+                **diagnostics,
                 "calls": budget_state["calls"],
             },
             "message": f"GLM 功能任务未完成：{phase}（{reason_code}）",
@@ -728,7 +734,14 @@ def build(
                     if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
                         details[detail_key] = details.get(detail_key, 0) + count
 
-    def call(phase: str, system: str, payload: dict, validate: Callable[[dict], T]) -> T:
+    def call(
+        phase: str,
+        system: str,
+        payload: dict,
+        validate: Callable[[dict], T],
+        *,
+        repair_attempt: int = 0,
+    ) -> T:
         nonlocal provider, model
         ensure_run_budget(phase)
         request_text = json.dumps(payload, ensure_ascii=False)
@@ -793,6 +806,7 @@ def build(
             "max_tokens": token_cap,
             "usage": {},
             "status": "in_progress",
+            "repair_attempt": repair_attempt,
         }
         model_calls.append(call_record)
         call_started = time.monotonic()
@@ -803,6 +817,7 @@ def build(
             "max_tokens": token_cap,
             "max_attempts": 1,
         }
+        validating = False
         try:
             try:
                 signature = inspect.signature(model_chat)
@@ -863,12 +878,14 @@ def build(
                     active_budget.total_output_chars,
                     budget_state["output_chars"],
                 )
+            validating = True
             value = validate(_object(reply))
         except BuilderIncompleteError:
             raise
         except Exception as exc:
             call_record["elapsed_seconds"] = round(time.monotonic() - call_started, 3)
             call_record["status"] = "failed"
+            call_record.update(exception_details(exc, phase=phase))
             if hasattr(exc, "stream_attempts"):
                 call_record["stream_attempts"] = safe_copy(exc.stream_attempts)
             emit_event(
@@ -880,6 +897,7 @@ def build(
                         "task": phase,
                         "calls": budget_state["calls"],
                         "output_valid": False,
+                        **exception_details(exc, phase=phase),
                         "reason_code": (
                             exc.budget_name
                             if isinstance(exc, BuilderBudgetExceeded)
@@ -889,6 +907,34 @@ def build(
                     "message": f"GLM 输出未完成或校验未通过：{phase}",
                 }
             )
+            # Only extraction formatting/grounding failures may be regenerated once.
+            # The replacement is checked against the same untouched source and budgets.
+            if (
+                phase == "extract"
+                and validating
+                and isinstance(exc, ValueError)
+                and not repair_attempt
+            ):
+                emit_event(
+                    {
+                        "stage": "builder",
+                        "event_type": "builder_progress",
+                        "payload": {"mode": "functional", "task": phase, "repair_attempt": 1},
+                        "message": "抽取结果未通过原文校验，正在按原文重新抽取一次",
+                    }
+                )
+                repair_payload = {
+                    **payload,
+                    "repair_instruction": (
+                        "上次输出未通过校验："
+                        + str(exc)
+                        + "。请重新生成本批次完整JSON，不沿用上次引文。"
+                        "read_material_ids逐一列出全部输入段落；每条quoted_text必须直接复制"
+                        "对应段落text的连续片段，保留标点和空白，不能拼接、概括或改写。"
+                        "不得删掉输入段落或编造事实。"
+                    ),
+                }
+                return call(phase, system, repair_payload, validate, repair_attempt=1)
             raise stop_incomplete(phase, exc) from None
         call_record["status"] = "validated"
         emit_event(
@@ -1151,6 +1197,9 @@ def build(
                     "checks": element.get("checks", []),
                 },
                 "fact_ids": linked,
+                # Review the delivered packet independently; an empty model-selected
+                # relevance list must not erase the source scope for the next reviewer.
+                "review_scope_fact_ids": [fact["fact_id"] for fact in selected_facts],
                 "candidate_ids": [
                     f"c{index}"
                     for index, candidate in enumerate(candidates)
