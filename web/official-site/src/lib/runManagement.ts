@@ -42,3 +42,20 @@ export function latestProgressMessage(events: PipelineEvent[]): string {
     ["builder_progress", "review_progress", "stage_started"].includes(event.event_type)
     && typeof event.message === "string" && event.message.trim())?.message || "";
 }
+
+
+// Only server candidate lifecycle events can establish numeric progress.
+export function candidateProgress(events: PipelineEvent[], stage: string): { completed: number; total: number } | null {
+  if (!["auditor", "scoped_review"].includes(stage)) return null;
+  for (const event of [...events].reverse()) {
+    const payload = event.payload;
+    if (event.event_type !== "review_progress" || payload?.task !== "candidate"
+      || !["started", "processed"].includes(String(payload.status))) continue;
+    const index = payload.candidate_index;
+    const total = payload.candidates;
+    if (typeof index !== "number" || typeof total !== "number" || !Number.isInteger(index)
+      || !Number.isInteger(total) || total <= 0 || index < 1 || index > total) continue;
+    return { completed: payload.status === "processed" ? index : index - 1, total };
+  }
+  return null;
+}

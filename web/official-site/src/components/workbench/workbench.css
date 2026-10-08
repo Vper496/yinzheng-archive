@@ -82,3 +82,23 @@
 @media (prefers-reduced-motion:reduce) { .wb-app *,.wb-sheet-dialog * { scroll-behavior:auto !important; }.wb-button:active,.wb-button-secondary:active,.wb-icon-button:active { transform:none !important; } }
 @media (prefers-contrast:more) { .wb-app,.wb-sheet-dialog { --wb-secondary:var(--wb-text); }.wb-card,.wb-sidebar,.wb-sheet { border-color:var(--wb-secondary); } }
 }
+
+
+.wb-run-waiting { border: 1px solid color-mix(in srgb, var(--wb-accent) 25%, transparent); border-radius: 16px; padding: 20px; background: color-mix(in srgb, var(--wb-accent) 5%, var(--wb-surface)); }
+.wb-run-waiting-heading { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.wb-run-waiting-copy { flex: 1; min-width: 160px; }
+.wb-run-waiting-copy strong { font-size: 17px; }
+.wb-run-waiting-copy p { margin-top: 4px; font-size: 13px; color: var(--wb-secondary); }
+.wb-run-spinner { width: 30px; height: 30px; flex-shrink: 0; border: 3px solid color-mix(in srgb, var(--wb-accent) 20%, transparent); border-top-color: var(--wb-accent); border-radius: 50%; animation: wb-run-spin 1s linear infinite; }
+.wb-run-clock { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--wb-accent); }
+.wb-run-track { height: 6px; margin: 18px 0 12px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--wb-accent) 12%, transparent); }
+.wb-run-track span { display: block; height: 100%; width: 100%; background: var(--wb-accent); border-radius: inherit; transform-origin: left; transition: transform 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)); }
+.wb-run-track-indeterminate span { width: 35%; animation: wb-run-scan 2s linear infinite; }
+.wb-run-waiting-note, .wb-run-waiting-message, .wb-run-waiting-warning { font-size: 13px; margin-bottom: 8px; line-height: 1.6; }
+.wb-run-waiting-warning { color: var(--wb-secondary); }
+@keyframes wb-run-spin { to { transform: rotate(360deg); } }
+@keyframes wb-run-scan { from { transform: translateX(-100%); } to { transform: translateX(286%); } }
+@media (prefers-reduced-motion: reduce) {
+  .wb-run-spinner, .wb-run-track-indeterminate span { animation: none; }
+  .wb-run-track span { transition: none; }
+}

@@ -11,3 +11,5 @@
 
 - 2026-10-08 运行恢复：正式案例只持久化工作区对应 run_id，不存原文/结果/口令；刷新恢复必须取该运行冻结原文，不能用当前目录材料替代历史来源。queued/running/cancelling 都是活跃态，cancelled 不是正常 done；SSE取消应正常收尾而非报网络失败。
 - 阶段展示优先使用新收到的实际阶段事件，不能让恢复时的 initial.current_stage 永久遮住后续进度；新建任务要读真实管理状态，不能将排队假显示为执行中。超过60秒无新消息只提示等待与可取消，不猜预计耗时或进度百分比。
+
+- 2026-10-08 等待反馈：工作台颜色使用 --wb-accent/--wb-surface/--wb-secondary，不能用未定义的 --primary；浏览器实测曾出现文字正常但进度条与转圈透明。候选进度只读取 review_progress 的 candidate started/processed，完成候选不代表整案完成；后续阶段切回不定进度。

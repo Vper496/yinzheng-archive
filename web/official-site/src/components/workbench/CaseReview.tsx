@@ -1,3 +1,4 @@
+import { RunWaitingState } from "./RunWaitingState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, FileText, FolderOpen, ListChecks, Play, ShieldCheck } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -5,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { DetailSheet, EmptyState, PageIntro, SegmentedControl } from "@/components/workbench/workbench-ui";
 
 import { clearRunCache, getCachedRun, setCachedRun, rememberRun, rememberedRun } from "@/lib/runCache";
-import { applyRunManagementEvent, latestProgressMessage, latestRunStage, isActiveRun, retrievalWarnings as getRetrievalWarnings } from "@/lib/runManagement";
+import { candidateProgress, applyRunManagementEvent, latestProgressMessage, latestRunStage, isActiveRun, retrievalWarnings as getRetrievalWarnings } from "@/lib/runManagement";
 import { reviewDisplayFindings, type ReviewFinding as Finding } from "@/lib/reviewPresentation";
 
 import {
@@ -1116,11 +1117,11 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
             <span className="wb-muted">待核：{runResult.pending_review.length} 项</span>
             {runResult.mock && <span className="wb-badge">Mock 演示</span>}
           </div>
-          <p className="wb-muted">运行编号：{runResult.run_id || "正在创建"}{running && ` · 已等待 ${waitSeconds} 秒`} {runResult.status === "queued" && `· 等待执行${typeof runResult.queue_position === "number" ? `，队列第 ${runResult.queue_position} 位` : ""}`}</p>
-          {running && <p className="wb-muted">当前阶段：{currentStage}。真实模式耗时取决于模型响应，暂不能给出准确预计时间；刷新后可恢复本轮。</p>}
-          {running && progressMessage && <p role="status" className="text-sm">{progressMessage}</p>}
-          {running && quietSeconds >= 60 && <p role="status" className="text-sm text-amber-700">已有 {quietSeconds} 秒没有新阶段消息，模型可能仍在响应。可继续等待或取消；这不代表运行已经完成。</p>}
-          {runResult.status === "cancelling" && <p role="status" className="text-sm text-amber-700">已请求取消，当前模型请求结束或超时后停止；不会继续后续阶段。</p>}
+          <p className="wb-muted">运行编号：{runResult.run_id || "正在创建"}</p>
+          {running && <RunWaitingState status={runResult.status} mock={runResult.mock === true}
+            stage={currentStage} seconds={waitSeconds} quietSeconds={quietSeconds}
+            message={progressMessage} queuePosition={runResult.queue_position}
+            progress={candidateProgress(events, latestRunStage(events, runResult))} />}
           <p className="wb-muted">{runResult.mock ? "下方展示预置的 Mock 示例结论，可查看引用原文与补证方向；示例未执行语义复核，仍保留为待核事项。" : "案审记录与规则覆盖状态仍需办案人员核定；结果存在或服务端运行结束都不代表全部结论已确认。"}</p>
           {!!runResult.seq_gaps.length && (
             <p role="status" className="text-sm text-amber-700 dark:text-amber-300">
@@ -1195,7 +1196,7 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
           <EmptyState
             icon={<ListChecks size={28} strokeWidth={1.5} />}
             title={running ? "正在核对卷宗" : record ? (tab === "all" ? "本轮未输出审查结论" : "没有此类结论") : "准备好，开始审查"}
-            description={running ? "通过审计的结论会逐条出现在这里。" : record ? (tab === "all" ? "仍需结合卷宗由办案人员复核。" : undefined) : "审查结果将按缺口、冲突和程序瑕疵整理。"}
+            description={running ? "上方显示当前阶段和等待时间，核对完成后会显示结果。" : record ? (tab === "all" ? "仍需结合卷宗由办案人员复核。" : undefined) : "审查结果将按缺口、冲突和程序瑕疵整理。"}
           />
         ) : (
           <div className="divide-y divide-border/70">
@@ -1369,3 +1370,4 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
     </div>
   );
 }
+

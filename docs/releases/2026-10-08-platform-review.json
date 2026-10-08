@@ -58,7 +58,7 @@
   "frontend_artifact_sha256": {
     "favicon.svg": "524df72db0c7076554f06d8e5da57c4aca80062fd3d7f4087e4fe465b3de4a48",
     "index.html": "7a3982f1a00a37af89e7626d554b538e51c47ab6aa64f19c0b33a4c50c9c8d79",
-    "shell.html": "3035c911b151827393001ad6ee88f61423c6241a3014bb5ecf7232492499576c",
+    "shell.html": "3623a5075177f25498ec81135e43ea6ece94665ad803d32f966eba9c99d269ec",
     "shot-events.png": "ce0af1bc15a55b08a950e332d5acc5507c0f8fe801976f1b26b12d9a0061bfa8",
     "shot-findings.png": "164cf09eb1f8270501fad4a6f86cc9cf3af8a2d7d1cc5323b6abbc561ebf5c26",
     "shot-full.png": "364dd7d7dfad94b8bc390e5151537526195d432dca3972960de9b2f7cbc93ba5",
@@ -68,15 +68,15 @@
     "assets/loading-BBouvEx7.js": "6707b678967e002bcb40917404c08da81f48db7095a4a8d7737fe966ca0ef83a",
     "assets/loading-DE9oDzg9.css": "a1f6137965e23da02d5d2ca826d44ad072e498a622900b4ccb046c1316e01d5e",
     "assets/main-CrNMK5mg.js": "322e26a3f891fa8e1077ce417271452198a466d8eb6f63cb801857cf49a7ff6b",
-    "assets/shell-Bq7lj_zx.css": "19729de080e89c70284ef85d5018ed37f2ead2d820faa119107da06e21be7c32",
-    "assets/shell-DyWyu4kQ.js": "b70d5f6a24f7f1a2d8a4134b98c62228bb9d2cbb61a70dd94e1b6d8d44aa16bd",
+    "assets/shell-BIAm4UNk.js": "eadd8e44693626da2e73b4d8bca266dc1b63429ccb4a09d6d9b2c7c692a08ea0",
+    "assets/shell-uEi_Hr3e.css": "09b863c1c63792ef0038d51b3cb431a9c35373ca18c413bc400ba8e8c27591b5",
     "licenses/motion-primitives.txt": "8ca1a5ee043f211ca4ab5a1e0533c837f986de340cde2f1f27c0b8b5961ee7d2"
   },
   "frontend_source": "web/official-site",
   "public_url": "http://49.233.87.80",
   "backend_service": "yinzheng-api.service",
   "api_upstream": "http://127.0.0.1:8001",
-  "frontend_verification": "19 tests, TypeScript, clean npm ci/build; independent frontend and repository frontend artifacts identical",
+  "frontend_verification": "21 tests, TypeScript, production build; waiting panel browser preview and CSS animation verified; no new paid real run",
   "real_run": "A-28a6f613",
   "real_run_technical_status": "complete; result unverified / 0 findings / 5 pending; about 21m5s",
   "browser_click_verification": "not completed; automation connection unavailable"
