@@ -463,6 +463,7 @@
 
 #### 八项案审问题并行整改（2026-10-08）
 
+- nginx_upload：B黑盒发现212KB通过/1.44MB被Nginx413拒绝。Root确认无client_max_body_size，2.23MiB扫描样本公网复现HTML413；备份后server设32m，nginx -t通过并热加载，未重启后端。扫描样本200、9段ocr、全文79.5万元命中、会话删除200；11MiB单文件和3×9MiB批次均应用JSON413/upload_limit。补docker/nginx-yinzheng.conf、部署说明、无模型调用的HTTP验证脚本及公开证据JSON。首次文字断言误读上传preview，修为会话口令读取全文后通过，不修改解析代码。
 - source_release：用户追加要求提交/推送及确认网页后端版本，整理已发布模型修复/八项整改/PDF-OCR及非模板解析源码与测试；官网源码归入web/official-site，固定Tailwind扫描范围，两目录构建15产物一致，19:39只发布官网、未重启后端。51后端Python文件与线上一致，public health同服务、Nginx确实转发8001。提交使用fix/platform-review-release-20261008分支，不改main；源码/产物清单docs/releases/2026-10-08-platform-review.json。
 - final_verification：执行锁、取消传播、逐条进度、候选数期限已上线；17:41再次发布Scoped严格校验一次重生成及具体异常、coverage要件数期限，108项隔离相关测试通过。历史q7/q16真实重放6调用全部合法；全新A-28a6f613约21分5秒结束、Scoped49调用全部合法、所有技术阶段complete，0放行/5待核，completion unverified仅保留人工规则审核及待核口径。八项工程整改已验收，不承诺实时十余秒或法律准确率；浏览器点击验证仍受工具连接限制。
 - final_routing：19:22只发布context_router事实包阈值优化，23项相关回归及生产历史67事实卡完整保留/0调用验证通过，四个最终补丁文件哈希与health复核通过。真实整案在此优化前完成；这项只减少分拣开销，不改变原已保留的输入。没有覆盖另一聊天上传/官网改动。

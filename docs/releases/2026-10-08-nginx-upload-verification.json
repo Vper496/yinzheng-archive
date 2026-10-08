@@ -1,0 +1,47 @@
+{
+  "phase": "after",
+  "valid_large_scan": {
+    "file_bytes": [
+      2342383
+    ],
+    "request_bytes": 2342683,
+    "status": 200,
+    "content_type": "application/json",
+    "elapsed_s": 3.711,
+    "materials": 9,
+    "origins": [
+      "ocr"
+    ],
+    "expected_text_present": true,
+    "delete_status": 200
+  },
+  "single_over_10_mib": {
+    "file_bytes": [
+      11534336
+    ],
+    "request_bytes": 11534634,
+    "status": 413,
+    "content_type": "application/json",
+    "elapsed_s": 0.088,
+    "error": {
+      "detail": "单个文件超过 10 MiB 上传上限",
+      "code": "upload_limit"
+    }
+  },
+  "batch_over_25_mib": {
+    "file_bytes": [
+      9437184,
+      9437184,
+      9437184
+    ],
+    "request_bytes": 28312154,
+    "status": 413,
+    "content_type": "application/json",
+    "elapsed_s": 0.794,
+    "error": {
+      "detail": "单次上传总量超过 25 MiB 上限",
+      "code": "upload_limit"
+    }
+  },
+  "passed": true
+}

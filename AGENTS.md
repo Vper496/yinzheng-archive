@@ -2,6 +2,9 @@
 
 ## 2026-10-08 线上诊断经验
 
+- Nginx未配置client_max_body_size时默认1 MiB，会先于应用10 MiB单文件/25 MiB单批限制拒绝真实扫描件。站点server设置32m，为25 MiB附件及multipart头留空间；应用限制保持不变。只执行nginx -t和reload，无需重启后端。线上2.23 MiB扫描件200/ocr、11 MiB单文件及27 MiB批次应用JSON413已验证，见docker/nginx-yinzheng.conf与docs/releases/2026-10-08-nginx-upload-verification.json。
+- 匿名上传返回的materials是50字符preview，不包含完整text；核验OCR文字须携X-Session-Token读取/materials/{id}，不要因preview中没有text就认定解析失败。测试session_token只保留内存，成功或读取失败后都要清理会话，不入日志/版本证明。
+
 - 2026-10-08 Jev再次核验：独立进程绕过本地调度，固定6次HTTP全成功；案例A同一12问题批次在2秒/8秒两档各2次均成功。不能据旧零HTTP失败判定供应商API不稳定，也不能由这组小样本宣称长期稳定或8秒更优。来源脚本/结果在tests/evals，结论见 `docs/plans/2026-10-08-jev-transport-confirmation.md`。
 
 - DeepSeek截断应先看厂商usage：本次input2423、completion16384、reasoning15525，命中Scoped显式输出上限，不是上下文超长。当前DeepSeek默认开启high思考，temperature=0在思考模式不生效；底层注释说默认预算不代表调用方未传max_tokens。官方依据与国内TypeSafe决策API替代资料见 `docs/plans/2026-10-08-jev-alternative-deepseek-settings.md`。

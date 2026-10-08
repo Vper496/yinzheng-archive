@@ -17,11 +17,17 @@ docker compose --env-file .env -f docker/docker-compose.yml up -d --build
 ## 运行边界
 
 - 容器以 Uvicorn `--workers 1` 启动。进程内案审执行器有 1 个 worker 和最多 4 个排队运行；当前没有跨进程队列或 worker 所有权协调。
-- 单次上传最多 20 个 docx；单文件 10 MiB、单批 25 MiB、解析后总文本 1,000,000 字符。输入超限会拒绝处理。
+- 单次上传最多 20 个受支持文档（DOCX/PDF及其他已接入格式）；单文件 10 MiB、单批 25 MiB、解析后总文本 1,000,000 字符。输入超限会拒绝处理。
 - 服务重启会把未结束的运行标为 `interrupted`，不会续接模型请求。文书产物目前保存在进程内存，重启后原文书 ID 返回 404。
 - `.dockerignore` 排除本地密钥、版本库元数据、测试/eval 数据、缓存、调试数据和运行数据库。镜像内不应放密钥。
 - `requirements.txt` 目前是最低版本约束而非锁定依赖清单；可重复构建所需的依赖锁定与基础镜像摘要固定仍待完成。
 
 ## 尚待交付与核验
 
-当前目录不含反向代理/HTTPS 配置、正式部署 runbook、外部 uptime 监控、演示站二维码或测试账号。域名、备案、证书、校园网连通性、备份与恢复流程均待项目负责人落实。构建和运行检查应在用户允许后进行；目前没有 Docker 镜像、部署成功或可达性证据。
+当前目录提供已在线上Nginx验证的HTTP反向代理配置`nginx-yinzheng.conf`；HTTPS、完整部署runbook、外部uptime监控、演示站二维码或测试账号仍未在此目录交付。域名、备案、证书、校园网连通性、备份与恢复流程仍需核验。Nginx线上验证不等于Docker镜像构建或容器运行已通过。
+
+## Nginx上传限制
+
+线上应用总附件限制25 MiB，multipart请求还包含表单字段和文件头，不能把代理请求体上限也设为精确25 MiB。配置在server层设置`client_max_body_size 32m`，应用仍执行单文件10 MiB、单批25 MiB校验；不是扩大允许的附件大小。默认Nginx仅1 MiB会让扫描件在到达应用前就收到HTML 413。
+
+`nginx-yinzheng.conf`匹配当前systemd服务的`127.0.0.1:8001`及`/var/www/yinzheng`；如用于容器部署，须按实际端口修改upstream。更改前备份站点配置，`nginx -t`通过后`systemctl reload nginx`，无需重启模型后端。用`tests/evals/probe_nginx_upload_limit_20261008.py`经公网验证合法大扫描件200、超限文件/批次JSON 413，并删除测试会话。
