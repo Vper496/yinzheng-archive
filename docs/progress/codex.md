@@ -471,3 +471,15 @@
 - progress：16:10首版后端7文件及官网15静态文件发布；16:21官网跟进排队状态和刷新阶段更新，后端不重启。隔离服务器168项相关回归通过，官网后续18项状态/接口/渲染测试、tsc/build通过，公网15文件哈希一致。历史、排队取消、真实与Mock并行已线上实测。
 - findings：真实A-972988e8从GLM抽取失败重抽成功，66事实/10候选，Scoped30调用完整结束，最后1结论/6待核；因RunStore无条件恢复导致SQLite被误标interrupted、checkpoint失败，completion_status仍incomplete，不能声称H1完成。触发进程未确认，服务PID未变。已新增只在真正服务startup取得同库执行锁后恢复的修复，以及Scoped逐条进度、后台线程取消传播，待跟进发布再验收。
 - scope：保持逐字来源/规则审核守卫，不将legacy_unreviewed伪造为人工批准，不带入并行OCR未发布改动，无新依赖/提交/推送。浏览器DOM连接超时，未声称本轮浏览器点击验证完成。报告docs/plans/2026-10-08-eight-review-issues.md，证据项目根后端审查/整改/release-20261008-eight-issues/。
+
+
+#### 用户真实重跑诊断（2026-10-09）
+- task_plan：只读定位用户最新真实案例为何未完成即结束。
+- progress：确认A-86affb85的终态和126条事件，核对Builder校验、重试与覆盖分支；未改生产、未新付费调用。
+- findings：element:elm1缺口未关联明确unresolved事实而失败；14次GLM/27次DeepSeek均200/stop，Scoped完整。只extract有一次重生成，element没有；Builder不完整导致四要件草稿缺失与覆盖未完成。证据项目根A-86affb85-diagnosis.md。
+
+
+#### GLM要件阶段修复（2026-10-09）
+- task_plan：按用户要求修复A-86affb85的要件校验失败，测试、单任务真实验证、上线与提交推送。
+- progress：新增element同输入/同预算一次纠正重生成；空缺口仍完成analysis。103项相关回归通过，历史74事实/9候选elm1真实调用6.361秒合法。仅后端单文件保护哈希部署，health通过。
+- findings：此轮只探测失败任务，不宣称全案验收或模型永久稳定；旧失败运行不改写。完整证据docs/plans/2026-10-09-glm-element-repair.md。

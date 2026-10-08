@@ -16,7 +16,7 @@ from ..jev.context_router import ContextRouter, routing_event
 from ..schemas import Citation, Finding
 from . import builder, llm
 
-PROMPT_VERSION = "functional-builder-v11-extract-repair"
+PROMPT_VERSION = "functional-builder-v12-element-repair"
 T = TypeVar("T")
 APPLICABILITY_STATUSES = {"applicable", "not_applicable", "uncertain"}
 FACT_BATCH_SOURCE_CHARS = 20_000
@@ -123,6 +123,9 @@ ELEMENT_OUTPUT_CONTRACT = (
     FINDING_ITEM_CONTRACT
     + "本任务findings只允许gap；每项fact_ids至少包含一条kind=unresolved的事实卡，"
     "且该事实必须明确记载待核事项。"
+    "输入没有kind=unresolved事实，或没有与候选直接相关的明确待核事实时，findings必须为空数组。"
+    "不得将event/number/identifier/procedure/context事实冒充unresolved，也不得新建或修改事实卡；"
+    "没有缺口候选仍须完整输出analysis，说明已有事实及本次材料范围。"
     "不得按规则表要求清单自行判定缺失，也不复述conflict或procedure候选。"
     "不得从本专项材料包未提及某项推断缺失；已有线索但待查时须保留该线索。"
     "gap表述以'在已检索范围内未发现'开头，只能描述本次输入范围，不能说全卷全无。"
@@ -907,10 +910,10 @@ def build(
                     "message": f"GLM 输出未完成或校验未通过：{phase}",
                 }
             )
-            # Only extraction formatting/grounding failures may be regenerated once.
+            # Extraction and element drafts may be regenerated once after validation failure.
             # The replacement is checked against the same untouched source and budgets.
             if (
-                phase == "extract"
+                (phase == "extract" or phase.startswith("element:"))
                 and validating
                 and isinstance(exc, ValueError)
                 and not repair_attempt
@@ -920,20 +923,29 @@ def build(
                         "stage": "builder",
                         "event_type": "builder_progress",
                         "payload": {"mode": "functional", "task": phase, "repair_attempt": 1},
-                        "message": "抽取结果未通过原文校验，正在按原文重新抽取一次",
+                        "message": ("抽取结果未通过原文校验，正在按原文重新抽取一次"
+                                    if phase == "extract" else
+                                    "要件草稿未通过校验，正在按原事实重新生成一次"),
                     }
                 )
-                repair_payload = {
-                    **payload,
-                    "repair_instruction": (
-                        "上次输出未通过校验："
-                        + str(exc)
-                        + "。请重新生成本批次完整JSON，不沿用上次引文。"
-                        "read_material_ids逐一列出全部输入段落；每条quoted_text必须直接复制"
-                        "对应段落text的连续片段，保留标点和空白，不能拼接、概括或改写。"
-                        "不得删掉输入段落或编造事实。"
-                    ),
-                }
+                instruction = (
+                    "上次输出未通过校验：" + str(exc) + "。请重新生成本批次完整JSON。"
+                )
+                if phase == "extract":
+                    instruction += (
+                        "不沿用上次引文。read_material_ids逐一列出全部输入段落；"
+                        "每条quoted_text必须直接复制对应段落text的连续片段，"
+                        "保留标点和空白，不能拼接、概括或改写。不得删掉输入段落或编造事实。"
+                    )
+                else:
+                    instruction += (
+                        "顶层必须包含findings和analysis，不能省略分析。"
+                        "缺口候选的fact_ids必须引用本次输入中kind=unresolved且明确记载"
+                        "该待核事项的事实；没有这种事实时findings必须为空数组，"
+                        "analysis仍须列出直接相关事实并说明已有线索及本次范围。"
+                        "不得推断全卷缺失，不得编造或修改事实ID、kind、原文、规则或来源。"
+                    )
+                repair_payload = {**payload, "repair_instruction": instruction}
                 return call(phase, system, repair_payload, validate, repair_attempt=1)
             raise stop_incomplete(phase, exc) from None
         call_record["status"] = "validated"

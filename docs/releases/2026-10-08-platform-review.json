@@ -16,7 +16,7 @@
     "app/agents/auditor.py": "888341a11429fc82487f19acef9b433625daa4e9fd6743fb197fa55161e335bd",
     "app/agents/builder.py": "98326a53f42b10a597e417a75e0e5289b2e0023fe68b972caf82879d3378e619",
     "app/agents/coverage_review.py": "be01abe37022c813b822364413759dbe70bef0f84bbd3817e6f37c815fa0be61",
-    "app/agents/functional_builder.py": "36e610fb0d8cbe0cd49437fb7eee7f6e824a38f0756497adf89bb14744ab5a8e",
+    "app/agents/functional_builder.py": "d258ae7969c264d58bcad45c6d03aa4266a84b7951ee2c47403333ffcd2bad8e",
     "app/agents/llm.py": "5f35e7e84cfc07aabdad538de7729f96ff16eeec752cc55d7bf1f810e7e688d1",
     "app/agents/reconciler.py": "b72a4f3644511652560f32ca94af5da04696ae0a8930fcb2d6258918d838a891",
     "app/agents/scoped_review.py": "5074986b128c2c508cd42dd847593d275535974e99263cfd32c5410c42e47e78",
@@ -79,5 +79,10 @@
   "frontend_verification": "21 tests, TypeScript, production build; waiting panel browser preview and CSS animation verified; no new paid real run",
   "real_run": "A-28a6f613",
   "real_run_technical_status": "complete; result unverified / 0 findings / 5 pending; about 21m5s",
-  "browser_click_verification": "not completed; automation connection unavailable"
+  "browser_click_verification": "not completed; automation connection unavailable",
+  "element_repair": {
+    "prompt_version": "functional-builder-v12-element-repair",
+    "regression_tests": 103,
+    "real_probe": "A-86affb85 elm1 only; 1 call valid; no full-case rerun"
+  }
 }

@@ -122,3 +122,7 @@
 - 部署时除running/queued案审还检查未完成上传目录，避免重启截断上传。候选准备无需等待线上空闲，真正替换/重启必须等任务结束。浏览器自动工具连接超时不等于网站失败；本轮通过HTTP验收和静态哈希，并明确视觉验收未完成。
 
 - 本轮17:25已部署；等待线上任务结束期间orchestrator被其他发布更新，保护哈希阻止了旧候选发布。正确做法是保留新线上代码、同步候选再回归，不能强行更新旧保护值而仍测试旧候选。同步后114通过/1跳过，8文件线上混合及全新公网匿名上传通过；长扫描60页220.772秒完整解析。完整证据见同名修复报告。
+
+- 2026-10-09核对用户10月8日真实重跑A-86affb85：done仅代表执行线程收尾，completion_status=incomplete才是完整性。GLM element:elm1缺口没有引用明确unresolved事实而校验失败；当前只extract可重生成一次，element失败不重试并停止后续要件。Scoped仍可完成已有候选，不能据DeepSeek成功或界面停止转圈认定全案完整。诊断证据在项目根后端审查/整改/release-20261008-eight-issues/A-86affb85-diagnosis.md。
+
+- 2026-10-09修复element草稿失败：与extract同样仅限校验ValueError按原输入重生成一次，全部仍计入原预算，二次失败保持incomplete。没有明确unresolved事实时模型须输出空findings和完整analysis，不能修改事实kind或在代码里静默删掉无依据候选。历史elm1单任务真实探针通过，不代表全案或每轮通过。详见docs/plans/2026-10-09-glm-element-repair.md。

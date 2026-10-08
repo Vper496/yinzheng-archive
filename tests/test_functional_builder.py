@@ -305,7 +305,7 @@ def test_element_gap_keeps_its_source_text_and_search_scope():
     assert meta["fact_registry"]["facts"][0]["citations"][0]["quoted_text"] == source_text
 
 
-def test_element_missing_analysis_stays_incomplete_without_repair_call():
+def test_element_missing_analysis_stays_incomplete_after_one_repair():
     element_calls = []
 
     def chat(role, system, user):
@@ -333,12 +333,12 @@ def test_element_missing_analysis_stays_incomplete_without_repair_call():
             event_callback=events.append,
         )
 
-    assert len(element_calls) == 1
+    assert len(element_calls) == 2
     assert error.value.phase == "element:elm3"
     assert error.value.reason_code == "ValueError"
     assert error.value.checkpoint["status"] == "incomplete"
     assert error.value.checkpoint["metadata"]["model_calls"][-1]["phase"] == "element:elm3"
-    assert sum(event["payload"].get("output_valid") is False for event in events) == 1
+    assert sum(event["payload"].get("output_valid") is False for event in events) == 2
     assert events[-1]["payload"]["reason_code"] == "ValueError"
 
 
