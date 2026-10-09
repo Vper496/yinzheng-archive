@@ -483,3 +483,9 @@
 - task_plan：按用户要求修复A-86affb85的要件校验失败，测试、单任务真实验证、上线与提交推送。
 - progress：新增element同输入/同预算一次纠正重生成；空缺口仍完成analysis。103项相关回归通过，历史74事实/9候选elm1真实调用6.361秒合法。仅后端单文件保护哈希部署，health通过。
 - findings：此轮只探测失败任务，不宣称全案验收或模型永久稳定；旧失败运行不改写。完整证据docs/plans/2026-10-09-glm-element-repair.md。
+
+
+#### Claude新版前端代发布（2026-10-09）
+- task_plan：用户要求代Claude发布新版官网。
+- progress：确认新版在独立官网前端目录，同步到web/official-site；26测试、TypeScript和两目录构建通过，15文件公网哈希全部匹配。备份后静态站点切换，不重启后端、不调用付费模型。
+- findings：Claude所述b055ccd未上线为过时判断，实际线上v12要件重生成已生效。此次工作台chunk shell-DrQ2JGK_.js；证据项目根后端审查/整改/release-20261009-claude-frontend/。

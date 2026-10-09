@@ -4,7 +4,10 @@ import {
   CalendarDays,
   ChevronRight,
 } from "lucide-react";
-import { DetailSheet, EmptyState, PageIntro } from "./workbench-ui";
+import { DetailSheet, EmptyState, MaterialSource, Notice, PageIntro } from "./workbench-ui";
+
+const DATE_STATUS_LABEL: Record<string, string> = { source_date: "原文日期", year_inferred: "年份推定", year_unknown: "年份未知" };
+const MATCH_STATUS_LABEL: Record<string, string> = { source_sentence: "摘自日期所在句", date_only_ambiguous_multiple_dates: "同句含多个日期，只保留日期本身" };
 import { WorkbenchSelect } from "@/components/ui/workbench-select";
 import {
   Timeline,
@@ -286,12 +289,8 @@ export function TimelineView({ workspace, embedded = false }: { workspace: Works
       <div className="wb-toolbar">
         <div className="flex items-center gap-3 flex-wrap">
           <span className="text-sm font-medium">{events.length} 个时间节点</span>
-          {!backendTimelineReady && <span className="wb-badge">本地日期预览 · 需人工核对</span>}
-          {redMats.size > 0 && (
-            <span className="wb-badge text-red-700 dark:text-red-300 bg-red-500/10">
-              {redMats.size} 份材料与冲突结论有关（仅材料关联）
-            </span>
-          )}
+          {!backendTimelineReady && <span className="wb-tag" data-tone="warn">本地日期预览 · 需人工核对</span>}
+          {redMats.size > 0 && <span className="wb-tag" data-tone="accent">{redMats.size} 份材料被冲突结论引用（仅材料关联）</span>}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {fund.count > 0 && (
@@ -308,7 +307,7 @@ export function TimelineView({ workspace, embedded = false }: { workspace: Works
         {loading ? (
           <EmptyState icon={<CalendarDays size={28} />} title="正在读取材料…" />
         ) : loadError ? (
-          <p role="alert" className="text-sm text-destructive">{loadError}</p>
+          <div role="alert"><Notice tone="warn">{loadError}</Notice></div>
         ) : !filtered.length ? (
           <EmptyState icon={<CalendarDays size={28} />} title="暂无时间节点" description={filter === "all" ? "当前材料中没有可提取的日期事件。" : "此类材料没有日期事件，可切换其他类型。"} />
         ) : (
@@ -322,10 +321,8 @@ export function TimelineView({ workspace, embedded = false }: { workspace: Works
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-[15px] tabular-nums">{dateLabel}</span>
                       {event.dateText && event.dateText !== event.date && <span className="wb-muted">原文日期：{event.dateText}</span>}
-                      {event.datePrecision && <span className="wb-badge">{datePrecisionLabel(event.datePrecision)}</span>}
-                      {isConflict && <span className="wb-badge bg-red-500/10 text-red-700 dark:text-red-300">材料与冲突结论有关</span>}
-                      {event.dateInferred && <span className="wb-badge">年份推定</span>}
-                      {!backendTimelineReady && <span className="wb-badge">预览</span>}
+                      {isConflict && <span className="wb-tag" data-tone="accent">材料被冲突结论引用</span>}
+                      {event.dateInferred && <span className="wb-tag" data-tone="warn">年份推定</span>}
                     </span>
                   </TimelineHeading>
                   <TimelineDot status={isConflict ? "error" : "default"} aria-hidden="true" className={isConflict ? "" : "text-muted-foreground/60"} />
@@ -334,7 +331,7 @@ export function TimelineView({ workspace, embedded = false }: { workspace: Works
                     <button type="button" className="wb-list-row !items-start !py-2 !border-0 rounded-lg" onClick={() => setSelectedEvent(event)} aria-label={`${dateLabel}，${event.doc_type}，查看原文`}>
                       <span className="flex-1 min-w-0">
                         <span className="block text-[15px] leading-7 line-clamp-2">{event.text}</span>
-                        <span className="block mt-2 text-xs text-muted-foreground">{event.doc_type} · {event.material_id}</span>
+                        <span className="block mt-1 text-xs text-muted-foreground">{event.doc_type}</span>
                       </span>
                       <ChevronRight aria-hidden="true" size={18} className="shrink-0 mt-1 text-muted-foreground" />
                     </button>
@@ -354,22 +351,23 @@ export function TimelineView({ workspace, embedded = false }: { workspace: Works
             <div className="mt-3 flex items-center gap-2 flex-wrap">
               <span className="wb-badge">{selectedEvent.doc_type}</span>
               {selectedEvent.kind && <span className="wb-badge">{selectedEvent.kind}</span>}
-              {selectedEvent.dateStatus && <span className="wb-badge">日期状态：{selectedEvent.dateStatus}</span>}
-              {selectedEvent.dateInferred && <span className="wb-badge">年份推定，需核对</span>}
+              {selectedEvent.dateStatus && <span className="wb-badge">{DATE_STATUS_LABEL[selectedEvent.dateStatus] ?? "日期状态待核"}</span>}
+              {selectedEvent.dateInferred && <span className="wb-tag" data-tone="warn">年份推定，需核对</span>}
               {selectedEvent.yearInferredFrom && <span className="wb-muted">推定依据原文：{selectedEvent.yearInferredFrom}</span>}
               {!backendTimelineReady && <span className="wb-badge">本地预览，日期事件需人工确认</span>}
             </div>
           </div>
           <section>
             <h3 className="wb-section-title">事件摘录</h3>
-            <blockquote className="wb-detail-copy mt-3 border-l-2 border-primary pl-4">{selectedEvent.text}</blockquote>
-            {selectedEvent.eventMatchStatus && <p className="wb-muted mt-3">事件匹配状态：{selectedEvent.eventMatchStatus}</p>}
+            <blockquote className="wb-detail-copy mt-3 border-l-2 border-[var(--wb-accent)] pl-4">{selectedEvent.text}</blockquote>
+            {selectedEvent.eventMatchStatus && <p className="wb-muted mt-3">摘录方式：{MATCH_STATUS_LABEL[selectedEvent.eventMatchStatus] ?? "待核"}</p>}
           </section>
           <section className="space-y-2"><h3 className="wb-section-title">金额文本</h3><p className="wb-muted">金额状态：{amountStatusLabel(selectedEvent.amountStatus)}</p>{selectedEvent.amounts.length > 0 && <p className="wb-detail-copy">{selectedEvent.amountSource === "exact_yuan" ? `精确 Decimal 金额：${selectedEvent.amounts.map(formatYuan).join("、")}` : `原文金额文本（预览线索）：${selectedEvent.amounts.join("、")}`}</p>}{(selectedEvent.amountOmittedCount ?? 0) > 0 && <p className="wb-muted">有 {selectedEvent.amountOmittedCount} 处金额未纳入返回列表。</p>}</section>
           {selectedEvent.conflictAssociationStatus === "material_link_only" && <p className="wb-muted">冲突标记仅表示这份材料被冲突结论引用，不表示本时间节点本身存在冲突。</p>}
           <section>
             <h3 className="wb-section-title">来源材料</h3>
-            <p className="mt-2 mb-4 text-xs text-muted-foreground">{selectedEvent.material_id} · {selectedEvent.doc_type}</p>
+            <p className="mt-2 mb-2 text-xs text-muted-foreground">{selectedEvent.material_id} · {selectedEvent.doc_type}</p>
+            <MaterialSource material={selectedMaterial} />
             <p className="wb-detail-copy whitespace-pre-wrap">{selectedMaterial?.text ?? "当前缓存没有这份材料全文，请重新读取卷宗。"}</p>
           </section>
         </div>}
@@ -392,7 +390,7 @@ export function TimelineView({ workspace, embedded = false }: { workspace: Works
           <h3 className="wb-section-title">来源材料</h3>
           {sourceMaterials.map((material) => <details key={material.material_id} className="border-b border-border py-4">
             <summary className="cursor-pointer text-sm font-medium">{material.doc_type} <span className="ml-2 text-xs text-muted-foreground">{material.material_id}</span></summary>
-            <p className="wb-detail-copy whitespace-pre-wrap mt-4">{material.text}</p>
+            <div className="mt-4"><MaterialSource material={material} /><p className="wb-detail-copy whitespace-pre-wrap">{material.text}</p></div>
           </details>)}
         </section>
       </DetailSheet>

@@ -1,13 +1,13 @@
 import { RunWaitingState } from "./RunWaitingState";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, FileText, FolderOpen, ListChecks, Play, ShieldCheck } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, FileText, FolderOpen, History, ListChecks, MoreHorizontal, Play, ShieldCheck } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 
-import { DetailSheet, EmptyState, PageIntro, SegmentedControl } from "@/components/workbench/workbench-ui";
+import { DetailSheet, EmptyState, MaterialSource, Notice, PageIntro, SegmentedControl } from "@/components/workbench/workbench-ui";
 
 import { clearRunCache, getCachedRun, setCachedRun, rememberRun, rememberedRun } from "@/lib/runCache";
 import { candidateProgress, applyRunManagementEvent, latestProgressMessage, latestRunStage, isActiveRun, retrievalWarnings as getRetrievalWarnings } from "@/lib/runManagement";
-import { reviewDisplayFindings, type ReviewFinding as Finding } from "@/lib/reviewPresentation";
+import { pendingReviewGroups, reviewDisplayFindings, type ReviewFinding as Finding } from "@/lib/reviewPresentation";
 
 import {
   cancelRun,
@@ -78,14 +78,8 @@ const VERDICT_ZH: Record<string, string> = {
   not_applicable: "不适用",
   disputed: "存在争议",
 };
-const VERDICT_COLOR: Record<string, string> = {
-  covered: "bg-green-600",
-  partial: "bg-amber-500",
-  missing: "bg-red-500",
-  disputed: "bg-orange-500",
-  not_applicable: "bg-zinc-400",
-};
 const STATUS_ZH: Record<string, string> = {
+  mock: "Mock 构建",
   complete: "已完成",
   unverified: "待核验",
   incomplete: "未完成",
@@ -110,21 +104,18 @@ const STATUS_ZH: Record<string, string> = {
 
 /* elm → 中文短语（人话，来源规则表 desc 提炼） */
 /* 事件时间戳：HH:MM:SS + 距首事件的秒差（真实耗时） */
-const runStartRef = { t: 0 };
 function formatTs(ts: string): string {
   try { const d = new Date(ts); return d.toLocaleTimeString("zh-CN", { hour12: false }); } catch { return ""; }
-}
-function elapsed(ts: string): string {
-  try {
-    const ms = new Date(ts).getTime();
-    if (!runStartRef.t) runStartRef.t = ms;
-    return ((ms - runStartRef.t) / 1000).toFixed(1);
-  } catch { return "?"; }
 }
 
 function elementLabel(elementId: string): string {
   const match = elementId.match(/^elm(\d+)$/);
   return match ? `要件 ${match[1]}` : elementId;
+}
+
+function coverageList(item: CoverageItem | undefined, field: "required_evidence" | "linked_material_ids"): unknown[] {
+  const source = field === "required_evidence" ? item?.requirements?.required_evidence : (item as Record<string, unknown> | undefined)?.[field];
+  return Array.isArray(source) ? source : [];
 }
 
 function statusLabel(value?: string | null): string {
@@ -244,21 +235,7 @@ const EVIDENCE_REVIEW: Record<string, { cls: string; basis: string; points: stri
     risk: "保管链断裂导致同一性无法认定（刑诉法第56条：不能补正或合理解释的应当排除）",
   },
 };
-function reviewTooltip(docType: string): string {
-  const r = EVIDENCE_REVIEW[docType];
-  if (!r) return "";
-  return [
-    `【${r.cls} · ${r.basis}】`,
-    ...r.points.map((p) => `· ${p}`),
-    r.risk ? `⚠ 主要风险：${r.risk}` : "",
-  ].filter(Boolean).join("\n");
-}
 
-const SEV_COLOR: Record<string, string> = {
-  high: "#dc2626",
-  medium: "#d97706",
-  low: "#16a34a",
-};
 
 /* 卡片身份键：去空白取前 12 字——放行事件的 statement_head 是结论前缀，
    跑完前后同一条结论算出同 key，React 原地换状态不重建卡片 */
@@ -277,7 +254,18 @@ function isDuplicatePipelineEvent(savedEvents: PipelineEvent[], event: PipelineE
 
 export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
   const reduceMotion = useReducedMotion();
-  const [sheet, setSheet] = useState<"materials" | "process" | "coverage" | "finding" | "history" | null>(null);
+  const [sheet, setSheet] = useState<"materials" | "process" | "coverage" | "finding" | "history" | "pending" | null>(null);
+  const [coverageFocus, setCoverageFocus] = useState<string | null>(null);
+  const [flashKey, setFlashKey] = useState(0);
+  const moreRef = useRef<HTMLDetailsElement>(null);
+  const closeMore = () => { if (moreRef.current) moreRef.current.open = false; };
+  useEffect(() => {
+    const onPointer = (event: PointerEvent) => { if (moreRef.current?.open && !moreRef.current.contains(event.target as Node)) moreRef.current.open = false; };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && moreRef.current?.open) { moreRef.current.open = false; moreRef.current.querySelector("summary")?.focus(); } };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("pointerdown", onPointer); document.removeEventListener("keydown", onKey); };
+  }, []);
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
   const [mockEnabled, setMockEnabled] = useState(true);
   const [apiTokenInput, setApiTokenInput] = useState("");
@@ -750,10 +738,11 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
   }, [coverage]);
   /* 规则表固定要件集合与标签；模型结果只补判定，漏返回的要件不能从底栏消失。 */
   const coverageDisplay = useMemo(() => {
+    const ruleLabel = (id: string) => ruleElms.find((rule) => rule.id === id)?.label || elementLabel(id);
     if (runResult?.result_snapshot) return coverage.map((item) => ({
       id: item.element_id,
-      label: item.requirements?.desc || item.element_id,
-      detail: item.requirements?.desc || item.element_id,
+      label: item.requirements?.desc || ruleLabel(item.element_id),
+      detail: item.requirements?.desc || ruleLabel(item.element_id),
       result: item,
     }));
     const byElement = new Map(coverage.map((item) => [item.element_id, item]));
@@ -803,7 +792,6 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
   /* ---- 起跑 + 带会话口令的 SSE ---- */
   async function run() {
     if (running) return;
-    runStartRef.t = 0;
     streamRef.current?.abort();
     const controller = new AbortController();
     const runWorkspaceKey = activeWorkspaceKey;
@@ -957,6 +945,7 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
   /* ---- 溯源互跳 ---- */
   function jumpToMaterial(materialId: string) {
     setHighlight(materialId);
+    setFlashKey((value) => value + 1);
     setSheet('materials');
     setFilter("");
     requestAnimationFrame(() => {
@@ -1039,27 +1028,65 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
       }));
   const selectedRuleAssociationUnverified = selectedFinding?.rule_ref.startsWith("R-") ?? false;
 
+  const phaseStates = phases.map((phase) => {
+    const stageEvents = events.filter((event) => event.stage === (phase.eventStage ?? phase.id));
+    const stageCompleted = stageEvents.some((event) => event.event_type === "stage_completed");
+    const persisted = runResult?.stage_statuses[phase.id];
+    const phaseStatus = persisted ?? (stageCompleted ? "complete" : running && stageEvents.length ? "in_progress" : "unknown");
+    const state = phaseStatus === "skipped_mock" ? "skipped"
+      : phaseStatus === "complete" || phaseStatus === "mock" ? "complete"
+      : phaseStatus === "in_progress" || (running && stageEvents.length > 0) ? "active"
+      : "pending";
+    return { ...phase, phaseStatus, state };
+  });
+  const phasesDone = phaseStates.filter((phase) => phase.state === "complete").length;
+  const phasesSkipped = phaseStates.filter((phase) => phase.state === "skipped").length;
+  const sevenRank: Record<string, number> = { high: 0, medium: 1, low: 2 };
+  const orderedRows = [...findingRows].sort((a, b) => (sevenRank[a.finding?.severity ?? ""] ?? 3) - (sevenRank[b.finding?.severity ?? ""] ?? 3));
+  const materialsById = new Map(materials.map((material) => [material.material_id, material]));
+  const pending = runResult ? pendingReviewGroups(runResult) : { cases: [], diagnostics: [] };
+  const elementName = (id: string) => coverageDisplay.find((item) => item.id === id)?.label || elementLabel(id);
+  const warnings = [...new Set(retrievalWarnings.map((item) => item
+    .replace(/[。；;.\s]+$/, "")
+    .replace(/BM25\s*/gi, "")
+    .replace(/^要件\s*(elm\d+)\s*的?\s*/, (_m, id: string) => `要件“${elementName(id)}”`)
+    .replace(/^(elm\d+)：/, (_m, id: string) => `要件“${elementName(id)}”：`)
+    .replace(/\belm\d+\s*/g, "")))];
+  const statusTone = running || runResult?.status === "queued" || runResult?.status === "cancelling" ? "active" : undefined;
+  const citedTypes = (finding: Finding) => [...new Set(finding.citations.map((citation) => materialsById.get(citation.material_id)?.doc_type ?? citation.material_id))];
+  const verdictTone = (item?: CoverageItem) => {
+    const verdict = item?.coverage_state === "aggregated" ? item.verdict : null;
+    return verdict === "missing" ? "var(--wb-accent)" : verdict === "partial" || verdict === "disputed" ? "var(--wb-warn)" : verdict === "covered" ? "var(--wb-text)" : "var(--wb-border)";
+  };
+  const verdictText = (item?: CoverageItem) => item?.coverage_state === "aggregated" && item.verdict
+    ? VERDICT_ZH[item.verdict]
+    : running ? "审查中" : runResult ? "未判定 · 待人工核定" : "尚未审查";
+  const firstEventMs = Date.parse(events[0]?.ts || "");
+
   return (
     <div className="wb-page">
       <PageIntro
         title="案件审查"
-        description="从卷宗发现问题，让每一条结论都有据可查。"
         actions={<div className="flex items-center gap-2">
-          <details className="relative">
-            <summary className="wb-button-quiet cursor-pointer list-none">服务访问口令 · {apiTokenConfigured ? "已设置" : "未设置"}</summary>
-            <form className="absolute right-0 z-20 mt-2 w-[min(88vw,360px)] rounded-xl border border-border bg-background p-4 shadow-xl" onSubmit={(event) => {
-              event.preventDefault();
-              setApiAccessToken(apiTokenInput);
-              setApiTokenInput("");
-            }}>
-              <label className="block text-sm font-medium" htmlFor="api-access-token">API 访问口令</label>
-              <input id="api-access-token" type="password" value={apiTokenInput} onChange={(event) => setApiTokenInput(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder="按需输入服务访问口令" />
-              <p className="wb-muted mt-2">仅保留在本次页面内存，刷新后清空；不会保存或放入链接。</p>
-              <div className="mt-3 flex justify-end gap-2">
-                <button type="button" className="wb-button-quiet" onClick={() => setApiAccessToken("")}>清除</button>
-                <button type="submit" className="wb-button">应用口令</button>
-              </div>
-            </form>
+          <details className="relative" ref={moreRef}>
+            <summary className="wb-button-quiet cursor-pointer list-none" aria-label="更多操作"><MoreHorizontal size={17} aria-hidden="true" />更多</summary>
+            <div className="absolute right-0 z-20 mt-2 w-[min(88vw,340px)] rounded-xl border border-[var(--wb-border)] bg-[var(--wb-surface)] p-2 shadow-[0_12px_36px_#0002]">
+              <button type="button" className="wb-button-quiet w-full !justify-start" onClick={() => { closeMore(); openHistory(); }}><History size={16} aria-hidden="true" />历史运行</button>
+              <button type="button" className="wb-button-quiet w-full !justify-start" onClick={() => { closeMore(); setSheet("process"); }}><ShieldCheck size={16} aria-hidden="true" />审查记录{record ? ` · 拦截 ${record.intercepted} 条` : ""}</button>
+              <form className="mt-1 border-t border-[var(--wb-border)] px-2 pt-3 pb-1" onSubmit={(event) => {
+                event.preventDefault();
+                setApiAccessToken(apiTokenInput);
+                setApiTokenInput("");
+              }}>
+                <label className="block text-sm font-medium" htmlFor="api-access-token">服务访问口令 · {apiTokenConfigured ? "已设置" : "未设置"}</label>
+                <input id="api-access-token" type="password" value={apiTokenInput} onChange={(event) => setApiTokenInput(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} className="mt-2 w-full rounded-lg border border-[var(--wb-border)] bg-[var(--wb-surface)] px-3 py-2 text-sm" placeholder="按需输入服务访问口令" />
+                <p className="wb-muted mt-2 !text-[12px]">仅保留在本次页面内存，刷新后清空；不会保存或放入链接。</p>
+                <div className="mt-2 flex justify-end gap-2">
+                  <button type="button" className="wb-button-quiet" onClick={() => setApiAccessToken("")}>清除</button>
+                  <button type="submit" className="wb-button">应用口令</button>
+                </div>
+              </form>
+            </div>
           </details>
           {running && runResult?.run_id && <button type="button" className="wb-button-quiet" disabled={cancelBusy || runResult.status === "cancelling"} onClick={requestCancel}>{cancelBusy || runResult.status === "cancelling" ? "正在取消" : "取消本次运行"}</button>}
           <button type="button" onClick={run} disabled={running || !materials.length} className="wb-button">
@@ -1068,7 +1095,6 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
           </button>
         </div>}
       />
-
       <div className="wb-toolbar">
         <div className="wb-mode-control">
           <span id="review-mode-label" className="wb-mode-label">案审模式</span>
@@ -1089,185 +1115,154 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
             </button>
           </div>
           {running && <span className="wb-mode-help" role="status">本轮运行使用启动时的模式；结束或取消后可切换。</span>}
-          {!realModelsReady && <span id="review-mode-help" className="wb-mode-help" role="status">{healthMessage}</span>}
+          {!running && !realModelsReady && <span id="review-mode-help" className="wb-mode-help">{healthMessage}</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-          <button type="button" onClick={() => { setSelectedFinding(null); setSheet("materials"); }} className="wb-button-quiet">
-            <FolderOpen size={17} aria-hidden="true" />卷宗原文 <span className="tabular-nums">{materials.length}</span>
-          </button>
-          <button type="button" onClick={openHistory} className="wb-button-quiet">历史运行</button>
-          <button type="button" onClick={() => setSheet("process")} className="wb-button-quiet">
-            <ShieldCheck size={17} aria-hidden="true" />审查记录
-          </button>
-        </div>
+        <button type="button" onClick={() => { setSelectedFinding(null); setSheet("materials"); }} className="wb-button-quiet sm:ml-auto">
+          <FolderOpen size={17} aria-hidden="true" />卷宗原文 <span className="tabular-nums">{materials.length}</span>
+        </button>
       </div>
 
-      {loadError && (
-        <p role="alert" className="rounded-2xl border border-destructive/25 bg-destructive/5 px-5 py-4 text-sm text-destructive">
-          {loadError}
-        </p>
-      )}
+      {loadError && <div role="alert"><Notice tone="warn" title="读取或运行出现问题">{loadError}</Notice></div>}
 
       {runResult && (
-        <section className="wb-card space-y-3 px-5 py-4" aria-label="运行结果状态">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <strong role="status">{status}</strong>
-            <span className="wb-muted">服务状态：{statusLabel(runResult.status)}</span>
-            <span className="wb-muted">案审完整性：{statusLabel(runResult.completion_status)}</span>
-            <span className="wb-muted">待核：{runResult.pending_review.length} 项</span>
-            {runResult.mock && <span className="wb-badge">Mock 演示</span>}
+        <section className="space-y-3" aria-label="运行结果状态">
+          <div className="wb-statusline">
+            <span className="inline-flex items-center gap-2" data-tone={statusTone}><span className="wb-dot" /><strong role="status">{status}</strong></span>
+            {runResult.mock && <><span className="wb-statusline-sep" /><span>Mock 演示</span></>}
+            {runResult.status === "done" && <><span className="wb-statusline-sep" /><span>待核 {runResult.pending_review.length} 项</span></>}
+            <span className="wb-statusline-sep" />
+            <button type="button" className="inline-flex items-center gap-2 hover:text-[var(--wb-text)]" onClick={() => setSheet("process")} aria-label="查看各阶段状态与审查记录">
+              <ol className="wb-stepper w-[96px] m-0 p-0 list-none" aria-hidden="true">{phaseStates.map((phase) => <li key={phase.id} data-state={phase.state} />)}</ol>
+              <span>{running ? `阶段：${currentStage}` : `${phasesDone}/${phaseStates.length} 阶段完成${phasesSkipped ? ` · ${phasesSkipped} 项 Mock 跳过` : ""}`}</span>
+            </button>
           </div>
-          <p className="wb-muted">运行编号：{runResult.run_id || "正在创建"}</p>
           {running && <RunWaitingState status={runResult.status} mock={runResult.mock === true}
             stage={currentStage} seconds={waitSeconds} quietSeconds={quietSeconds}
             message={progressMessage} queuePosition={runResult.queue_position}
             progress={candidateProgress(events, latestRunStage(events, runResult))} />}
-          <p className="wb-muted">{runResult.mock ? "下方展示预置的 Mock 示例结论，可查看引用原文与补证方向；示例未执行语义复核，仍保留为待核事项。" : "案审记录与规则覆盖状态仍需办案人员核定；结果存在或服务端运行结束都不代表全部结论已确认。"}</p>
-          {!!runResult.seq_gaps.length && (
-            <p role="status" className="text-sm text-amber-700 dark:text-amber-300">
-              事件流发现 {runResult.seq_gaps.length} 处序号缺口。已按服务端游标继续，当前状态来自运行快照；如事件过程不完整，请重新读取本轮结果。
-            </p>
-          )}
-          {runResult.checkpoint && (
-            <p className="wb-muted">检查点：{statusLabel(runResult.checkpoint_status)}{runResult.checkpoint_error_type ? `（${runResult.checkpoint_error_type}）` : ""}</p>
-          )}
+          {!running && <Notice>{runResult.mock
+            ? "以下为预置的 Mock 示例结论，未执行语义复核，全部保留为待核事项；可查看引用原文与补证方向。"
+            : "结论与要件状态仍需办案人员核定；结果存在或服务端运行结束都不代表全部结论已确认。"}</Notice>}
+          {!!runResult.seq_gaps.length && <Notice tone="warn" title={`事件流发现 ${runResult.seq_gaps.length} 处序号缺口`}>已按服务端游标继续，当前状态来自运行快照；如事件过程不完整，请重新读取本轮结果。</Notice>}
         </section>
       )}
 
-      {!!retrievalWarnings.length && <section role="status" className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm"><strong>部分检索没有找到材料</strong><p className="mt-2">{retrievalWarnings.join("；")}。没有命中不等于卷宗中没有证据，请结合原文人工检查。</p></section>}
+      {!!warnings.length && <Notice tone="warn" title="部分检索没有找到材料"><ul className="m-0 pl-0 list-none">{warnings.map((item) => <li key={item}>· {item}</li>)}</ul><p className="m-0 mt-1">没有命中不等于卷宗中没有证据，请结合原文人工检查。</p></Notice>}
 
-      <section className="wb-card p-5 sm:p-6" aria-label="多角色协同进度">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="wb-section-title">多角色协同</h2>
-          <span role="status" className="wb-badge">{status}</span>
-        </div>
-        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {phases.map((phase, index) => {
-            const stageEvents = events.filter((event) => event.stage === (phase.eventStage ?? phase.id));
-            const stageCompleted = stageEvents.some((event) => event.event_type === "stage_completed");
-            const persisted = runResult?.stage_statuses[phase.id];
-            const phaseStatus = persisted ?? (stageCompleted ? "complete" : running && stageEvents.length ? "in_progress" : "unknown");
-            const skipped = phaseStatus === "skipped_mock";
-            const complete = phaseStatus === "complete";
-            const active = phaseStatus === "in_progress" || (running && stageEvents.length > 0 && !complete);
-            return (
-              <li key={phase.id} className="flex items-center gap-3">
-                <div
-                  title={phaseStatus === "unknown" ? "服务端尚未提供该阶段状态" : statusLabel(phaseStatus)}
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${complete ? "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400" : active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-                >
-                  <AnimatePresence initial={false} mode="popLayout">
-                    <motion.span
-                      key={skipped ? "skipped" : complete ? "complete" : active ? "active" : "pending"}
-                      initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.8 }}
-                      transition={{ duration: 0.16 }}
-                    >
-                      {skipped ? "–" : complete ? <Check size={17} aria-label="已完成" /> : index + 1}
-                    </motion.span>
-                  </AnimatePresence>
-                </div>
-                <div>
-                  <p className="text-sm font-medium">{phase.label}</p>
-                  {active && <p className="mt-0.5 text-xs text-primary">{statusLabel(phaseStatus)}</p>}
-                  {!complete && !active && <p className="mt-0.5 text-xs text-muted-foreground">{statusLabel(phaseStatus)}</p>}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+      <div className="wb-review-grid">
+        <section className="wb-panel overflow-hidden" aria-label="审查结论">
+          <header className="wb-panel-head">
+            <h2>审查结论{record ? " · 待人工核定" : ""}</h2>
+            <SegmentedControl value={tab} onChange={setTab} label="筛选审查结论"
+              options={tabs.map((item) => ({ value: item.key, label: item.label, count: item.count }))} />
+          </header>
+          {orderedRows.length === 0 ? (
+            <EmptyState
+              icon={<ListChecks size={28} strokeWidth={1.5} />}
+              title={running ? "正在核对卷宗" : record ? (tab === "all" ? "本轮未输出审查结论" : "没有此类结论") : "准备好，开始审查"}
+              description={running ? "上方显示当前阶段和等待时间，核对完成后会显示结果。" : record ? (tab === "all" ? "仍需结合卷宗由办案人员复核。" : undefined) : "审查结果将按缺口、冲突和程序瑕疵整理，并附引用原文与补证方向。"}
+            />
+          ) : (
+            <div className="wb-panel-body">
+              {orderedRows.map(({ key, finding, live }, index) => (
+                <motion.button key={key} type="button" disabled={!finding} data-sev={finding?.severity}
+                  onClick={() => { setSelectedFinding(finding); setSheet("finding"); }} className="wb-row"
+                  initial={{ opacity: 0, y: reduceMotion ? 0 : 4 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reduceMotion ? .1 : .2, delay: reduceMotion ? 0 : Math.min(index * .03, .3) }}>
+                  <div className="min-w-0">
+                    <div className="wb-row-meta">
+                      <b>{TYPE_ZH[finding?.type ?? live?.type ?? ""]}</b>
+                      {finding ? <span>{SEV_ZH[finding.severity]}风险</span> : <span className="text-[var(--wb-accent)]">核实中</span>}
+                      {finding && !!finding.citations.length && <span>· {citedTypes(finding).join("、")}</span>}
+                    </div>
+                    <p className="wb-row-title">{finding?.statement ?? live?.head}</p>
+                    {finding?.remediation && <p className="wb-row-sub">补证：{finding.remediation}</p>}
+                  </div>
+                  {finding && <ChevronRight size={18} className="wb-row-chevron" aria-hidden="true" />}
+                </motion.button>
+              ))}
+            </div>
+          )}
+          {!!pending.cases.length && <footer className="wb-panel-foot">
+            <button type="button" className="wb-button-quiet !px-0 !min-h-0" onClick={() => setSheet("pending")}>另有 {pending.cases.length} 项待核问题未放行为结论 <ChevronRight size={15} aria-hidden="true" /></button>
+          </footer>}
+        </section>
+        <aside className="wb-panel" aria-label="要件状态">
+          <header className="wb-panel-head">
+            <h2>要件状态</h2>
+            <span className="text-[12px] text-[var(--wb-secondary)] tabular-nums">{coverage.length ? `${coverageCounts.aggregated}/${coverageCounts.total} 已聚合` : `${coverageDisplay.length} 项`}</span>
+          </header>
+          <div className="wb-panel-body">
+            {coverageDisplay.length === 0 && <p className="wb-muted py-4">规则表尚未载入。</p>}
+            {coverageDisplay.map(({ id, detail, result }) => {
+              const required = coverageList(result, "required_evidence").length;
+              const linked = coverageList(result, "linked_material_ids").length;
+              return <button key={id} type="button" className="wb-element" onClick={() => { setCoverageFocus(id); setSheet("coverage"); }}>
+                <span className="flex items-center gap-2 text-[12px] text-[var(--wb-secondary)]">
+                  <span className="h-2 w-2 rounded-full flex-none" style={{ background: verdictTone(result) }} aria-hidden="true" />{verdictText(result)}
+                </span>
+                <p className="line-clamp-2">{detail}</p>
+                {(required > 0 || linked > 0) && <span className="text-[12px] text-[var(--wb-secondary)] tabular-nums">{required > 0 ? `应有证据 ${required} 类` : ""}{required > 0 && linked > 0 ? " · " : ""}{linked > 0 ? `已关联材料 ${linked} 份` : ""}</span>}
+              </button>;
+            })}
+          </div>
+          <footer className="wb-panel-foot !text-[12px]">仅展示后端返回的规则状态，不计算覆盖率。</footer>
+        </aside>
+      </div>
 
-      <section className="wb-card overflow-hidden p-0">
-        <header className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <h2 className="wb-section-title">{resultMock ? "Mock 示例结论" : "审查结论"}</h2>
-            {record && <span className="wb-badge">{resultMock ? "Mock 复演 · " : ""}待人工核定</span>}
-          </div>
-          <SegmentedControl
-            value={tab}
-            onChange={setTab}
-            label="筛选审查结论"
-            options={tabs.map((item) => ({ value: item.key, label: item.label, count: item.count }))}
-          />
-        </header>
-        {findingRows.length === 0 ? (
-          <EmptyState
-            icon={<ListChecks size={28} strokeWidth={1.5} />}
-            title={running ? "正在核对卷宗" : record ? (tab === "all" ? "本轮未输出审查结论" : "没有此类结论") : "准备好，开始审查"}
-            description={running ? "上方显示当前阶段和等待时间，核对完成后会显示结果。" : record ? (tab === "all" ? "仍需结合卷宗由办案人员复核。" : undefined) : "审查结果将按缺口、冲突和程序瑕疵整理。"}
-          />
-        ) : (
-          <div className="divide-y divide-border/70">
-            {findingRows.map(({ key, finding, live }) => (
-              <motion.div key={key} initial={{ opacity: 0, y: reduceMotion ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
-                <button
-                  type="button"
-                  disabled={!finding}
-                  onClick={() => { setSelectedFinding(finding); setSheet("finding"); }}
-                  className="wb-list-row flex w-full items-start gap-4 px-5 py-5 text-left disabled:opacity-100 sm:px-6"
-                >
-                  <span className={`mt-2 h-2 w-2 shrink-0 rounded-full ${(finding?.type ?? live?.type) === "gap" ? "bg-primary" : (finding?.type ?? live?.type) === "conflict" ? "bg-amber-500" : "bg-violet-500"}`} aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
-                      <span>{TYPE_ZH[finding?.type ?? live?.type ?? ""]}</span>
-                      {finding?.display_kind === "mock_demo" && <span className="wb-badge">演示 · 待核</span>}
-                      {finding ? <span style={{ color: SEV_COLOR[finding.severity] }}>{SEV_ZH[finding.severity]}风险</span> : <span className="text-primary">核实中</span>}
-                    </span>
-                    <span className="line-clamp-2 text-[15px] leading-7">{finding?.statement ?? live?.head}</span>
-                  </span>
-                  {finding && <ArrowRight size={18} className="mt-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                </button>
-              </motion.div>
-            ))}
-          </div>
-        )}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-5 py-3 sm:px-6">
-          <button type="button" onClick={() => setSheet("coverage")} className="wb-button-quiet">
-            <ListChecks size={17} aria-hidden="true" />
-            {coverage.length ? `要件状态 ${coverageCounts.aggregated}/${coverageCounts.total} 已聚合` : "要件覆盖"}
-            <ArrowRight size={15} aria-hidden="true" />
-          </button>
-          {record && <button type="button" onClick={() => setSheet("process")} className="wb-button-quiet">护栏拦截 {record.intercepted} 条</button>}
-        </footer>
-      </section>
+      {!!pending.diagnostics.length && <details className="wb-notice" data-tone="warn">
+        <summary className="cursor-pointer"><strong>流程完整性提示 · {pending.diagnostics.length} 项</strong></summary>
+        <ul className="m-0 mt-2 pl-0 list-none">{pending.diagnostics.map((item) => <li key={item.id}>· {item.reason}{item.count ? `（涉及 ${item.count} 项）` : ""}</li>)}</ul>
+      </details>}
 
       <DetailSheet
         open={sheet !== null}
         onClose={() => setSheet(null)}
-        title={sheet === "materials" ? "卷宗原文" : sheet === "process" ? "审查记录" : sheet === "coverage" ? "要件覆盖" : sheet === "history" ? "历史运行" : "结论详情"}
+        title={sheet === "materials" ? "卷宗原文" : sheet === "process" ? "审查记录" : sheet === "coverage" ? "要件状态" : sheet === "history" ? "当前卷宗的历史运行" : sheet === "pending" ? "待核问题" : "结论详情"}
       >
-      {sheet === "history" && <section className="wb-card space-y-3 p-5" aria-label="历史运行"><div className="flex justify-between"><h2 className="wb-section-title">当前卷宗的历史运行</h2><button className="wb-button-quiet" onClick={() => setSheet(null)}>关闭</button></div>{historyLoading && <p role="status">正在读取历史运行…</p>}{historyError && <p role="alert">{historyError}</p>}{!history.length && !historyError && !historyLoading && <p className="wb-muted">还没有历史运行。</p>}{history.map((item) => <button key={item.run_id} className="block w-full rounded-lg border border-border p-3 text-left" onClick={() => { clearRunCache(activeWorkspaceKey); selectedRunRef.current = item.run_id; setAuthVersion((v) => v + 1); }}><strong>{item.run_id}</strong> · {item.mock ? "Mock 演示" : "真实模型"} · {statusLabel(item.status)}<span className="wb-muted ml-2">{new Date(item.created_at).toLocaleString("zh-CN")}</span></button>)}</section>}
+        {sheet === "history" && <section className="space-y-3" aria-label="历史运行">
+          {historyLoading && <p role="status" className="wb-muted">正在读取历史运行…</p>}
+          {historyError && <Notice tone="warn">{historyError}</Notice>}
+          {!history.length && !historyError && !historyLoading && <p className="wb-muted">还没有历史运行。</p>}
+          {history.map((item) => <button key={item.run_id} type="button" className="wb-row !pl-0 before:hidden" onClick={() => { clearRunCache(activeWorkspaceKey); selectedRunRef.current = item.run_id; setAuthVersion((v) => v + 1); }}>
+            <div className="min-w-0"><div className="wb-row-meta"><b>{item.mock ? "Mock 演示" : "真实模型"}</b><span>{statusLabel(item.status)}</span><span>{new Date(item.created_at).toLocaleString("zh-CN")}</span></div><code className="wb-muted block mt-1">{item.run_id}</code></div>
+            <ChevronRight size={18} className="wb-row-chevron" aria-hidden="true" />
+          </button>)}
+        </section>}
+
+        {sheet === "pending" && <div className="space-y-5">
+          <p className="wb-muted">这些候选问题未通过放行检查，不是审查结论；保留在这里供办案人员判断是否需要补查。</p>
+          {pending.cases.map((item) => <article key={item.id} className="border-b border-[var(--wb-border)] pb-5 last:border-0 space-y-2">
+            <p className="text-[15px] leading-7 font-medium m-0">{item.issue}</p>
+            {item.preserve && <p className="wb-detail-copy m-0"><span className="wb-muted">可保留的表述：</span>{item.preserve}</p>}
+            {item.reason && <p className="wb-muted m-0">未放行原因：{item.reason}</p>}
+            {!!item.notShown.length && <p className="wb-muted m-0">尚不能证明：{item.notShown.join("；")}</p>}
+            <code className="wb-muted block">{item.id}</code>
+          </article>)}
+        </div>}
         {sheet === "finding" && selectedFinding && (
           <div className="space-y-6">
-            <div className="flex flex-wrap gap-2">
-              {selectedFinding.display_kind === "mock_demo" && <span className="wb-badge">Mock 示例 · 待核</span>}
-              <span className="wb-badge">{TYPE_ZH[selectedFinding.type]}</span>
-              <span className="wb-badge">{dimOf(selectedFinding.type, selectedFinding.dimension)}</span>
-              <span className="wb-badge" style={{ color: SEV_COLOR[selectedFinding.severity] }}>{SEV_ZH[selectedFinding.severity]}风险</span>
+            <div className="space-y-3">
+              <div className="wb-row-meta"><b>{TYPE_ZH[selectedFinding.type]}</b><span>{SEV_ZH[selectedFinding.severity]}风险</span><span>· {dimOf(selectedFinding.type, selectedFinding.dimension)}</span></div>
+              <p className="text-lg font-medium leading-8 m-0">{selectedFinding.statement}</p>
+              {selectedFinding.display_kind === "mock_demo" && <Notice>Mock 示例结论 · 未执行语义复核，仍待人工核定；引用定位仅用于对照原文。</Notice>}
             </div>
-            <p className="text-lg font-medium leading-8">{selectedFinding.statement}</p>
-            {selectedFinding.display_kind === "mock_demo" && <p className="wb-muted">这是预置的演示结论，未执行语义复核；引用定位仅用于对照原文。</p>}
+            {selectedFinding.remediation && <section className="space-y-2"><h3 className="wb-section-title">补证方向</h3><p className="wb-detail-copy">{selectedFinding.remediation}</p></section>}
             {selectedFinding.citations.length > 0 && (
               <section className="space-y-3">
                 <h3 className="wb-section-title">引用依据</h3>
                 {selectedFinding.citations.map((citation, index) => (
-                  <button key={`${citation.material_id}-${index}`} type="button" onClick={() => jumpToMaterial(citation.material_id)} className="wb-card wb-list-row w-full flex-col items-stretch p-4 text-left">
-                    <span className="mb-2 flex items-center justify-between gap-3 text-sm font-medium">
-                      <span>{citation.material_id}</span>
-                      <span className={citation.state === "verified" ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>{citation.state === "verified" ? "已溯源" : "待核对"}</span>
-                    </span>
-                    <span className="wb-detail-copy block">{citation.quoted_text}</span>
-                    <span className="mt-3 flex items-center gap-2 text-sm font-medium text-primary">对照原文 <ArrowRight size={15} /></span>
+                  <button key={`${citation.material_id}-${index}`} type="button" onClick={() => jumpToMaterial(citation.material_id)} className="wb-row !pl-4 !grid-cols-1 border border-[var(--wb-border)] rounded-xl !mb-3 before:hidden">
+                    <span className="wb-row-meta"><b>{materialsById.get(citation.material_id)?.doc_type ?? "材料"}</b><span>{citation.material_id}</span><span className="wb-tag" data-tone={citation.state === "verified" ? undefined : "warn"}>{citation.state === "verified" ? "已溯源" : "待核对"}</span></span>
+                    <span className="wb-detail-copy block mt-2 text-[14px] leading-7">{citation.quoted_text}</span>
+                    <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-[var(--wb-accent)]">对照原文 <ArrowRight size={14} aria-hidden="true" /></span>
                   </button>
                 ))}
               </section>
             )}
-            {selectedFinding.remediation && <section className="space-y-2"><h3 className="wb-section-title">补证方向</h3><p className="wb-detail-copy">{selectedFinding.remediation}</p></section>}
-            {selectedRuleAssociationUnverified && <section className="space-y-2"><h3 className="wb-section-title">要件归属待核</h3><p className="wb-detail-copy">候选来源任务不代表已经核准的要件关联，不能据此指定法律依据或降级覆盖状态。</p></section>}
+            {selectedRuleAssociationUnverified && <Notice title="要件归属待核">候选来源任务不代表已经核准的要件关联，不能据此指定法律依据或降级覆盖状态。</Notice>}
             {!!selectedFinding.review_points?.length && <section className="space-y-2"><h3 className="wb-section-title">审查要点</h3><ul className="list-disc space-y-2 pl-5 text-sm leading-7">{selectedFinding.review_points.map((point, index) => <li key={index}>{point}</li>)}</ul></section>}
-            <details className="border-t border-border pt-4">
+            <details className="border-t border-[var(--wb-border)] pt-4">
               <summary className="cursor-pointer text-sm font-medium">规则与检索记录</summary>
               <dl className="mt-4 space-y-3 text-sm">
                 <div><dt className="wb-muted">结论编号</dt><dd className="mt-1 break-all">{selectedFinding.finding_id}</dd></div>
@@ -1281,7 +1276,7 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
         {sheet === "materials" && (
           <div className="space-y-5">
             {selectedFinding && <button type="button" className="wb-button-quiet" onClick={() => setSheet("finding")}><ArrowLeft size={16} />返回结论</button>}
-            <input aria-label="检索卷宗原文" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="输入关键词或材料编号" className="h-12 w-full rounded-xl border border-border bg-background px-4 text-sm" />
+            <input aria-label="检索卷宗原文" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="输入关键词或材料编号" className="h-11 w-full rounded-xl border border-[var(--wb-border)] bg-[var(--wb-surface)] px-4 text-sm" />
             {filteredMaterials.length === 0 && <EmptyState icon={<FileText size={26} />} title={materials.length ? "没有匹配的材料" : "暂无卷宗材料"} />}
             {filteredMaterials.map((material) => {
               const quote = selectedFinding?.citations.find((citation) => citation.material_id === material.material_id)?.quoted_text;
@@ -1289,38 +1284,42 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
               const review = EVIDENCE_REVIEW[material.doc_type];
               return (
                 <article
-                  key={material.material_id}
+                  key={`${material.material_id}:${highlight === material.material_id ? flashKey : 0}`}
                   ref={(element) => {
                     if (element) matRefs.current.set(material.material_id, element);
                     else matRefs.current.delete(material.material_id);
                   }}
-                  className={`rounded-2xl border p-5 ${highlight === material.material_id ? "border-primary/50 bg-primary/[0.04]" : "border-border"}`}
+                  className={`rounded-xl border border-[var(--wb-border)] p-5 ${highlight === material.material_id ? "wb-flash" : ""}`}
                 >
-                  <div className="mb-4 flex flex-wrap items-center gap-3 text-sm"><span className="font-semibold">{material.material_id}</span><span className="wb-badge">{material.doc_type}</span></div>
-                  {(!!material.page || material.meta?.source_region || material.meta?.requires_original_check) && <p className="wb-muted mb-3">{material.page ? `第 ${material.page} 页` : ""}{material.meta?.source_region ? ` · ${material.meta.source_region}` : ""}{material.meta?.sheet ? ` · ${material.meta.sheet} 第${material.meta.table_row}行` : ""}{material.meta?.requires_original_check ? " · 请对照原件核对" : ""}</p>}
+                  <div className="mb-2 flex flex-wrap items-center gap-3 text-sm"><span className="font-semibold">{material.doc_type}</span><code className="wb-muted">{material.material_id}</code></div>
+                  <MaterialSource material={material} />
                   <p className="wb-detail-copy whitespace-pre-wrap">
-                    {quote && quoteStart >= 0 ? <>{material.text.slice(0, quoteStart)}<mark className="rounded bg-amber-200/65 px-0.5 text-foreground dark:bg-amber-600/30">{quote}</mark>{material.text.slice(quoteStart + quote.length)}</> : material.text}
+                    {quote && quoteStart >= 0 ? <>{material.text.slice(0, quoteStart)}<mark className="wb-mark">{quote}</mark>{material.text.slice(quoteStart + quote.length)}</> : material.text}
                   </p>
-                  {review && <details className="mt-5 border-t border-border pt-4"><summary className="cursor-pointer text-sm font-medium">此类证据的审查要点</summary><p className="wb-muted mt-4">{review.cls} · {review.basis}</p><ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7">{review.points.map((point, index) => <li key={index}>{point}</li>)}</ul>{review.risk && <p className="mt-3 text-sm leading-7">{review.risk}</p>}</details>}
+                  {review && <details className="mt-5 border-t border-[var(--wb-border)] pt-4"><summary className="cursor-pointer text-sm font-medium">此类证据的审查要点</summary><p className="wb-muted mt-4">{review.cls} · {review.basis}</p><ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-7">{review.points.map((point, index) => <li key={index}>{point}</li>)}</ul>{review.risk && <p className="mt-3 text-sm leading-7">{review.risk}</p>}</details>}
                 </article>
               );
             })}
           </div>
         )}
-
         {sheet === "coverage" && (
           <div className="space-y-6">
-            <div className="flex items-baseline gap-3"><span className="text-4xl font-semibold tracking-tight tabular-nums">{coverage.length ? `${coverageCounts.aggregated}/${coverageCounts.total}` : "—"}</span><span className="wb-muted">{coverage.length ? "项规则状态已聚合" : "等待案审"}</span></div>
-            <p className="wb-muted">仅展示后端返回的规则状态计数，不计算覆盖率。{coverage.length ? `已聚合 ${coverageCounts.covered} 项覆盖、${coverageCounts.partial} 项部分、${coverageCounts.missing} 项缺失、${coverageCounts.disputed} 项争议、${coverageCounts.notApplicable} 项不适用；${coverageCounts.unverified} 项未知或未完成。人工确认状态逐项显示。` : ""}</p>
+            <p className="wb-muted">仅展示后端返回的规则状态计数，不计算覆盖率。{coverage.length ? `已聚合 ${coverageCounts.covered} 项覆盖、${coverageCounts.partial} 项部分、${coverageCounts.missing} 项缺失、${coverageCounts.disputed} 项争议、${coverageCounts.notApplicable} 项不适用；${coverageCounts.unverified} 项未知或未完成。人工确认状态逐项显示。` : "开始案审后显示各要件状态。"}</p>
             {coverageDisplay.map(({ id, detail, result }) => {
-              const verdict = result?.verdict;
-              const aggregated = result?.coverage_state === "aggregated" && verdict != null;
               const humanStatus = result?.human_approval?.status;
+              const required = coverageList(result, "required_evidence");
+              const linked = coverageList(result, "linked_material_ids").map(String);
               return (
-                <article key={id} className="wb-card p-5">
-                  <div className="mb-3 flex items-center gap-2 text-sm font-medium"><span className={`h-2 w-2 rounded-full ${aggregated && verdict ? VERDICT_COLOR[verdict] : "bg-zinc-400"}`} /><span>{aggregated && verdict ? VERDICT_ZH[verdict] : runResult?.status === "running" ? "审查中 / 状态未定" : "未知 / 未完成"}</span></div>
-                  <p className="text-base font-medium leading-7">{detail}</p>
+                <article key={id} ref={(element) => { if (element && coverageFocus === id) requestAnimationFrame(() => element.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" })); }}
+                  className={`border-b border-[var(--wb-border)] pb-6 last:border-0 ${coverageFocus === id ? "wb-flash rounded-lg" : ""}`}>
+                  <div className="mb-2 flex items-center gap-2 text-[13px] text-[var(--wb-secondary)]"><span className="h-2 w-2 rounded-full" style={{ background: verdictTone(result) }} aria-hidden="true" /><span>{verdictText(result)}</span></div>
+                  <p className="text-base font-medium leading-7 m-0">{detail}</p>
                   {result?.note && <p className="wb-detail-copy mt-3">{result.note}</p>}
+                  {!!required.length && <section className="mt-4"><p className="wb-muted !text-[13px] m-0">应然证据清单</p><ul className="mt-2 space-y-1 pl-5 list-disc text-sm leading-7">{required.map((item, index) => {
+                    const entry = item as { type?: unknown; desc?: unknown };
+                    return <li key={index}>{[entry.type, entry.desc].filter((value) => typeof value === "string" && value).join("：") || String(item)}</li>;
+                  })}</ul></section>}
+                  {!!linked.length && <section className="mt-4"><p className="wb-muted !text-[13px] m-0">已关联材料</p><div className="wb-chips">{linked.map((materialId) => <button key={materialId} type="button" className="wb-chip hover:bg-[var(--wb-border)]" onClick={() => { setSelectedFinding(null); jumpToMaterial(materialId); }}>{materialsById.get(materialId)?.doc_type ?? "材料"} · {materialId}</button>)}</div></section>}
                   <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
                     <div><dt className="wb-muted">覆盖状态</dt><dd className="mt-1">{statusLabel(result?.coverage_state)}</dd></div>
                     <div><dt className="wb-muted">复核状态</dt><dd className="mt-1">{statusLabel(result?.review_status)}</dd></div>
@@ -1335,14 +1334,25 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
 
         {sheet === "process" && (
           <div className="space-y-6">
+            {runResult && <section className="space-y-3">
+              <h3 className="wb-section-title">本轮状态</h3>
+              <p className="wb-detail-copy">运行：{statusLabel(runResult.status)} · 完整性：{statusLabel(runResult.completion_status)} · 人工审定：待确认</p>
+              <p className="wb-muted">待核 {runResult.pending_review.length} 项 · 检索线索 {runResult.retrieval_hints.length} 项 · 模型观察 {runResult.model_observations.length} 项 · 事件缺口 {runResult.seq_gaps.length} 处</p>
+              {runResult.run_id && <p className="wb-muted">运行编号：<code>{runResult.run_id}</code></p>}
+              {runResult.checkpoint && <p className="wb-muted">检查点保存状态：{statusLabel(runResult.checkpoint_status)}{runResult.checkpoint_error_type ? `（${runResult.checkpoint_error_type}）` : ""}</p>}
+            </section>}
+            <section className="space-y-3">
+              <h3 className="wb-section-title">多角色协同阶段</h3>
+              <ol className="m-0 p-0 list-none grid gap-2 sm:grid-cols-2">{phaseStates.map((phase, index) => <li key={phase.id} className="flex items-center gap-3 text-sm">
+                <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold flex-none" style={{ background: phase.state === "active" ? "var(--wb-accent)" : "var(--wb-fill)", color: phase.state === "active" ? "#fff" : "var(--wb-secondary)" }}>{phase.state === "complete" ? <Check size={13} aria-label="已完成" /> : phase.state === "skipped" ? "–" : index + 1}</span>
+                <span>{phase.label}</span><span className="wb-muted !text-[12px]">{phase.state === "complete" ? (phase.phaseStatus === "mock" ? "Mock 构建" : "已完成") : phase.phaseStatus === "unknown" ? "服务端未提供" : statusLabel(phase.phaseStatus)}</span>
+              </li>)}</ol>
+            </section>
             <p className="wb-muted">{healthMessage}</p>
-            {runResult && <section className="wb-card p-5"><h3 className="wb-section-title">本轮状态</h3><p className="wb-detail-copy mt-3">运行：{statusLabel(runResult.status)} · 完整性：{statusLabel(runResult.completion_status)} · 人工审定：待确认</p><p className="wb-muted mt-2">待核 {runResult.pending_review.length} 项 · 检索线索 {runResult.retrieval_hints.length} 项 · 模型观察 {runResult.model_observations.length} 项 · 事件缺口 {runResult.seq_gaps.length} 处</p>{runResult.checkpoint && <p className="wb-muted mt-2">检查点保存状态：{statusLabel(runResult.checkpoint_status)}{runResult.checkpoint_error_type ? `（${runResult.checkpoint_error_type}）` : ""}</p>}</section>}
-            {!!runResult?.stage_statuses && Object.keys(runResult.stage_statuses).length > 0 && <section className="space-y-3"><h3 className="wb-section-title">阶段状态</h3><div className="flex flex-wrap gap-2">{Object.entries(runResult.stage_statuses).map(([stage, value]) => <span key={stage} className="wb-badge">{STAGE_ZH[stage] ?? stage} · {statusLabel(value)}</span>)}</div></section>}
-            {!!runResult?.pending_review.length && <section className="space-y-3"><h3 className="wb-section-title">待核事项 · {runResult.pending_review.length}</h3>{runResult.pending_review.map((item, index) => <article key={String(item.candidate_id ?? item.finding_id ?? index)} className="wb-card p-4"><p className="font-medium">{String(item.candidate_id ?? item.finding_id ?? `待核 ${index + 1}`)}</p><p className="wb-muted mt-2">状态：{statusLabel(typeof item.status === "string" ? item.status : typeof item.verdict === "string" ? item.verdict : "unverified")}</p>{typeof item.reason === "string" && <p className="wb-detail-copy mt-2">{item.reason}</p>}</article>)}</section>}
-            {!!runResult?.retrieval_hints.length && <details className="wb-card p-5"><summary className="cursor-pointer text-sm font-semibold">检索线索 · {runResult.retrieval_hints.length}</summary><ul className="mt-4 space-y-3">{runResult.retrieval_hints.map((hint, index) => <li key={String(hint.hint_id ?? hint.id ?? index)} className="wb-detail-copy">{Object.entries(hint).map(([name, value]) => `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`).join(" · ")}</li>)}</ul></details>}
-            {!!runResult?.model_observations.length && <details className="wb-card p-5"><summary className="cursor-pointer text-sm font-semibold">模型运行观察 · {runResult.model_observations.length}</summary><div className="mt-4 space-y-4">{runResult.model_observations.map((observation, index) => <pre key={String(observation.observation_id ?? index)} className="overflow-x-auto whitespace-pre-wrap break-all text-xs leading-6">{JSON.stringify(observation, null, 2)}</pre>)}</div></details>}
+            {!!runResult?.retrieval_hints.length && <details className="border-t border-[var(--wb-border)] pt-4"><summary className="cursor-pointer text-sm font-semibold">检索线索 · {runResult.retrieval_hints.length}</summary><ul className="mt-4 space-y-3">{runResult.retrieval_hints.map((hint, index) => <li key={String(hint.hint_id ?? hint.id ?? index)} className="wb-detail-copy text-[13px]">{Object.entries(hint).map(([name, value]) => `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`).join(" · ")}</li>)}</ul></details>}
+            {!!runResult?.model_observations.length && <details className="border-t border-[var(--wb-border)] pt-4"><summary className="cursor-pointer text-sm font-semibold">模型运行观察 · {runResult.model_observations.length}</summary><div className="mt-4 space-y-4">{runResult.model_observations.map((observation, index) => <pre key={String(observation.observation_id ?? index)} className="overflow-x-auto whitespace-pre-wrap break-all text-xs leading-6">{JSON.stringify(observation, null, 2)}</pre>)}</div></details>}
             {record && (
-              <details className="wb-card p-5">
+              <details className="border-t border-[var(--wb-border)] pt-4">
                 <summary className="cursor-pointer text-sm font-semibold">审计留痕 · 拦截 {record.intercepted} 条</summary>
                 <dl className="mt-5 space-y-4 text-sm">
                   {Object.entries(record.models).map(([role, model]) => <div key={role}><dt className="wb-muted">{STAGE_ZH[role] ?? role}</dt><dd className="mt-1 break-all">{model}</dd></div>)}
@@ -1350,24 +1360,26 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
                 </dl>
               </details>
             )}
-            {!!findings.length && <div className="flex flex-wrap gap-2">{["合法性", "客观性", "关联性"].map((dimension) => <span key={dimension} className="wb-badge">{dimension} {findings.filter((finding) => dimOf(finding.type, finding.dimension) === dimension).length}</span>)}</div>}
-            {!events.length && <EmptyState icon={<ShieldCheck size={28} />} title="还没有审查记录" description="开始案审后，实际运行事件会保存在这里。" />}
-            <ol className="space-y-4">
-              {events.map((event, index) => (
-                <li key={event.transport_id ?? event.seq ?? `event-${index}`} className="border-l-2 border-border pl-4">
-                  <div className="mb-2 flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">{STAGE_ZH[event.stage] ?? event.stage}</span><span className="wb-badge">{EVT_ZH[event.event_type] ?? event.event_type}</span></div>
-                  <p className="wb-detail-copy">{event.message ?? `${event.action ?? ""} ${event.detail ?? ""}`}</p>
-                  {event.stage === "auditor" && eventReviewTypes(event).length > 0 && <p className="wb-muted mt-2">审查材料：{eventReviewTypes(event).join("、")}</p>}
-                  {Array.isArray(event.payload?.review_points) && event.payload.review_points.length > 0 && <p className="wb-muted mt-2">审查要点：{(event.payload.review_points as string[]).join("；")}</p>}
-                  {event.stage === "corroboration" && event.event_type === "stage_completed" && <p className="mt-2 text-sm">{corroborationEventSummary(event)}</p>}
-                  <p className="mt-2 text-xs text-muted-foreground">{event.ts ? `${formatTs(event.ts)} · +${elapsed(event.ts)}s · ` : ""}{event.seq === undefined ? "事件序号未提供" : `事件 ${event.seq}`}</p>
-                </li>
-              ))}
-            </ol>
+            <section className="space-y-4 border-t border-[var(--wb-border)] pt-5">
+              <h3 className="wb-section-title">事件记录 · {events.length}</h3>
+              {!events.length && <p className="wb-muted">开始案审后，实际运行事件会保存在这里。</p>}
+              <ol className="space-y-4 m-0 p-0 list-none">
+                {events.map((event, index) => {
+                  const ms = Date.parse(event.ts || "");
+                  return <li key={event.transport_id ?? event.seq ?? `event-${index}`} className="border-l-2 border-[var(--wb-border)] pl-4">
+                    <div className="mb-1 flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">{STAGE_ZH[event.stage] ?? event.stage}</span><span className="wb-tag">{EVT_ZH[event.event_type] ?? event.event_type}</span></div>
+                    <p className="wb-detail-copy text-[14px]">{event.message ?? `${event.action ?? ""} ${event.detail ?? ""}`}</p>
+                    {event.stage === "auditor" && eventReviewTypes(event).length > 0 && <p className="wb-muted mt-1">审查材料：{eventReviewTypes(event).join("、")}</p>}
+                    {Array.isArray(event.payload?.review_points) && event.payload.review_points.length > 0 && <p className="wb-muted mt-1">审查要点：{(event.payload.review_points as string[]).join("；")}</p>}
+                    {event.stage === "corroboration" && event.event_type === "stage_completed" && <p className="mt-1 text-sm">{corroborationEventSummary(event)}</p>}
+                    <p className="mt-1 text-xs text-[var(--wb-secondary)] tabular-nums">{event.ts ? `${formatTs(event.ts)}${Number.isFinite(ms) && Number.isFinite(firstEventMs) ? ` · +${((ms - firstEventMs) / 1000).toFixed(1)}s` : ""} · ` : ""}{event.seq === undefined ? "事件序号未提供" : `事件 ${event.seq}`}</p>
+                  </li>;
+                })}
+              </ol>
+            </section>
           </div>
         )}
       </DetailSheet>
     </div>
   );
 }
-

@@ -1,8 +1,23 @@
 // Only recognize the generator's formatting. Source text must never become executable HTML.
 export function decodeDocumentText(text: string): string {
-  return text.replace(/&(?:amp|lt|gt|quot|#x27|#39);/gi, (entity) => ({
-    "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&#39;": "'",
+  return text.replace(/&(?:amp|lt|gt|quot|#x27|#39|#91|#93);/gi, (entity) => ({
+    "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&#39;": "'", "&#91;": "[", "&#93;": "]",
   })[entity.toLowerCase()] ?? entity);
+}
+
+// The generator writes run status into the body; the page shows it once in its own header instead.
+const LIFTED_LINE = /^【(生成状态：|模式：|本文件未完成|Mock 演示内容|独立材料草稿：)/;
+const LIFTED_SECTION = /^## (案审运行信息|生成阻断)\s*$/;
+
+export function documentBodyMarkdown(markdown: string): string {
+  const out: string[] = [];
+  let skipping = false;
+  for (const line of markdown.split("\n")) {
+    if (/^## /.test(line)) skipping = LIFTED_SECTION.test(line);
+    if (skipping || LIFTED_LINE.test(line)) continue;
+    out.push(line);
+  }
+  return out.join("\n");
 }
 
 const STATUS_LABELS: Record<string, string> = {

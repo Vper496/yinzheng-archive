@@ -59,6 +59,32 @@ export function DetailSheet({ open, onClose, title, children }: { open: boolean;
   </dialog>;
 }
 
+type MaterialMetaLike = { page?: number; meta?: { text_origin?: string; requires_original_check?: boolean; source_region?: string; sheet?: string; table_row?: number } | null };
+
+// Provenance line for any source-text area. The OCR notice never claims the text was checked against the scan.
+export function MaterialSource({ material }: { material?: MaterialMetaLike | null }) {
+  if (!material) return null;
+  const meta = material.meta;
+  const ocr = meta?.text_origin === "ocr";
+  const parts = [
+    material.page ? `第 ${material.page} 页` : "",
+    meta?.source_region ?? "",
+    meta?.sheet ? `${meta.sheet}${meta.table_row ? ` 第 ${meta.table_row} 行` : ""}` : "",
+  ].filter(Boolean);
+  if (!parts.length && !ocr && !meta?.requires_original_check) return null;
+  return <p className="wb-source-line">
+    {parts.join(" · ")}
+    {(ocr || meta?.requires_original_check) && <span className="wb-source-warn">{ocr ? "扫描识别文字，请对照原件核对" : "请对照原件核对"}</span>}
+  </p>;
+}
+
+export function Notice({ tone = "info", title, children }: { tone?: "info" | "warn"; title?: string; children: ReactNode }) {
+  return <div className="wb-notice" data-tone={tone} role={tone === "warn" ? "note" : undefined}>
+    {title && <strong>{title}</strong>}
+    <div>{children}</div>
+  </div>;
+}
+
 export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: string; description?: string; action?: ReactNode }) {
   return <div className="wb-empty">{icon && <div className="wb-empty-icon">{icon}</div>}<h2>{title}</h2>{description && <p>{description}</p>}{action && <div>{action}</div>}</div>;
 }

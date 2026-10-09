@@ -17,6 +17,36 @@ function isFinding(value: unknown): value is Finding {
       && typeof citation.state === "string");
 }
 
+export type PendingCase = { id: string; issue: string; preserve?: string; reason?: string; proposedType?: string; notShown: string[] };
+export type PendingDiagnostic = { id: string; reason: string; count: number };
+
+// pending_review mixes case questions with pipeline-completeness notices;办案人员 needs them apart.
+export function pendingReviewGroups(result: Pick<RunResult, "mock" | "status" | "pending_review">): { cases: PendingCase[]; diagnostics: PendingDiagnostic[] } {
+  const cases: PendingCase[] = [];
+  const diagnostics: PendingDiagnostic[] = [];
+  result.pending_review.forEach((item, index) => {
+    const id = String(item.candidate_id ?? item.finding_id ?? `pending-${index + 1}`);
+    const reason = typeof item.reason === "string" ? item.reason : "";
+    if (result.mock === true && result.status === "done" && id.startsWith("mock-candidate-") && isFinding(item.original_finding)) return;
+    const code = typeof item.reason_code === "string" ? item.reason_code : "";
+    if (code.startsWith("builder_") || id.startsWith("builder-incomplete")) {
+      const ids = [item.missing_element_ids, item.candidate_ids, item.fact_ids].find(Array.isArray) as unknown[] | undefined;
+      diagnostics.push({ id, reason: reason || "部分构建结果不完整，相关要件需人工补查。", count: ids?.length ?? 0 });
+      return;
+    }
+    const issue = [item.narrow_issue, item.statement, isFinding(item.original_finding) ? item.original_finding.statement : undefined, reason]
+      .find((value): value is string => typeof value === "string" && value.trim().length > 0) ?? id;
+    cases.push({
+      id, issue,
+      preserve: typeof item.preserve_point === "string" && item.preserve_point !== issue ? item.preserve_point : undefined,
+      reason: reason && reason !== issue ? reason : undefined,
+      proposedType: typeof item.proposed_type === "string" ? item.proposed_type : undefined,
+      notShown: Array.isArray(item.not_shown_claims) ? item.not_shown_claims.map(String) : [],
+    });
+  });
+  return { cases, diagnostics };
+}
+
 // Mock samples remain pending in the stored result; only their presentation changes.
 export function reviewDisplayFindings(result: Pick<RunResult, "mock" | "status" | "findings" | "pending_review">): ReviewFinding[] {
   if (result.mock !== true || result.status !== "done") return result.findings;
