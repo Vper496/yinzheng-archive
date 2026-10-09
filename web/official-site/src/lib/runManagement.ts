@@ -1,14 +1,21 @@
 import type { PipelineEvent, RunResult } from "@/api";
 
 export function retrievalWarnings(events: PipelineEvent[], result: RunResult | null): string[] {
+  const termsByElement = new Map<string, Set<string>>();
+  for (const hint of result?.retrieval_hints || []) {
+    const element = String(hint.element_id || "未知要件");
+    for (const term of Array.isArray(hint.terms) ? hint.terms : []) {
+      if (term?.status !== "not_found_in_parsed_materials" || typeof term.term !== "string" || !term.term.trim()) continue;
+      const terms = termsByElement.get(element) || new Set<string>();
+      terms.add(term.term.trim());
+      termsByElement.set(element, terms);
+    }
+  }
   return [...new Set([
     ...events.filter((event) => /没有命中|零命中|no.?hits|zero.?hits/i.test(event.message || "")).map((event) => event.message || ""),
     ...(result?.searchLogs || []).filter((log) => !log.hits.length).map((log) => `检索“${log.query}”未命中材料`),
-    ...(result?.retrieval_hints || []).flatMap((hint) => {
-      const terms = Array.isArray(hint.terms) ? hint.terms : [];
-      return terms.filter((term) => term?.status === "not_found_in_parsed_materials")
-        .map((term) => `${String(hint.element_id || "未知要件")}：关键词“${String(term.term)}”未命中材料`);
-    }),
+    ...[...termsByElement].map(([element, terms]) =>
+      `${element}：关键词${[...terms].map((term) => `“${term}”`).join("、")}未命中材料`),
   ])];
 }
 

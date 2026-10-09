@@ -489,3 +489,9 @@
 - task_plan：用户要求代Claude发布新版官网。
 - progress：确认新版在独立官网前端目录，同步到web/official-site；26测试、TypeScript和两目录构建通过，15文件公网哈希全部匹配。备份后静态站点切换，不重启后端、不调用付费模型。
 - findings：Claude所述b055ccd未上线为过时判断，实际线上v12要件重生成已生效。此次工作台chunk shell-DrQ2JGK_.js；证据项目根后端审查/整改/release-20261009-claude-frontend/。
+
+
+#### 案例C检索提示去重复（2026-10-09）
+- task_plan：修复同一长要件名称重复7次的显示。
+- progress：按要件聚合未命中关键词、跨hint去重且不丢词；27测试/类型/构建通过，两前端目录同步，只发布静态站点。
+- findings：不同关键词逐条显示使人误以为重复结果，此次不更改真实检索结果或审核状态。

@@ -91,3 +91,17 @@ test("取消SSE终态正常结束，不作为运行失败抛错", async () => {
     assert.equal(events[0].event_type, "run_terminal");
   } finally { globalThis.fetch = original; }
 });
+
+
+test("同一要件的未命中关键词合并，跨提示去重且不丢词或混合不同要件", () => {
+  const missing = term => ({ term, status: "not_found_in_parsed_materials" });
+  const hints = [
+    { element_id: "elm3", terms: [missing("兑付凭证"), missing("兑付台账"), missing("兑付记录")] },
+    { element_id: "elm3", terms: [missing("兑付凭证"), missing("付息明细"), { term: "已命中", status: "located" }] },
+    { element_id: "elm4", terms: [missing("兑付凭证")] },
+  ];
+  assert.deepEqual(retrievalWarnings([], { retrieval_hints: hints }), [
+    "elm3：关键词“兑付凭证”、“兑付台账”、“兑付记录”、“付息明细”未命中材料",
+    "elm4：关键词“兑付凭证”未命中材料",
+  ]);
+});
