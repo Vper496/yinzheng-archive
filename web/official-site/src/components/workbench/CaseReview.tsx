@@ -1314,7 +1314,22 @@ export function CaseReview({ workspace }: { workspace: WorkspaceRef }) {
                   className={`border-b border-[var(--wb-border)] pb-6 last:border-0 ${coverageFocus === id ? "wb-flash rounded-lg" : ""}`}>
                   <div className="mb-2 flex items-center gap-2 text-[13px] text-[var(--wb-secondary)]"><span className="h-2 w-2 rounded-full" style={{ background: verdictTone(result) }} aria-hidden="true" /><span>{verdictText(result)}</span></div>
                   <p className="text-base font-medium leading-7 m-0">{detail}</p>
-                  {result?.note && <p className="wb-detail-copy mt-3">{result.note}</p>}
+                  {result?.note && (result.note.length > 400 ? <>
+                    <p className="wb-detail-copy mt-3">
+                      {result.review_status === "semantic_review_complete"
+                        ? "模型已完成本要件的材料复核。"
+                        : "本要件的核验说明已保留，具体进度见下方状态。"}
+                      {(result.review_rule_status ?? result.rule_status) === "legacy_unreviewed"
+                        ? "规则尚未经人工审核，暂不能判定证据是否满足本要件。"
+                        : result.human_approval?.required && result.human_approval.status !== "approved"
+                          ? "结果仍需人工核定。" : "最终状态以本页的覆盖状态和人工确认为准。"}
+                    </p>
+                    <details className="mt-3 rounded-xl border border-[var(--wb-border)] p-4">
+                      <summary className="cursor-pointer text-sm font-medium">展开完整核验记录（含事实与引文）</summary>
+                      <p className="wb-muted mt-3">以下为后台保存的完整记录，包含本轮核验范围内的事实；列在这里不代表都与本要件有关。</p>
+                      <p className="wb-detail-copy mt-3 whitespace-pre-wrap break-words !text-[14px]">{result.note}</p>
+                    </details>
+                  </> : <p className="wb-detail-copy mt-3">{result.note}</p>)}
                   {!!required.length && <section className="mt-4"><p className="wb-muted !text-[13px] m-0">应然证据清单</p><ul className="mt-2 space-y-1 pl-5 list-disc text-sm leading-7">{required.map((item, index) => {
                     const entry = item as { type?: unknown; desc?: unknown };
                     return <li key={index}>{[entry.type, entry.desc].filter((value) => typeof value === "string" && value).join("：") || String(item)}</li>;
