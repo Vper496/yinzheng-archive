@@ -1,5 +1,14 @@
 # AGENTS.md — 本仓库所有 ZCode / AI 助手的统一纪律
 
+
+## 结项后接手
+
+- 先读根 README、docs/deploy/local.md 和相关目录说明。下文人员分工、比赛时点与历史审批作为原参赛记录，社团复用时由当前维护者负责评审和发布。
+- 当前比赛界面在 web/official-site，使用 React、Vite 和 npm。下文 Vue 无构建链说明适用于旧 web/index.html。后端单独启动时打开根页会看到旧工作台，比赛界面应打开 Vite 或 Nginx 提供的 /shell.html。
+- 验证健康使用 /api/v1/health。旧 Ubuntu 的 Python 3.12 环境由 uv 安装，没有 pip，枚举依赖可用 importlib.metadata。Windows 本机重建 favicon.svg 可能只差换行，核对部署版本同时比较文件内容。
+- 保留 Mock 待核标记、原文引用校验和会话隔离。密钥以及生产运行库、匿名上传均为单独的所有者资料。开发与新比赛使用合成样例和新配置。
+- 全量测试基线和实测范围见 docs/deploy/archive-verification.md。新工作遇到失败，先用同一依赖与配置对照原版本，再判断是旧失败还是本次回归。
+
 ## 2026-10-08 线上诊断经验
 
 - Nginx未配置client_max_body_size时默认1 MiB，会先于应用10 MiB单文件/25 MiB单批限制拒绝真实扫描件。站点server设置32m，为25 MiB附件及multipart头留空间；应用限制保持不变。只执行nginx -t和reload，无需重启后端。线上2.23 MiB扫描件200/ocr、11 MiB单文件及27 MiB批次应用JSON413已验证，见docker/nginx-yinzheng.conf与docs/releases/2026-10-08-nginx-upload-verification.json。
@@ -126,3 +135,15 @@
 - 2026-10-09核对用户10月8日真实重跑A-86affb85：done仅代表执行线程收尾，completion_status=incomplete才是完整性。GLM element:elm1缺口没有引用明确unresolved事实而校验失败；当前只extract可重生成一次，element失败不重试并停止后续要件。Scoped仍可完成已有候选，不能据DeepSeek成功或界面停止转圈认定全案完整。诊断证据在项目根后端审查/整改/release-20261008-eight-issues/A-86affb85-diagnosis.md。
 
 - 2026-10-09修复element草稿失败：与extract同样仅限校验ValueError按原输入重生成一次，全部仍计入原预算，二次失败保持incomplete。没有明确unresolved事实时模型须输出空findings和完整analysis，不能修改事实kind或在代码里静默删掉无依据候选。历史elm1单任务真实探针通过，不代表全案或每轮通过。详见docs/plans/2026-10-09-glm-element-repair.md。
+
+- 2026-10-09 A-0a984299整案复盘：66次HTTP200/stop、Scoped44校验合法及覆盖4success，最终unverified来自四要件legacy_unreviewed人工规则审核缺项，不是技术失败。Scoped事件rejected=13包含5项pending原候选未放行，实际candidate_status仅8 rejected；统计须按候选ID状态去重，不能把2+5+13写成15条的互斥分类。前端auditor共用阶段名造成语义/覆盖未开始假象，checkpoint保存快照也会滞后。详见docs/plans/2026-10-09-real-run-A-0a984299-review.md。
+
+## 2026-10-10 版本核对与SSH连接
+
+- 本地HEAD、Gitee fix/platform-review-release-20261008和公网release-platform-20261008.json均为b440d81；15个官网构建文件与公网及冻结zip全部一致，本地51个app Python文件与发布清单全部一致。但当日SSH未能登录，不能将旧版本标记当作线上后端实时文件核验。
+- 当前网络下80端口HTTP正常，22/443被动读取能收到SSH-2.0标识，但OpenSSH正式握手和Paramiko443握手均连接重置。TCP可连接、收到服务标识不等于SSH可登录；无法仅凭本机结果区分校园网过滤与服务器侧限制。2222/2200/8022/8443超时，8080仅TCP连接未收到响应。用户要求没有可用入口就停止，因此停止线上操作，不修改端口、sshd或防火墙。证据在项目根后端审查/整改/version-alignment-20261010/。
+- docs/releases/2026-10-08-platform-review.frontend-dist.zip保留首次归档日期但内容已更新为b440d81对应官网，不要凭文件名断言它仍是cd5b22d快照。
+
+- 2026-10-10后续SSH恢复：重新实读服务器核验73个源码/说明/依赖/规则/旧网页文件，51个app Python文件无遗漏或额外文件；唯一旧app/api/README.md已保护哈希备份后同步，再核验全部一致。15个官网文件与本地构建/归档/公网一致，Nginx配置与仓库一致，服务active、公网health ok。交件分支仍为fix/platform-review-release-20261008/b440d81，origin/main为旧5b923d0，勿下载默认main冒充当前线上源码。未重启服务或新增模型调用，证据更新至docs/releases/2026-10-10-version-alignment.json。
+
+- 2026-10-10用户明确要求交付分支同步main：fetch后确认origin/main为交付HEAD祖先，以非强推git push origin HEAD:refs/heads/main将main从5b923d0快进到b440d81。ls-remote核实main与交付分支均b440d81；上文main旧版警告已失效，可直接下载main交源码。未提交本地评测/说明等未提交改动，未部署或重启服务器。

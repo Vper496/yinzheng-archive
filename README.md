@@ -1,38 +1,38 @@
-# 印证 — 刑事证据链智能案审与文书生成平台
+# 印证 · 刑事证据链智能案审与文书生成平台
 
-2026 华北五省大学生计算机应用大赛 · 赛道一（大模型与智能体应用）· 北京赛区本科组 · 京兆追风队
+京兆追风队参加 2026 年华北五省大学生计算机应用大赛的社团结项档案。比赛交付版以 `b440d81` 为基线。本仓库可以用来启动完整的本地演示、继续开发，或在新服务器上搭建单独的比赛演示站。
 
-当前输入为 docx 卷宗，系统整理三类案审候选——**要件证据缺口 / 材料间事实冲突 / 取证程序瑕疵**——并提供回到原文的来源信息。文书功能生成可供办案人员整理的来源素材草稿，不是完整起诉意见或法律结论。三条红线：不自动定案、不测谎、演示数据全合成。
+印证接收卷宗，整理要件证据缺口、材料间事实冲突和取证程序瑕疵，支持查看引用原文、证据关联、时间线和来源素材草稿。案审候选、覆盖状态和文书草稿需要人工复核。复用时请用仓库内的合成样例。
 
-## 快速导航
+## 克隆与接手
 
-| 想干什么 | 去哪 |
-|---|---|
-| 用 ZCode 开发前必读 | [`AGENTS.md`](AGENTS.md)（所有权表/纪律/红线，自动加载） |
-| 查接口/数据结构 | [`docs/contracts/`](docs/contracts/README.md)（契约区，变更须 PR 仲裁） |
-| 看拍板过的决策 | [`docs/decisions.md`](docs/decisions.md)（ADR） |
-| 续接我的任务 | `docs/progress/<你的名字>.md`（三件套） |
-| 登记 AI 用量 | [`docs/ai-usage.md`](docs/ai-usage.md)（大赛硬性申报） |
-| 了解模块规范 | 各目录 README（app/* web data tests docker） |
+先确认 GitHub 账号已有私库读取权限。在终端运行：
 
-## 团队与地盘
+```sh
+gh auth login
+gh repo clone Vper496/yinzheng-archive
+cd yinzheng-archive
+```
 
-刘政（智能体层+溯源+API+契约仲裁）· 毕鑫（知识数据层+解析）· 符景源（交互层）· 蒋宇翔（质量线+部署交付）
+- **本地先跑一遍。** 按[本地运行指南](docs/deploy/local.md)启动 Python 后端和 React 工作台。Mock 演示无需 API Key，先选案例 A，运行案审并打开一条引用。
+- **继续优化。** 把下方提示词交给 AI，再给它一个具体任务。先用合成卷宗重现问题，记录输入、期望结果和实际检查。
+- **再部署参赛。** 按[新服务器部署指南](docs/deploy/server.md)准备 Python 3.12、Nginx、独立配置和 OCR 权重。在本地演示通过后，再按需要开真实模型和外网。
+- **复用答辩和宣传素材。** 看[比赛档案索引](competition/README.md)和 [GitHub Release 附件](https://github.com/Vper496/yinzheng-archive/releases/tag/club-archive-2026)。大文件按需下载，附带 SHA-256 清单。比赛旧规则、AI 使用估算和答辩说法沿用当年口径，下一届提交前要重新核对。
 
-## 技术栈
+## 给 AI 的起步提示词
 
-Python 3.12 · FastAPI · SQLite · BM25 检索与原文定位（向量后端未实现）· Vue 3 静态工作台（无构建链）· Docker
-模型接入：案审真实模式需要配置 Builder 与 Auditor 的密钥；文书角色单独披露。就绪状态只说明本地密钥已配置，不探测网络或供应商服务。模型路由不构成独立法律核验，案审结果仍须人工审定。
-AI 代码占比需要依据版本库统计后人工填写；目前未提供统计数字。
+> 接手这个私有仓库。先读根 README、AGENTS.md 和 docs/deploy/local.md。部署任务再读 docs/deploy/server.md。我的目标是【写明要优化的功能或新服务器环境】。先说明你找到的实际入口和准备验证的流程，用合成案例 A 跑通 Mock 演示。优化时沿用现有 API、证据定位与会话隔离约定，验证改动涉及的真实界面和接口。部署时生成本机的新配置，密钥留在环境或私有配置文件中，先以单进程验证 API、工作台、上传和事件流，再验证真实模型。交付时报告实际运行的命令、结果以及仍待验收的项目。
 
-## 案审主链
+## 从哪里查代码
 
-真实案审由 Functional Builder 整理事实与候选草稿，结构审核校验引用来源，确定性核对器补充可追溯的核查项，Scoped Review 复核具体主张与来源，覆盖结果由规则和已核实材料聚合。系统会保留未完成或待核项目；结论和覆盖状态均需人工审批。Mock 结果用于演示，保持未核验状态。
+| 要找的东西 | 入口 |
+| --- | --- |
+| 请求、运行和上传会话 | [app/api/](app/api/) · [接口约定](docs/contracts/api-contract.md) |
+| 案审流程、覆盖审核和引用定位 | [app/orchestrator.py](app/orchestrator.py) · [app/agents/](app/agents/) · [app/evidence/](app/evidence/) |
+| 解析、扫描件 OCR、模型路由 | [app/ingest/](app/ingest/) · [app/config.py](app/config.py) · [app/jev/](app/jev/) |
+| 正式官网和工作台 | [web/official-site/](web/official-site/) · 主页 `/`，工作台 `/shell.html` |
+| 早期静态工作台 | [web/index.html](web/index.html) · Python 后端默认根页 |
+| 样例、规则、回归用例 | [data/](data/) · [tests/](tests/) |
+| 决定、AI 使用记录、比赛版本证据 | [docs/decisions.md](docs/decisions.md) · [docs/ai-usage.md](docs/ai-usage.md) · [docs/releases/](docs/releases/) · [归档核验](docs/deploy/archive-verification.md) |
 
-正向印证关系与链闭合度是候选关联和待核摘要，不自动证明事实成立。文书功能生成可回到原材料的来源素材草稿，不直接生成完整起诉意见或法律结论。
-
-## 关键日期
-
-10/8–10/10 官网交件（五件套）· 10/13–10/21 初评 · 11/14 决赛答辩（北京联合大学小营校区）
-
-> 全景架构与设计理由见工作区 `项目资料/印证-项目架构详解.md`；协作玩法见 `项目资料/四人分工与协作规范.md`。
+新工作从 `main` 建分支。历史团队任务、终止日期及原服务器地址供追溯。源码原有提交历史保留在 Git 中，其他原始分支和工作树提交可从 Release 下载 `source-all-original-refs.bundle`。GitHub 收录可用于社团复用的合成案例、工程资料和带来源的比赛文件。旧运行数据库与匿名上传材料是单独的本机备份。新部署使用空运行库和新密钥。

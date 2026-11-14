@@ -1,0 +1,66 @@
+{
+  "competition-demo-v9.mp4": {
+    "bytes": 134324355,
+    "sha256": "824ab962385302ad11a4b45d6147e7914ebb3ebb7f3e6284b91bab9241ac9d6f"
+  },
+  "defense-demo-v11-narrated.mp4": {
+    "bytes": 135220777,
+    "sha256": "547fe85f3fd0d23cbc8322b1ff0b2d516b06cf41b6e94e5fa0b5c0daab641c52"
+  },
+  "defense-final.pptx": {
+    "bytes": 99798832,
+    "sha256": "c07a0c44de631487209c8a5e3317b954502ef6301aa6004ff6cf7a0828dacec4"
+  },
+  "engineering-research.tar.gz": {
+    "bytes": 60537122,
+    "sha256": "c7bf9977f0b7c49d2c22758e1bdac2a1972165b0b5be61fcd35ccff939b39a90"
+  },
+  "ocr-models.tar.gz": {
+    "bytes": 33696230,
+    "sha256": "d800fee6d7969014935cb4fc946b605c7a810e0f333ae5be6392eb6bb5c5a28e"
+  },
+  "production-web-snapshot.tar.gz": {
+    "bytes": 4243160,
+    "sha256": "65ffe61d15922483f999ff3cb34f334e784e7678fad4993e72396bb615e84c47"
+  },
+  "source-all-original-refs.bundle": {
+    "bytes": 14401974,
+    "sha256": "54dfaa9d8a4ef212ad9f6de19a247e0b212eca6781d11cb72bd09876e6bce6b3"
+  },
+  "video-capture-frames-01.zip": {
+    "bytes": 1600881033,
+    "sha256": "c322cef53c74852b350df158eb612c992b51f6330104bad9590d0dba92794cc6"
+  },
+  "video-capture-frames-02.zip": {
+    "bytes": 56155091,
+    "sha256": "b76cb8d89260208ac7d0b3077e100b3d3a086bc99530d386af6fda470d095213"
+  },
+  "video-deliverables-versions.zip": {
+    "bytes": 1098870243,
+    "sha256": "ccabff9cf70f375dd4098c01778d918ed4745447ea0c1828404ca1462f5e4955"
+  },
+  "video-editable-01.zip": {
+    "bytes": 1000699453,
+    "sha256": "dcfd9543c1c93325220acc53ea4787b78f395f7a5b5a7bc87086733f8701aa42"
+  },
+  "video-promo2-frames-01.zip": {
+    "bytes": 519149094,
+    "sha256": "58369c5f260fe981114d646a60e99a7b3969a354c66e1417d74ebb7d89033f42"
+  },
+  "video-v10-capture-01.zip": {
+    "bytes": 1601086137,
+    "sha256": "9947ba3837af60d4c7775b9670ed5c6038162c70f224dd58868b9257032fecfe"
+  },
+  "video-v10-capture-02.zip": {
+    "bytes": 1465742597,
+    "sha256": "80ae021b54d57a7b358bee15dcdea1e2a9777214896b8b2c2c16995101bce5b5"
+  },
+  "video-v10-film-live-01.zip": {
+    "bytes": 1600754953,
+    "sha256": "67034e8d73316c866d6e7fdc6f9b5011cf7e8fd89302b43eb11e9d852e50125e"
+  },
+  "video-v10-film-live-02.zip": {
+    "bytes": 440978411,
+    "sha256": "e34febe8decef7ce270488b47bb4fbc9441785e14c88433bce70aa548ac837e3"
+  }
+}

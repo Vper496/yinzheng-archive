@@ -1,0 +1,342 @@
+{
+  "checked_at_utc": "2026-10-10T12:43:21.638151+00:00",
+  "local_commit": "b440d81b33178b86f054ef3954d82f39d1da0e52",
+  "remote_commit": "b440d81b33178b86f054ef3954d82f39d1da0e52",
+  "remote_commit_matches": true,
+  "public_release": {
+    "commit": "b440d81b33178b86f054ef3954d82f39d1da0e52",
+    "branch": "fix/platform-review-release-20261008",
+    "repository": "https://gitee.com/vper4/yin-zeng",
+    "frontend_source": "web/official-site",
+    "frontend_bundle": "/assets/shell-4ChhuEbW.js",
+    "backend_files_verified": 51,
+    "frontend_files_verified": 15,
+    "public_api_matches_current_service": true,
+    "verified_at_utc": "2026-10-09T06:52:12.918279+00:00",
+    "nginx_request_body_limit_mib": 32,
+    "application_single_file_limit_mib": 10,
+    "application_batch_limit_mib": 25,
+    "nginx_config_sha256": "f71e98e6657f6d038255a7e0a4c0b7367382b5a3ecdd24eabb62050bb468f563",
+    "waiting_feedback": true,
+    "glm_element_repair": "functional-builder-v12-element-repair"
+  },
+  "public_commit_matches": true,
+  "backend_local_manifest_mismatches": [],
+  "backend_manifest_missing_files": [],
+  "backend_files_in_manifest": 51,
+  "separate_frontend_source_mismatches": [
+    ".deploy-SHA256SUMS",
+    ".deploy-SHA256SUMS-hero-mode"
+  ],
+  "separate_frontend_code_matches": true,
+  "assets": {
+    "favicon.svg": {
+      "expected": "524df72db0c7076554f06d8e5da57c4aca80062fd3d7f4087e4fe465b3de4a48",
+      "built": "524df72db0c7076554f06d8e5da57c4aca80062fd3d7f4087e4fe465b3de4a48",
+      "archive": "524df72db0c7076554f06d8e5da57c4aca80062fd3d7f4087e4fe465b3de4a48",
+      "public": "524df72db0c7076554f06d8e5da57c4aca80062fd3d7f4087e4fe465b3de4a48"
+    },
+    "index.html": {
+      "expected": "f61d9ef15699ff0c634f425693cd44b2740e1d09bf0d1902dcea94025b28ca19",
+      "built": "f61d9ef15699ff0c634f425693cd44b2740e1d09bf0d1902dcea94025b28ca19",
+      "archive": "f61d9ef15699ff0c634f425693cd44b2740e1d09bf0d1902dcea94025b28ca19",
+      "public": "f61d9ef15699ff0c634f425693cd44b2740e1d09bf0d1902dcea94025b28ca19"
+    },
+    "shell.html": {
+      "expected": "0fb321ec224f4726f7115ebd08564422b0910b205c10fca5156692b8dea0f196",
+      "built": "0fb321ec224f4726f7115ebd08564422b0910b205c10fca5156692b8dea0f196",
+      "archive": "0fb321ec224f4726f7115ebd08564422b0910b205c10fca5156692b8dea0f196",
+      "public": "0fb321ec224f4726f7115ebd08564422b0910b205c10fca5156692b8dea0f196"
+    },
+    "shot-events.png": {
+      "expected": "ce0af1bc15a55b08a950e332d5acc5507c0f8fe801976f1b26b12d9a0061bfa8",
+      "built": "ce0af1bc15a55b08a950e332d5acc5507c0f8fe801976f1b26b12d9a0061bfa8",
+      "archive": "ce0af1bc15a55b08a950e332d5acc5507c0f8fe801976f1b26b12d9a0061bfa8",
+      "public": "ce0af1bc15a55b08a950e332d5acc5507c0f8fe801976f1b26b12d9a0061bfa8"
+    },
+    "shot-findings.png": {
+      "expected": "164cf09eb1f8270501fad4a6f86cc9cf3af8a2d7d1cc5323b6abbc561ebf5c26",
+      "built": "164cf09eb1f8270501fad4a6f86cc9cf3af8a2d7d1cc5323b6abbc561ebf5c26",
+      "archive": "164cf09eb1f8270501fad4a6f86cc9cf3af8a2d7d1cc5323b6abbc561ebf5c26",
+      "public": "164cf09eb1f8270501fad4a6f86cc9cf3af8a2d7d1cc5323b6abbc561ebf5c26"
+    },
+    "shot-full.png": {
+      "expected": "364dd7d7dfad94b8bc390e5151537526195d432dca3972960de9b2f7cbc93ba5",
+      "built": "364dd7d7dfad94b8bc390e5151537526195d432dca3972960de9b2f7cbc93ba5",
+      "archive": "364dd7d7dfad94b8bc390e5151537526195d432dca3972960de9b2f7cbc93ba5",
+      "public": "364dd7d7dfad94b8bc390e5151537526195d432dca3972960de9b2f7cbc93ba5"
+    },
+    "shot-source.png": {
+      "expected": "2d5d2115c53508ffe21d2299eddf6e63acc70676e447e93eb1c267cd997a85ad",
+      "built": "2d5d2115c53508ffe21d2299eddf6e63acc70676e447e93eb1c267cd997a85ad",
+      "archive": "2d5d2115c53508ffe21d2299eddf6e63acc70676e447e93eb1c267cd997a85ad",
+      "public": "2d5d2115c53508ffe21d2299eddf6e63acc70676e447e93eb1c267cd997a85ad"
+    },
+    "transition-curtain.css": {
+      "expected": "abbfdbc5ed595c72c7a994686b9261327522902b12d0c199e4f126c251d7ce43",
+      "built": "abbfdbc5ed595c72c7a994686b9261327522902b12d0c199e4f126c251d7ce43",
+      "archive": "abbfdbc5ed595c72c7a994686b9261327522902b12d0c199e4f126c251d7ce43",
+      "public": "abbfdbc5ed595c72c7a994686b9261327522902b12d0c199e4f126c251d7ce43"
+    },
+    "transition-curtain.js": {
+      "expected": "de9c5d68f33a9dc3753f04ff9312f289c2cf0d58608359eb8fa3daf9200412b1",
+      "built": "de9c5d68f33a9dc3753f04ff9312f289c2cf0d58608359eb8fa3daf9200412b1",
+      "archive": "de9c5d68f33a9dc3753f04ff9312f289c2cf0d58608359eb8fa3daf9200412b1",
+      "public": "de9c5d68f33a9dc3753f04ff9312f289c2cf0d58608359eb8fa3daf9200412b1"
+    },
+    "assets/loading-C05eEttr.css": {
+      "expected": "cf34e208fb5b7236f5e0ad84c04ac8fa8f14ba2d0bde129475ca1e698ffe77a2",
+      "built": "cf34e208fb5b7236f5e0ad84c04ac8fa8f14ba2d0bde129475ca1e698ffe77a2",
+      "archive": "cf34e208fb5b7236f5e0ad84c04ac8fa8f14ba2d0bde129475ca1e698ffe77a2",
+      "public": "cf34e208fb5b7236f5e0ad84c04ac8fa8f14ba2d0bde129475ca1e698ffe77a2"
+    },
+    "assets/loading-CBX8ROFS.js": {
+      "expected": "6707b678967e002bcb40917404c08da81f48db7095a4a8d7737fe966ca0ef83a",
+      "built": "6707b678967e002bcb40917404c08da81f48db7095a4a8d7737fe966ca0ef83a",
+      "archive": "6707b678967e002bcb40917404c08da81f48db7095a4a8d7737fe966ca0ef83a",
+      "public": "6707b678967e002bcb40917404c08da81f48db7095a4a8d7737fe966ca0ef83a"
+    },
+    "assets/main-Bxn1J8oR.js": {
+      "expected": "9c454a038d6aa65cd072e76489fc04f6a7e217715fc799641adbb6db3293024b",
+      "built": "9c454a038d6aa65cd072e76489fc04f6a7e217715fc799641adbb6db3293024b",
+      "archive": "9c454a038d6aa65cd072e76489fc04f6a7e217715fc799641adbb6db3293024b",
+      "public": "9c454a038d6aa65cd072e76489fc04f6a7e217715fc799641adbb6db3293024b"
+    },
+    "assets/shell-4ChhuEbW.js": {
+      "expected": "5f63f1f2c5df1000e4be1fca2a22e9fe9b44ea1329f7ebbcd394e7d8135125b3",
+      "built": "5f63f1f2c5df1000e4be1fca2a22e9fe9b44ea1329f7ebbcd394e7d8135125b3",
+      "archive": "5f63f1f2c5df1000e4be1fca2a22e9fe9b44ea1329f7ebbcd394e7d8135125b3",
+      "public": "5f63f1f2c5df1000e4be1fca2a22e9fe9b44ea1329f7ebbcd394e7d8135125b3"
+    },
+    "assets/shell-DOVvQh6_.css": {
+      "expected": "4be6065d77ae1f3db40de4673f58f5d8f7bf880317870c400a14408f3ec6ccd8",
+      "built": "4be6065d77ae1f3db40de4673f58f5d8f7bf880317870c400a14408f3ec6ccd8",
+      "archive": "4be6065d77ae1f3db40de4673f58f5d8f7bf880317870c400a14408f3ec6ccd8",
+      "public": "4be6065d77ae1f3db40de4673f58f5d8f7bf880317870c400a14408f3ec6ccd8"
+    },
+    "licenses/motion-primitives.txt": {
+      "expected": "8ca1a5ee043f211ca4ab5a1e0533c837f986de340cde2f1f27c0b8b5961ee7d2",
+      "built": "8ca1a5ee043f211ca4ab5a1e0533c837f986de340cde2f1f27c0b8b5961ee7d2",
+      "archive": "8ca1a5ee043f211ca4ab5a1e0533c837f986de340cde2f1f27c0b8b5961ee7d2",
+      "public": "8ca1a5ee043f211ca4ab5a1e0533c837f986de340cde2f1f27c0b8b5961ee7d2"
+    }
+  },
+  "frontend_all_match": true,
+  "health": {
+    "status": "ok",
+    "mock": false,
+    "models": {
+      "builder": true,
+      "auditor": true,
+      "adjudicator": true,
+      "document": true
+    },
+    "model_readiness": {
+      "review_required_roles": [
+        "builder",
+        "auditor"
+      ],
+      "review_configured": {
+        "builder": true,
+        "auditor": true
+      },
+      "review_ready_for_real": true,
+      "document_required_role": "document",
+      "document_ready": true,
+      "reachability": "not_checked"
+    },
+    "disclosure": {
+      "models": [
+        {
+          "role": "builder",
+          "provider": "zhipu",
+          "model": "glm-5.3-flash"
+        },
+        {
+          "role": "auditor",
+          "provider": "deepseek",
+          "model": "deepseek-flash"
+        },
+        {
+          "role": "adjudicator",
+          "provider": "zhipu",
+          "model": "glm-5.3"
+        },
+        {
+          "role": "document",
+          "provider": "deepseek",
+          "model": "deepseek-4.1"
+        }
+      ],
+      "decision_model": {
+        "provider": "aliyun",
+        "model": "decision-model-preview",
+        "configured": true,
+        "reachability": "not_checked"
+      },
+      "readiness": {
+        "review_required_roles": [
+          "builder",
+          "auditor"
+        ],
+        "review_configured": {
+          "builder": true,
+          "auditor": true
+        },
+        "review_ready_for_real": true,
+        "document_required_role": "document",
+        "document_ready": true,
+        "reachability": "not_checked"
+      },
+      "review_model_routing": {
+        "builder_provider": "zhipu",
+        "auditor_provider": "deepseek",
+        "providers_differ": true,
+        "independent_legal_verification": false
+      },
+      "role_usage": {
+        "builder": "案审事实与候选问题提取",
+        "auditor": "案审结构/逐项复核与覆盖审核调用",
+        "adjudicator": "当前由代码执行确定性去重与排序，未调用独立模型路由",
+        "document": "选择卷宗来源素材 ID 并组装逐字节录草稿；其 Key 状态不决定案审真实模式就绪"
+      },
+      "note": "Key 状态仅表示本地配置；reachability 未探测。模型角色与异厂路由不等于事实正确、法律审核或独立结论。AI 代码占比待依据 AI 使用台账与版本记录人工统计并填写。"
+    }
+  },
+  "backend_live_file_verification": {
+    "hashes": {
+      "app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "app/agents/README.md": "65ff844e0aed0741a20976812483e866043decac86a73840a27cdf0ff22cf083",
+      "app/agents/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "app/agents/adjudicator.py": "aaa1312f65715f1f7bff2e9863e674b0d996e5c1835b9728872ca364662ecc5f",
+      "app/agents/auditor.py": "888341a11429fc82487f19acef9b433625daa4e9fd6743fb197fa55161e335bd",
+      "app/agents/builder.py": "98326a53f42b10a597e417a75e0e5289b2e0023fe68b972caf82879d3378e619",
+      "app/agents/coverage_review.py": "be01abe37022c813b822364413759dbe70bef0f84bbd3817e6f37c815fa0be61",
+      "app/agents/functional_builder.py": "d258ae7969c264d58bcad45c6d03aa4266a84b7951ee2c47403333ffcd2bad8e",
+      "app/agents/llm.py": "5f35e7e84cfc07aabdad538de7729f96ff16eeec752cc55d7bf1f810e7e688d1",
+      "app/agents/reconciler.py": "b72a4f3644511652560f32ca94af5da04696ae0a8930fcb2d6258918d838a891",
+      "app/agents/scoped_review.py": "5074986b128c2c508cd42dd847593d275535974e99263cfd32c5410c42e47e78",
+      "app/agents/semantic_audit.py": "b5a7083597b41e65d342b7cf8627cbd84e76af9c9d843cd1a366e851cee9c3d4",
+      "app/api/README.md": "df48a1dc5d6c60bfe160b61364ca64269b42fbc7fb813a133be410ec6f33bc56",
+      "app/api/__init__.py": "800c3274b26d09a35e533d7b892e33212ab1a00125500d1097332fed57ee3d72",
+      "app/api/__main__.py": "3e7c90fec1275d8c4b3c73aaf8e506036ef2760ae285589cc1c5cd25532ee9ec",
+      "app/api/app.py": "738c5f40acfb4420f2be3f7baf8aef39b6ade662cc9e35b23713eb54dd8f4e6e",
+      "app/api/runstore.py": "85335bd5aeca030380110946138ded9c7ac56b19d429e954996f6ad250602a05",
+      "app/audit.py": "90da7841a7163c4cf1175fcae5f6ef38efd27af741444ed49e3ae956c2a37c9d",
+      "app/cancellation.py": "653dabff2db42baea3d284ad6085f54ae4243479d32ce6f17552436171d1267c",
+      "app/cli.py": "e4c2ba6d83f465fcda891dda02941d20d66d27cb048dc6ea654d52f5a7228195",
+      "app/config.py": "ac4c361021a7997fe44750b2471b2b465798d7bbd7490a45d4f4833e5c4e6696",
+      "app/corroboration/__init__.py": "fd3f8d375bd6b00d5645188369f4f25992b8bd26f9970868f59bf028f8342248",
+      "app/diagnostics.py": "17f7afbc6af1c0f95f7d41cb2e688549fbfb1799037f94938960547954a600d5",
+      "app/documents/README.md": "3e7d258da42f2479ad2cfb199262328d2d2878ffefdc60539103a53521ce5a4e",
+      "app/documents/indictment.py": "2a56667db9b449c263df2ba3a33d0f9e2689b2b7e5f1f0ace4dcad15903a1ed6",
+      "app/evidence/README.md": "ffb06bbd2f42d90d1c874050e97114b9ea3605d119ebcb8c74e4bbbef655b913",
+      "app/evidence/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "app/evidence/locator.py": "e64cb6ed6756838f2e9da85d9e45f8f844d2335a58871b070b9c02119bdd6ed2",
+      "app/ingest/README.md": "b45293a9f86508b8243a50134dbec15029a4877092968ba7f4c846f3fdd6ea6f",
+      "app/ingest/__init__.py": "6fd03dd71522ece3418d4e027b9f072cfc5eae75dd38d62517b40a698ac38177",
+      "app/ingest/document_types.py": "490511a565b01a400b3fa59205821e68a895344f0188f9f52404d56aa147bb8a",
+      "app/ingest/docx_content.py": "da5fc53d57dfb821647354ca9b5e8e04fa20f7876877b4e263e0ae7ae69b8997",
+      "app/ingest/extra_formats.py": "0ad8a15e605811f9bc435cfd9fbd3c4a56d94de0fc632eac5cb5b47c78b44d0a",
+      "app/ingest/generator.py": "accd29df219483d55dcbd9b46e070930fe55bb4391b2dce78dba69442b486514",
+      "app/ingest/ocr_layout.py": "88f94a6a5e01f443c79347f26a69f95a25676d26ffa1a0c43d988e0e18e105b9",
+      "app/ingest/ocr_models.py": "eb47dccd0feea02defca98dfc2bfd2226fcff479fdeb6ae63b872ddecbda7236",
+      "app/ingest/orientation.yaml": "0cf829d43e0fca5a232f9490d5effb12faf772578ff06f2ff3299247fd007577",
+      "app/ingest/parser.py": "ad6aec95722e7cdb41f5098699b26afd65635e7279f6d33ef4f74b2ceb352a9e",
+      "app/ingest/pdf.py": "f31450b2886a5b6482d7919dd312d86472d0a00c9b551c52d7243e1aae9b0bdd",
+      "app/ingest/rapid_worker.py": "f548c0b382fd3614b765ab4fb4dab0f62445d5c2bba0dd49297617a085e300f8",
+      "app/jev/README.md": "c45f372dd2846dcf6a9f80610ecc98cb211e91efd3681bcc153d9204342d04f4",
+      "app/jev/__init__.py": "3115e42be2a07d3faca13ae88b97128a788c485d319d9e920e35b7514b21b183",
+      "app/jev/client.py": "046f8b4b0eb9b509a8ff5f21da61e61adc966648c3119f9a53031931b5067d3d",
+      "app/jev/context_router.py": "f1c77aba87c22f393cc094d30ce9a8e1d191b2eaa883bac83b875b8024085297",
+      "app/jev/gates.py": "911002220e21f6053eb33bc2b12d8fa5f9585787ea2c5805198ffad88eea745c",
+      "app/jev/provider.py": "5c490c2b7f217bed64acc02d26259421c85d112db26d1178b5e1ac391e3ffb3f",
+      "app/jev/transport.py": "d41f6f57724135e1b54dd0d8e0ff554aacfb3bbaf0419e352970cf275808073d",
+      "app/knowledge/README.md": "d67108eb276d90b9b9761e6bc4bed8acca28fdc1ed78ef1b148319bcd3ba2278",
+      "app/knowledge/__init__.py": "e44462c5540a727b919bd51b90e853368c785caf4a202f8a84a036073136d620",
+      "app/knowledge/bm25.py": "caa32ebbd31cdf68801e2c4eabf4f0360515db8482a72f511514161af9ab452f",
+      "app/knowledge/kb_builder.py": "f33b947dc1c2cd28034d27ce7d088421a1844e65518c5a0c6f460ad421f48b9c",
+      "app/knowledge/law_store.py": "17e3b1321da9f17c6955f3395ab244bbac0eb26e6aa3a1e38a3c859bd0f3ad93",
+      "app/knowledge/vector_backend.py": "46eb55ebd1c8f8c59e40de5e16034d6337e3160424af78f5398cfa2684bad22b",
+      "app/orchestrator.py": "0829e0c04fefbc276aae2fbf1bbb05ab8adb043158c194ce366313aa9bc2929c",
+      "app/review_context.py": "f8346ca8a757e1721173abd17006fc3efd92a8c155723948ef0d88e8b8054530",
+      "app/rules/README.md": "7fe158ccd3b2256ca3803bbc8a2fe99b65b1796b713f6dbcfea8b1f100a7cd3a",
+      "app/rules/coverage.py": "4a5fc0eb1d1de336e322652c2a7ae0ad903cccda9ed609d959c23720f7e31926",
+      "app/schemas.py": "6c7e06056eb30e27b7d94be698c14d054d62d379d0c0413a0b2a9c2072a81c0b",
+      "app/timeline/README.md": "ece4c5ab63f84ac17955565e51b9bd0ae554946f149ec8216dc361fd0cd6490c",
+      "app/timeline/__init__.py": "a9882dbdf33406cedad1c35630367f024f4449f0a5030e0a2171c9a9d43addb5",
+      "app/timeline/extractor.py": "050be3b35a4f522bce7d7bed3f59f06ef9ba92b06ad51974492cf063fd128b57",
+      "data/standards/LICENSE-judicial-rules.txt": "b8370f004a41e4f0d8943a4e551f99732c2afd52e7938069e346b04fe28ba3c7",
+      "data/standards/crime293-sources.md": "755ee58a42426bae31b0ebe88630cb2b9289acc83c7e6d4b5a4a858d8691e957",
+      "data/standards/element_rules.yaml": "677da3fa3eb7575d2bdc81d8eab93512d21e7a8ad206903a717247111ee3d334",
+      "data/standards/evidence_review_rules.yaml": "7a24ab426cd95ed4ae3dd379b3fabd6f7f9195c70c20257a100754252e5e39d2",
+      "data/standards/extract_judicial_rules.py": "b711a2763e91229e64deaeaa11aaf90620caae11028d2f5c7cd5a784a4e8b559",
+      "data/standards/judicial_rules.json": "19bd31ed8530ca5bd80d20407b47cec32288d11c16cb588a2f14224a405848ff",
+      "requirements.txt": "e606a26926e71d5a202950ee55bceddf0db682fced3738b000028b8f5c39287e",
+      "web/README.md": "dc8db53dbc7ad94fe0cb82726fbe7931ba0703b136bb738f9fac9dacbb332f01",
+      "web/app.js": "8318ecbd2e6d143d587ee767098a3a97a401b6c87bcf8ae55d340f85db399454",
+      "web/index.html": "de0548aff592c9de4b7793b02b384a7fb5af322dde89a7a9feef57053d21deaa",
+      "web/style.css": "265b6e2c85a51e18c7ca7e88ecaa93d7d4971362ad10b14b13d0a0076ae4dccc",
+      "web/vendor/vue.global.prod.js": "c459ba7cc8db65c982589fa5d64c7ff478877e8e5b0fd75683207cec6a4e89e8"
+    },
+    "application_python_files": [
+      "app/__init__.py",
+      "app/agents/__init__.py",
+      "app/agents/adjudicator.py",
+      "app/agents/auditor.py",
+      "app/agents/builder.py",
+      "app/agents/coverage_review.py",
+      "app/agents/functional_builder.py",
+      "app/agents/llm.py",
+      "app/agents/reconciler.py",
+      "app/agents/scoped_review.py",
+      "app/agents/semantic_audit.py",
+      "app/api/__init__.py",
+      "app/api/__main__.py",
+      "app/api/app.py",
+      "app/api/runstore.py",
+      "app/audit.py",
+      "app/cancellation.py",
+      "app/cli.py",
+      "app/config.py",
+      "app/corroboration/__init__.py",
+      "app/diagnostics.py",
+      "app/documents/indictment.py",
+      "app/evidence/__init__.py",
+      "app/evidence/locator.py",
+      "app/ingest/__init__.py",
+      "app/ingest/document_types.py",
+      "app/ingest/docx_content.py",
+      "app/ingest/extra_formats.py",
+      "app/ingest/generator.py",
+      "app/ingest/ocr_layout.py",
+      "app/ingest/ocr_models.py",
+      "app/ingest/parser.py",
+      "app/ingest/pdf.py",
+      "app/ingest/rapid_worker.py",
+      "app/jev/__init__.py",
+      "app/jev/client.py",
+      "app/jev/context_router.py",
+      "app/jev/gates.py",
+      "app/jev/provider.py",
+      "app/jev/transport.py",
+      "app/knowledge/__init__.py",
+      "app/knowledge/bm25.py",
+      "app/knowledge/kb_builder.py",
+      "app/knowledge/law_store.py",
+      "app/knowledge/vector_backend.py",
+      "app/orchestrator.py",
+      "app/review_context.py",
+      "app/rules/coverage.py",
+      "app/schemas.py",
+      "app/timeline/__init__.py",
+      "app/timeline/extractor.py"
+    ],
+    "service_status": "active",
+    "nginx_sha256": "f71e98e6657f6d038255a7e0a4c0b7367382b5a3ecdd24eabb62050bb468f563",
+    "mismatches": [],
+    "extra_live_python_files": [],
+    "tracked_application_matches_HEAD": true,
+    "nginx_matches_local": true
+  }
+}

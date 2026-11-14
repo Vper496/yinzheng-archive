@@ -1,3 +1,7 @@
 # Preserve archived response/report bytes for recorded SHA-256 bindings.
 tests/evals/results/benchmark/remediationcase0220261003a/** -text
 tests/evals/results/benchmark/sharedindex002/** -text
+
+# Keep original competition files byte-for-byte, including historical spacing.
+competition/** -text whitespace=cr-at-eol
+competition/前端素材/21st-prompts/*.txt -whitespace

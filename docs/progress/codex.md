@@ -507,3 +507,20 @@
 - task_plan：按用户截图修复要件详情满屏文字。
 - progress：长note折叠保留完整引文，默认只给实际复核/规则与人工状态的短说明，现有证据清单和材料按钮保留；TypeScript与构建通过，静态发布。
 - findings：后台note包含完整审查作用域，不是全部关联事实；折叠区明确此边界，不修改后台结果。
+
+#### 本地与线上版本对齐核验（2026-10-10）
+- task_plan：按用户要求核对本地与线上版本；用户随后要求检查校园网可用端口，无可用SSH入口则停止。
+- progress：本地与Gitee分支及公网版本标记均b440d81；仓库官网27测试、TypeScript、构建通过，独立官网TypeScript/构建通过。15个官网构建文件与公网、交付zip全部SHA256一致，两处官网业务源码相同；同步README说明当前版本和归档日期，保留独立目录部署历史指纹。51个本地Python文件与发布清单一致，无遗漏。
+- findings：没有发现官网部署差异，未重部署、重启或调用付费模型。线上后端实时文件核验因SSH握手重置未执行。80 HTTP正常，22/443可收到被动SSH标识但正式握手重置；候选其他端口无可用SSH。按用户要求停止线上操作，不修改网络或服务器配置。
+- evidence：docs/releases/2026-10-10-version-alignment.json及项目根后端审查/整改/version-alignment-20261010/verification.json、ports.json、两个核验脚本；用户已有AGENTS和评测修改保留，无提交推送。
+
+#### 交源码前最终版本核验（2026-10-10，SSH已恢复）
+- task_plan：用户要求重新连接并确认仓库包含全部最新线上源码。
+- progress：SSH22免密成功；线上实际ExecStart为Python3.12业务环境，WorkingDirectory=/opt/yinzheng，服务active。直接读73个部署文件哈希，app全部51 Python源码、依赖、规则与仓库一致且业务工作树无HEAD差异。唯一旧app/api/README.md保护旧哈希、备份后同步，复查73文件无差异；Nginx配置也一致。公网15官网产物与本地构建及zip全部一致，两处官网源码一致；health ok。
+- findings：本地HEAD、Gitee交付分支、公网标记均b440d81；main仍旧5b923d0，交源码使用fix/platform-review-release-20261008/b440d81。本地未提交改动是说明/核验记录及原有评测记录，未发现遗漏的业务源码。未修改业务或数据、重启服务、调用模型、合并main或推送。
+- evidence：docs/releases/2026-10-10-version-alignment.json；项目根后端审查/整改/version-alignment-20261010/verify.py、readme-sync.json。说明文档服务器备份/opt/yinzheng-backups/pre-api-readme-align-20261010T124244Z。
+
+#### main同步交付版本（2026-10-10）
+- task_plan：用户明确授权把交付分支推到main以直接提交main源码。
+- progress：git fetch origin后核对无分叉，main为HEAD祖先；git push origin HEAD:refs/heads/main成功，从5b923d0快进到b440d81，无强推。git ls-remote确认main与fix/platform-review-release-20261008均b440d81b33178b86f054ef3954d82f39d1da0e52。
+- findings：仅更新远端Git分支，不改变已核验业务源码或服务器；用户已有评测改动及本地说明/核验记录未纳入提交。无需重新运行代码测试，已有线上文件一致性证据适用于同一提交。可直接下载main源码。

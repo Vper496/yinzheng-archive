@@ -1,0 +1,16 @@
+[Unit]
+Description=Yinzheng review API
+After=network.target
+
+[Service]
+Type=simple
+User=yinzheng
+Group=yinzheng
+WorkingDirectory=/opt/yinzheng
+EnvironmentFile=/etc/yinzheng/service.env
+ExecStart=/opt/yinzheng/.venv/bin/python -m app.api
+Restart=on-failure
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,167 @@
+{
+  "health_status": "ok",
+  "default_mock": false,
+  "run_id": "A-158a83be",
+  "mock": true,
+  "status": "done",
+  "completion_status": "unverified",
+  "findings_count": 0,
+  "materials_count": 14,
+  "sse_done": true,
+  "rules_available": true,
+  "cases_available": true,
+  "backend_commit": "4321e9a3774d924b54bb514dbbbaf9308c101c44",
+  "deployed_at_utc": "2026-10-03T06:05:17.668036+00:00",
+  "backup": "/opt/yinzheng-backups/pre-4321e9a-20261003T060511Z",
+  "python": "3.12.15",
+  "backend_files_verified": 62,
+  "frontend_files_verified": 15,
+  "frontend_http_files_verified": 15,
+  "existing_data_files_unchanged": 1211,
+  "env_unchanged": true,
+  "case_a_fixture_updated": true,
+  "service": "active",
+  "nginx_api": "ok",
+  "frontend_hotfix": {
+    "hotfix": "document-text-display",
+    "deployed_at_utc": "2026-10-08T04:47:24.650282+00:00",
+    "frontend_files_verified": 15,
+    "backup": "/opt/yinzheng-backups/pre-document-display-20261008T044724Z",
+    "frontend_archive_sha256": "f47ee14bdf8ccf1a846c8bea979cab7bb9cb425d32b28b5c4631ef0e01f3ad4c",
+    "backend_unchanged": true,
+    "source_archive_sha256": "c54dfd4b66feffa529bbb331a5e729ef684903f579606029de5dc1900e8e9e62"
+  },
+  "deepseek_hotfix": {
+    "hotfix": "deepseek-low-reasoning-32k",
+    "backup": "/opt/yinzheng-backups/pre-deepseek-budget-20261008T061026Z",
+    "deployed_at_utc": "2026-10-08T06:10:30.139285+00:00",
+    "health_status": "ok",
+    "files_verified": 4,
+    "protected_files_unchanged": true,
+    "reasoning_effort": "low",
+    "auditor_max_tokens": 32768
+  },
+  "pdf_upload_release": {
+    "deployed_at_utc": "2026-10-08T07:15:18.421158+00:00",
+    "backup": "/opt/yinzheng-backups/pre-pdf-upload-20261008T071517Z",
+    "backend_files": [
+      "app/api/app.py",
+      "app/evidence/locator.py",
+      "app/ingest/__init__.py",
+      "app/ingest/parser.py",
+      "app/ingest/pdf.py",
+      "requirements.txt"
+    ],
+    "frontend_files_verified": 15,
+    "protected_unchanged": true,
+    "health": "ok"
+  },
+  "decision_hotfix": {
+    "deployed_at_utc": "2026-10-08T07:32:05.401919+00:00",
+    "backup": "/opt/yinzheng-backups/pre-aliyun-decision-20261008T073203Z",
+    "provider": "aliyun",
+    "model": "decision-model-preview",
+    "files_verified": 6,
+    "health": "ok",
+    "protected_unchanged": true,
+    "credential_storage": "server private .env, mode 0600",
+    "old_openrouter_configuration_preserved_for_explicit_rollback": true
+  },
+  "rapidocr_release": {
+    "deployed_at_utc": "2026-10-08T08:04:37.221921+00:00",
+    "backup": "/opt/yinzheng-backups/pre-rapidocr-20261008T080435Z",
+    "backend_files": [
+      "app/ingest/pdf.py",
+      "app/ingest/ocr_models.py",
+      "app/ingest/ocr_layout.py",
+      "app/ingest/rapid_worker.py",
+      "app/ingest/orientation.yaml",
+      "requirements.txt"
+    ],
+    "protected_unchanged": true,
+    "health": "ok",
+    "engine": "rapidocr",
+    "versions": {
+      "rapidocr": "3.9.2",
+      "rapid-orientation": "0.0.11",
+      "onnxruntime": "1.30.0"
+    },
+    "nginx_upload_smoke": {
+      "mixed_pdf_docx_upload": "ok",
+      "ocr_page": 1,
+      "ocr_original_check_flag": true,
+      "ocr_engine": "rapidocr",
+      "ocr_rotation": 270,
+      "session_isolation": "ok",
+      "corrupt_pdf_status": 422,
+      "elapsed_s": 3.897,
+      "paid_model_calls": 0,
+      "test_session_deleted": true
+    },
+    "production_samples": 8,
+    "regression_passed": 82,
+    "regression_skipped": 1
+  },
+  "review_management_hotfix": {
+    "deployed_at_utc": "2026-10-08T11:22:14.474138+00:00",
+    "backup": "/opt/yinzheng-backups/pre-eight-issues-20261008T112213Z",
+    "backend_files": [
+      "app/jev/context_router.py"
+    ],
+    "frontend_files_verified": 0,
+    "health": "ok"
+  },
+  "document_formats_release": {
+    "deployed_at_utc": "2026-10-08T09:25:41.945906+00:00",
+    "backup": "/opt/yinzheng-backups/pre-document-formats-20261008T092540Z",
+    "files": [
+      "app/api/app.py",
+      "app/ingest/parser.py",
+      "app/ingest/pdf.py",
+      "app/ingest/docx_content.py",
+      "app/ingest/document_types.py",
+      "app/ingest/extra_formats.py",
+      "requirements.txt"
+    ],
+    "frontend_files_verified": 15,
+    "protected_unchanged": true,
+    "health": "ok",
+    "smoke": {
+      "mixed_upload_files": 8,
+      "each_file_has_text": true,
+      "word_regions_and_controls": "ok",
+      "word_image_ocr": "ok",
+      "renamed_content_type": "ok",
+      "legacy_doc_and_xls": "ok",
+      "type_correction_preserves_text": "ok",
+      "type_correction_without_session_token": 401,
+      "empty_file_in_mixed_batch": 422,
+      "paid_model_calls": 0,
+      "elapsed_s": 12.25,
+      "test_session_deleted": true
+    },
+    "candidate_samples": 17,
+    "regression_passed": 114,
+    "regression_skipped": 1,
+    "long_scan": {
+      "scope": "60 copies of one synthetic printed scan page, not diverse real dossier",
+      "pages": 60,
+      "all_pages_read": true,
+      "key_fields_on_every_page": true,
+      "elapsed_s": 220.772,
+      "materials": 540,
+      "file_bytes": 256593,
+      "pdf_sha256": "b4954901552f1ae9da7f3dbb2bb9bac7842f7d3b5998ec44297b9a9dd589b7e5",
+      "parser_sha256": "f31450b2886a5b6482d7919dd312d86472d0a00c9b551c52d7243e1aae9b0bdd"
+    }
+  },
+  "element_repair_hotfix": {
+    "deployed_at_utc": "2026-10-08T23:14:14.378835+00:00",
+    "backup": "/opt/yinzheng-backups/pre-element-repair-20261008T231413Z",
+    "backend_files": [
+      "app/agents/functional_builder.py"
+    ],
+    "frontend_files_verified": 0,
+    "health": "ok"
+  }
+}

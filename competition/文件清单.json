@@ -1,0 +1,215 @@
+{
+  "competition/CODEX交接提示词.md": {
+    "bytes": 8783,
+    "sha256": "195d0aa8d158e1e68180d1abc33096c860f79596c2597fb4d093c020ed6b6956"
+  },
+  "competition/前端素材/21st-prompts/1_Advanced_Stats_prompt.txt": {
+    "bytes": 19959,
+    "sha256": "f39acbd4a41cb1e848a9df705ab0b7dcc6462eb752079a2b7bd056834e308956"
+  },
+  "competition/前端素材/21st-prompts/2_Statistics_Card_10_prompt.txt": {
+    "bytes": 44198,
+    "sha256": "593b269895f2f1fc75ff1ff5373f29d5c3775b122504b15d68ed7a603b904b2b"
+  },
+  "competition/前端素材/21st-prompts/3_Statistics_Card_7_prompt.txt": {
+    "bytes": 35836,
+    "sha256": "1aeb49b6fbe4df2bb66cad81509e49c6def00eca775f89e2a9a20d9635cf0398"
+  },
+  "competition/前端素材/21st-prompts/4_Area_Chart_Analytics_Card_prompt.txt": {
+    "bytes": 25128,
+    "sha256": "fb185ae15205056eb96fae54acad327eb200eb6bf1d1ac4b065462e618dbd502"
+  },
+  "competition/前端素材/21st选型图墙.html": {
+    "bytes": 8625,
+    "sha256": "5e6d0a8fd02f906cc7da0b880b5c0be47182cd9a252b047a407ed9d553da44ec"
+  },
+  "competition/前端素材/hero-195/preview.html": {
+    "bytes": 8921,
+    "sha256": "5ee15dfa13491c955dd520c2e8826c9e99965396a9cbe0458c71e86033c4a1cd"
+  },
+  "competition/前端素材/hero-195/preview.png": {
+    "bytes": 193827,
+    "sha256": "3b39dae69c1fb49862f2cc8b02b24c6c261f4d2c287a48dfec7102fea6b6d4e6"
+  },
+  "competition/前端素材/hero-195/react/deps/border-beam.tsx": {
+    "bytes": 1510,
+    "sha256": "1b133832ed7f562663c0508dcf939411e778b66a61bca0cae153e26cfe7989a1"
+  },
+  "competition/前端素材/hero-195/react/deps/button.tsx": {
+    "bytes": 1837,
+    "sha256": "d88fa4cd3b449a408457386c63413a9217b0142bd0c1b9482fcb4c28b0854acb"
+  },
+  "competition/前端素材/hero-195/react/deps/card.tsx": {
+    "bytes": 1879,
+    "sha256": "44bba2588d42d870c19ca7c841ea4938a5e48e85b10bc35707bec3da5d51058e"
+  },
+  "competition/前端素材/hero-195/react/deps/dot-pattern.tsx": {
+    "bytes": 1043,
+    "sha256": "3229acf2c1e3cc67a3e07e9079a81ba9cdfc82191586bb91b6dab928b71abd09"
+  },
+  "competition/前端素材/hero-195/react/deps/input.tsx": {
+    "bytes": 845,
+    "sha256": "f4dcacaf3a55a424210aa94b3cfa28f4412e5a7861b419d02a3a7487b66616d4"
+  },
+  "competition/前端素材/hero-195/react/deps/label.tsx": {
+    "bytes": 725,
+    "sha256": "f220941fdf759153e4e3d2a686787f674a578eee2d5c618242c326e51020a033"
+  },
+  "competition/前端素材/hero-195/react/deps/tabs.tsx": {
+    "bytes": 1900,
+    "sha256": "15c2a36a12d3dc6613caf83a214b12baa2c693d51844b5cf12ed346e8ad66676"
+  },
+  "competition/前端素材/hero-195/react/hero-195-yinzheng.tsx": {
+    "bytes": 5307,
+    "sha256": "b6115a5fc67881245148acdfa53cc3ae177dd65a378389692e77a44ede9154cc"
+  },
+  "competition/前端素材/hero-195/react/hero-195.tsx": {
+    "bytes": 4230,
+    "sha256": "a24e57fe47638f77f50173c954fdf4912d52873fc30f89e3f07a575afc13997f"
+  },
+  "competition/前端素材/hero-195/react/theme.css": {
+    "bytes": 3184,
+    "sha256": "b48b9881984eda1746bab4f79cbb8a9ee80b119607ad209a8aeac320f2d7a5a8"
+  },
+  "competition/前端素材/hero-195/shot-events.png": {
+    "bytes": 133307,
+    "sha256": "ce0af1bc15a55b08a950e332d5acc5507c0f8fe801976f1b26b12d9a0061bfa8"
+  },
+  "competition/前端素材/hero-195/shot-findings.png": {
+    "bytes": 73044,
+    "sha256": "164cf09eb1f8270501fad4a6f86cc9cf3af8a2d7d1cc5323b6abbc561ebf5c26"
+  },
+  "competition/前端素材/hero-195/shot-full.png": {
+    "bytes": 856913,
+    "sha256": "364dd7d7dfad94b8bc390e5151537526195d432dca3972960de9b2f7cbc93ba5"
+  },
+  "competition/前端素材/hero-195/shot-source.png": {
+    "bytes": 144924,
+    "sha256": "2d5d2115c53508ffe21d2299eddf6e63acc70676e447e93eb1c267cd997a85ad"
+  },
+  "competition/前端素材/hero-195/site-index.html": {
+    "bytes": 9075,
+    "sha256": "dab95948674105edffcfe226e94beccb703025ec39e0979533e253a3f60a7e7e"
+  },
+  "competition/工作区AGENTS.md": {
+    "bytes": 4119,
+    "sha256": "adb95239c0c6bc0422772344b421f9c3ad07667783ea1201f0c07f79d0079920"
+  },
+  "competition/工作区README.md": {
+    "bytes": 6709,
+    "sha256": "28ef2c5b3a0e9deaa38d906f1fe6f83dab975d46fb8c39ae958af58efb21b602"
+  },
+  "competition/工作台截图_阅卷工作台.png": {
+    "bytes": 856913,
+    "sha256": "364dd7d7dfad94b8bc390e5151537526195d432dca3972960de9b2f7cbc93ba5"
+  },
+  "competition/报名材料/计算机应用大赛方案-OCR要点.md": {
+    "bytes": 3474,
+    "sha256": "441a54d4948c27f99b07dacf40ac503fa36a3a8799fe8dd23afaf2bbd895f7e7"
+  },
+  "competition/报名材料/附件1-大赛通知(含计算机应用大赛方案P14-P24).pdf": {
+    "bytes": 5770077,
+    "sha256": "0c7642427af2037633c4cf30acd4f711391cf631d1e9485129fe42e8e8a6cd52"
+  },
+  "competition/报名材料/附件2-1-计算机应用大赛报名表.xls": {
+    "bytes": 22528,
+    "sha256": "cdf2547250dc376887a574acee1b5ba563416d785809f46ed54afa7164a63c5e"
+  },
+  "competition/报名材料/附件2-2-报名指南(参赛者).docx": {
+    "bytes": 3099394,
+    "sha256": "fab799158ccf699d57f4283ef3a057ec0c959b91dc424aeebd0c484e9a5c8488"
+  },
+  "competition/答辩/答辩问答预案_学生队版.docx": {
+    "bytes": 44769,
+    "sha256": "de183a38bd504f7ffb4e70feeb52b61abdd4da12c05cd87a3c09e6a8286a06a3"
+  },
+  "competition/答辩/讲稿 符景源版11.12.docx": {
+    "bytes": 16587,
+    "sha256": "ec4b1845231f177e4a7b9cc5d799332c07efd869f716b56ebe25d3a04dce45fc"
+  },
+  "competition/解析测试_全合成/01_被害人陈述_全合成.docx": {
+    "bytes": 39294,
+    "sha256": "d3bda4d62081902bbf5bd392b8d12f42d18665280c2e5525c30b33ae4bd08176"
+  },
+  "competition/解析测试_全合成/02_证人询问笔录_全合成.docx": {
+    "bytes": 39277,
+    "sha256": "fe9240ad491be3d72ac531f982f73d027fe4d0e01e9469091ea37ac7ec230627"
+  },
+  "competition/解析测试_全合成/03_犯罪嫌疑人讯问笔录_全合成.docx": {
+    "bytes": 39301,
+    "sha256": "d52f31e03569613df1054084a54674f0d4df528d12d0e19bde2e188b650ef86d"
+  },
+  "competition/解析测试_全合成/04_电子数据提取笔录_全合成.docx": {
+    "bytes": 39296,
+    "sha256": "5a28d0e3cfee8b6956352c35f2fabbb069b9b5e17e3b647c15b110dbf0604cac"
+  },
+  "competition/解析测试_全合成/05_银行流水_全合成.docx": {
+    "bytes": 39003,
+    "sha256": "b46814b6ca05f5d03b278f8f001d8cb5471638425c10d7e7260cb2c8b15c959c"
+  },
+  "competition/解析测试_全合成/06_价格认定书_全合成.docx": {
+    "bytes": 39012,
+    "sha256": "7562f47c2d12346e7c7678bd878ce00a7964ca76c723f42fd7ba842d0ed64def"
+  },
+  "competition/送审/案例素材/刑事判决书-风格与模板.md": {
+    "bytes": 8098,
+    "sha256": "15d66f4ca6b64e7618f14f8126a11f4c868b5580ace1e03745c96d593267940f"
+  },
+  "competition/送审/案例素材/司法审计报告-风格与模板.md": {
+    "bytes": 6594,
+    "sha256": "454356bb7968cc9001286e4f17ccf06839c4ff64cd55a7fe05d05955ebb8bd73"
+  },
+  "competition/送审/案例素材/提取笔录-风格与模板.md": {
+    "bytes": 6623,
+    "sha256": "aa3e229b52849e112c62e249a524ef32ede23556a926898516f00bd25994df5c"
+  },
+  "competition/送审/案例素材/讯问笔录-风格与模板.md": {
+    "bytes": 7078,
+    "sha256": "ac581bfbaa138c368b500c2d49132ef82a798b7906c27a692586e1825452f2be"
+  },
+  "competition/送审/案例素材/起诉意见书-风格与模板.md": {
+    "bytes": 10271,
+    "sha256": "000fa15cb472f994e70892041aaa80ec4d1be45e479582c53f9fd94305d0aca7"
+  },
+  "competition/送审/资料卡-crime176-非吸.md": {
+    "bytes": 13027,
+    "sha256": "ead2a562e01deeabdcbd7961fc06c147b8eb97d4240d84d9307173a01670a3ce"
+  },
+  "competition/送审/资料卡-crime224-合同诈骗.md": {
+    "bytes": 13600,
+    "sha256": "08e3b5adf76b049405d4396048e7c79cc1daa15b9342d15ffaf6e39fe77d5e18"
+  },
+  "competition/送审/资料卡-crime266-诈骗-电诈适用.md": {
+    "bytes": 12815,
+    "sha256": "4d8b5c22adc57db701d89989662d0a7e73cd800df60027bcc55eaac316a16a23"
+  },
+  "competition/送审/送审说明.md": {
+    "bytes": 2901,
+    "sha256": "7377135d392a7258b8a45319a93a7261ba73dbd1da1c3fae48b8ef0627535284"
+  },
+  "competition/送审.zip": {
+    "bytes": 43390,
+    "sha256": "14997b381529c8612d272766dc3cd9d69d5d4e44467edee1bb7c427a9d9f3088"
+  },
+  "competition/项目资料/全员任务流程图.md": {
+    "bytes": 8573,
+    "sha256": "4d98580c2d7d07db816d7b00b4f0f06411077be2a2d9f84c4e8d9e6351a8a5c4"
+  },
+  "competition/项目资料/印证-项目架构详解.md": {
+    "bytes": 20190,
+    "sha256": "d3aa719c3c20de1090c35eefda9d9e3a18f5b69985a6659893f52949589a4956"
+  },
+  "competition/项目资料/四人分工与协作规范.md": {
+    "bytes": 12040,
+    "sha256": "5433ae85ac8f2f525e59c2296e65c45d2b9baae8d2b9acfb8e2bb6ffc17add47"
+  },
+  "competition/项目资料/队友AI分析简报-项目框架.md": {
+    "bytes": 15627,
+    "sha256": "5a5670da0ee3aee02d57182cdc34e0784f23088097437398f984850157a5a4af"
+  },
+  "Release/defense-final.pptx": {
+    "bytes": 99798832,
+    "sha256": "c07a0c44de631487209c8a5e3317b954502ef6301aa6004ff6cf7a0828dacec4",
+    "original_name": "印证_答辩PPT_终版 · 暖金讲解版(1).pptx"
+  }
+}

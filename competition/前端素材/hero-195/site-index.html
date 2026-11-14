@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>印证 · 刑事证据链智能案审与文书生成平台</title>
+<style>
+  /* ================================================
+     Hero 195 精简版 + 动画质感包
+     白底极简 · 流光描边主按钮 · 吸顶毛玻璃导航 ·
+     进场浮现 · 点阵纹理 · 鼠标柔光
+     ================================================ */
+  :root {
+    --fg: #0a0a0a;
+    --muted: #71717a;
+    --border: #e4e4e7;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { background: #fff; }
+  body {
+    color: var(--fg);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ---------- 进场动画 ---------- */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  /* ---------- 顶部导航栏（吸顶 + 滚动毛玻璃） ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    max-width: 1024px; margin: 0 auto; padding: 0 24px; height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: transparent;
+    transition: background .25s ease, box-shadow .25s ease;
+    animation: rise .7s cubic-bezier(.22,.61,.36,1) both;
+  }
+  .nav.scrolled {
+    background: rgba(255,255,255,.82);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    box-shadow: 0 1px 0 var(--border);
+  }
+  .nav-left { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 30px; height: 30px; border-radius: 8px; background: #b91c1c;
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 600; user-select: none;
+    box-shadow: 0 2px 8px rgba(185,28,28,.25);
+    transition: transform .25s cubic-bezier(.34,1.56,.64,1);
+  }
+  .nav-left:hover .logo-mark { transform: rotate(-8deg) scale(1.08); }
+  .brand { font-size: 17px; font-weight: 600; letter-spacing: .02em; }
+  .nav-links { display: flex; gap: 26px; }
+  .nav-links a {
+    color: var(--muted); font-size: 14px; text-decoration: none;
+    position: relative; padding: 4px 0;
+    transition: color .15s ease;
+  }
+  .nav-links a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 1.5px;
+    background: #111; border-radius: 1px;
+    transform: scaleX(0); transform-origin: center;
+    transition: transform .22s cubic-bezier(.22,.61,.36,1);
+  }
+  .nav-links a:hover { color: #111; }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  @media (max-width: 767px) { .nav-links { display: none; } }
+
+  /* ---------- 鼠标柔光层 ---------- */
+  .glow {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(460px circle at var(--mx, 50%) var(--my, 32%),
+                rgba(17,17,17,.05), transparent 70%);
+  }
+
+  /* ---------- 主体 ---------- */
+  .hero { position: relative; overflow: hidden; min-height: calc(100vh - 64px); display: flex; flex-direction: column; }
+  /* 点阵背景（DotPattern 组件同款规格：16px 网格 / r=1 / neutral-400 80%） */
+  .hero::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(circle, rgba(163,163,163,.8) 1px, transparent 1.5px);
+    background-size: 16px 16px;
+    -webkit-mask-image: radial-gradient(640px circle at 50% 44%, #000 0%, transparent 75%);
+    mask-image: radial-gradient(640px circle at 50% 44%, #000 0%, transparent 75%);
+  }
+
+  /* 两侧竖细线：上下淡出（原版签名元素） */
+  .hairline {
+    position: absolute; top: 0; bottom: 0; width: 1px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--border), transparent);
+  }
+  .hairline-l { left: 16px; }
+  .hairline-r { right: 16px; }
+  @media (min-width: 768px) { .hairline-l { left: 40px; } .hairline-r { right: 40px; } }
+
+  .hero-inner {
+    position: relative; z-index: 1;
+    flex: 1;
+    max-width: 1024px; width: 100%; margin: 0 auto; padding: 0 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+
+  h1 {
+    font-size: clamp(40px, 7.5vw, 72px);
+    font-weight: 600; line-height: 1.15; letter-spacing: -0.02em;
+    color: #111;
+    animation: rise .8s .08s cubic-bezier(.22,.61,.36,1) both;
+  }
+  /* 标题微光泽：暗色缓移渐变 */
+  h1 .sheen {
+    background: linear-gradient(100deg, #111 40%, #3f3f46 50%, #111 60%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: #111;
+    animation: sheen-move 7s ease-in-out infinite;
+  }
+  @keyframes sheen-move {
+    0%, 100% { background-position: 120% 0; }
+    50%      { background-position: -20% 0; }
+  }
+
+  .sub {
+    margin-top: 22px; color: var(--muted); font-size: 17px; max-width: 560px; line-height: 1.75;
+    animation: rise .8s .18s cubic-bezier(.22,.61,.36,1) both;
+  }
+
+  .cta-row {
+    margin-top: 34px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+    animation: rise .8s .28s cubic-bezier(.22,.61,.36,1) both;
+  }
+
+  /* ---------- 流光描边主按钮（原版 BorderBeam 同款动画） ---------- */
+  @property --angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+  @keyframes beam-spin { to { --angle: 360deg; } }
+  .beam-wrap {
+    position: relative; display: inline-flex; border-radius: 999px;
+    transition: transform .18s ease;
+  }
+  .beam-wrap:hover { transform: translateY(-1px); }
+  .cta-primary {
+    position: relative; z-index: 1;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #111; color: #fff; border: none; border-radius: 999px;
+    padding: 13px 30px; font-size: 15px; font-weight: 500; cursor: pointer;
+    transition: background .18s ease;
+  }
+  .beam-wrap:hover .cta-primary { background: #000; }
+  .beam-ring {
+    position: absolute; inset: -1.5px; z-index: 2; pointer-events: none;
+    border-radius: 999px; padding: 1.5px;
+    background: conic-gradient(from var(--angle, 0deg),
+      transparent 0 62%, #ffaa40 76%, #ffd28a 82%, #9c40ff 90%, transparent 97%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: beam-spin 5s linear infinite;
+  }
+  .cta-secondary {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; color: #111; border: 1px solid var(--border);
+    border-radius: 999px; padding: 13px 26px; font-size: 15px; cursor: pointer;
+    transition: border-color .18s ease, background .18s ease;
+  }
+  .cta-secondary:hover { border-color: #a1a1aa; background: #fafafa; }
+
+  .note {
+    position: relative; z-index: 1;
+    padding: 26px 0 30px; text-align: center;
+    font-size: 12px; color: #a1a1aa; letter-spacing: .04em;
+    animation: rise .8s .40s cubic-bezier(.22,.61,.36,1) both;
+  }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<header class="nav" id="nav">
+  <div class="nav-left">
+    <div class="logo-mark">印</div>
+    <span class="brand">印证</span>
+  </div>
+  <nav class="nav-links">
+    <a href="#">案件审查</a>
+    <a href="#">证据链核验</a>
+    <a href="#">时间线还原</a>
+    <a href="#">文书生成</a>
+  </nav>
+</header>
+<section class="hero">
+  <div class="hairline hairline-l"></div>
+  <div class="hairline hairline-r"></div>
+  <div class="hero-inner">
+    <h1>每一个结论，<br>都有<span class="sheen">据</span>可查。</h1>
+
+    <p class="sub">印证 · 刑事证据链智能案审与文书生成平台<br>证据链完整性审查 · 结论全量留痕 · 文书一键初稿</p>
+
+    <div class="cta-row">
+      <span class="beam-wrap">
+        <button class="cta-primary">进入工作台
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+        <i class="beam-ring" aria-hidden="true"></i>
+      </span>
+      <button class="cta-secondary">查看演示</button>
+    </div>
+  </div>
+
+  <p class="note">演示环境 · 数据为合成卷宗</p>
+</section>
+
+<script>
+  // 导航栏滚动毛玻璃
+  const nav = document.getElementById("nav");
+  addEventListener("scroll", () => {
+    nav.classList.toggle("scrolled", scrollY > 8);
+  }, { passive: true });
+
+  // 鼠标柔光跟随
+  addEventListener("mousemove", (e) => {
+    document.documentElement.style.setProperty("--mx", e.clientX + "px");
+    document.documentElement.style.setProperty("--my", e.clientY + "px");
+  }, { passive: true });
+</script>
+</body>
+</html>

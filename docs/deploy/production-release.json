@@ -1,0 +1,17 @@
+{
+  "commit": "b440d81b33178b86f054ef3954d82f39d1da0e52",
+  "branch": "fix/platform-review-release-20261008",
+  "repository": "https://gitee.com/vper4/yin-zeng",
+  "frontend_source": "web/official-site",
+  "frontend_bundle": "/assets/shell-4ChhuEbW.js",
+  "backend_files_verified": 51,
+  "frontend_files_verified": 15,
+  "public_api_matches_current_service": true,
+  "verified_at_utc": "2026-10-09T06:52:12.918279+00:00",
+  "nginx_request_body_limit_mib": 32,
+  "application_single_file_limit_mib": 10,
+  "application_batch_limit_mib": 25,
+  "nginx_config_sha256": "f71e98e6657f6d038255a7e0a4c0b7367382b5a3ecdd24eabb62050bb468f563",
+  "waiting_feedback": true,
+  "glm_element_repair": "functional-builder-v12-element-repair"
+}
