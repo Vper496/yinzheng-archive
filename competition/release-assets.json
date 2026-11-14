@@ -27,6 +27,10 @@
     "bytes": 14401974,
     "sha256": "54dfaa9d8a4ef212ad9f6de19a247e0b212eca6781d11cb72bd09876e6bce6b3"
   },
+  "source-gitee-branches.bundle": {
+    "bytes": 14407549,
+    "sha256": "323099a1026495512aa42b98ceccb5fc759dd87361f454453c71cb9a4a1bd231"
+  },
   "video-capture-frames-01.zip": {
     "bytes": 1600881033,
     "sha256": "c322cef53c74852b350df158eb612c992b51f6330104bad9590d0dba92794cc6"

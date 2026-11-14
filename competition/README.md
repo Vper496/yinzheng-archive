@@ -13,5 +13,6 @@
 - `defense-demo-v11-narrated.mp4` 来自 `印证-答辩演示版-v11-配音版.mp4`，2 分 30 秒，H.264/AAC。
 - `video-deliverables-versions.zip` 含其他成片、字幕、配音试听和样片帧。解到新目录的 `视频制作/交付/`。
 - `video-editable-*.zip` 含视频文档、Remotion 工程、制作脚本、合成卷宗、分镜、字体和音频等。各帧包 `video-capture-frames-*`、`video-promo2-frames-*`、`video-v10-capture-*`、`video-v10-film-live-*` 是制作过程中的大体积截图序列。从仓库旁建一个新工作目录，分别向同一目录解压，ZIP 内路径以 `视频制作/` 开头。先读里面的 `00-从这里开始.md` 与对应版本文档。旧渲染与录屏依赖 Playwright、浏览器、FFmpeg 及原工作机路径，需要按新环境调整。归档时使用 Playwright 1.60.0。v10/film 使用 Three.js 0.170.0，当地目录没有锁文件，恢复时可进入 v10/film 执行 `npm install --no-save --no-package-lock three@0.170.0`。promo2 和 remotion 各自保留 package-lock.json，可执行 npm ci。
+- `source-gitee-branches.bundle` 收录从 Gitee 读取的 27 条原项目分支，含最终演示方案、地点更正和影片制作记录。用 `git bundle list-heads source-gitee-branches.bundle` 查看其中的提交。
 - `engineering-research.tar.gz` 保存整改记录、评测工作副本、独立官网工作副本。持续开发用仓库内主分支源码。
 - 解压前核对 SHA-256。例 `gh release download club-archive-2026 -R Vper496/yinzheng-archive -p 'ocr-models.tar.gz' -p 'SHA256SUMS.txt'`。可用 `Get-FileHash -Algorithm SHA256` 或 `sha256sum` 核对下载文件。
