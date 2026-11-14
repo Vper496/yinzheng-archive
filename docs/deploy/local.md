@@ -18,6 +18,7 @@ Windows PowerShell：
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:PYTHONUTF8 = '1'
 $env:YINZHENG_FORCE_MOCK = '1'
 .\.venv\Scripts\python.exe -m app.api
 ```
@@ -40,6 +41,7 @@ npm run dev -- --host 127.0.0.1
 
 - Word、文本 PDF、表格和扫描材料的支持范围以 `app/ingest/` 与 `tests/test_document_formats.py` 为准。先用 [比赛合成附件](../../competition/解析测试_全合成/) 测试上传。
 - 对于扫描件，优先下载归档的 `ocr-models.tar.gz`，在仓库根解压得到 `models/rapidocr-3.9.2/`，执行 `python -m app.ingest.ocr_models` 校验四个文件。也可运行 `python -m app.ingest.ocr_models --download` 从上游取回固定版本。Linux 需要 `libgl1` 和对应 GLib 运行库，旧版 `.doc` 转换需要 LibreOffice。
+- Windows 用 PowerShell 启动时保留 `$env:PYTHONUTF8 = '1'`。旧交付版的 OCR 子进程在 Windows 中文本地编码下会输出 GBK，主进程读取 JSON 时需要 UTF-8。
 - 单文件 10 MiB，单批 25 MiB，最多 20 个文件，解析后总文本最多 1,000,000 字符。匿名卷宗的会话口令随请求头发送。退出页面前记录或清除自己的测试会话。
 
 ## 4. 回归检查

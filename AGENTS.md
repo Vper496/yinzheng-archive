@@ -6,6 +6,7 @@
 - 先读根 README、docs/deploy/local.md 和相关目录说明。下文人员分工、比赛时点与历史审批作为原参赛记录，社团复用时由当前维护者负责评审和发布。
 - 当前比赛界面在 web/official-site，使用 React、Vite 和 npm。下文 Vue 无构建链说明适用于旧 web/index.html。后端单独启动时打开根页会看到旧工作台，比赛界面应打开 Vite 或 Nginx 提供的 /shell.html。
 - 验证健康使用 /api/v1/health。旧 Ubuntu 的 Python 3.12 环境由 uv 安装，没有 pip，枚举依赖可用 importlib.metadata。Windows 本机重建 favicon.svg 可能只差换行，核对部署版本同时比较文件内容。
+- Windows 运行真实 OCR 前启用 PYTHONUTF8=1。比赛版的 OCR 子进程在中文 Windows 默认输出 GBK，主进程据 UTF-8 读取 JSON 会失败。使用归档权重及 UTF-8 模式已复跑中文扫描件。
 - 保留 Mock 待核标记、原文引用校验和会话隔离。密钥以及生产运行库、匿名上传均为单独的所有者资料。开发与新比赛使用合成样例和新配置。
 - 全量测试基线和实测范围见 docs/deploy/archive-verification.md。新工作遇到失败，先用同一依赖与配置对照原版本，再判断是旧失败还是本次回归。
 
