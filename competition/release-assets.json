@@ -71,9 +71,25 @@
     "bytes": 265753878,
     "sha256": "6a6b24e10110afefad4e4c679feb618fb9a5713dad924152b77cad531258e915"
   },
-  "video-v10-film-live-01.zip": {
-    "bytes": 1600754953,
-    "sha256": "67034e8d73316c866d6e7fdc6f9b5011cf7e8fd89302b43eb11e9d852e50125e"
+  "video-v10-film-live-01-part-01.zip": {
+    "bytes": 400073908,
+    "sha256": "1fe1d2fe6cee91ac8e55df827998b79004626c4ca273054f4fe95ad8cca15783"
+  },
+  "video-v10-film-live-01-part-02.zip": {
+    "bytes": 400049079,
+    "sha256": "66fc3855656007e7dd88bc38c7f14befafacdb8c35845c0a862f6ccb7173048e"
+  },
+  "video-v10-film-live-01-part-03.zip": {
+    "bytes": 399904678,
+    "sha256": "4c402dcbf183ec98dc407d0ceff84d2c0464e6ba15b50e58b6be5b5efd5d1fd3"
+  },
+  "video-v10-film-live-01-part-04.zip": {
+    "bytes": 400061086,
+    "sha256": "9d3ff4c9fa8f963970ff6fce7202e7567fa8138b4f6b55776c00169c481dce03"
+  },
+  "video-v10-film-live-01-part-05.zip": {
+    "bytes": 666290,
+    "sha256": "d49758f8804dfb4874f1c5fd47e756965f4a1762241f19c8ee8371cdb111207a"
   },
   "video-v10-film-live-02.zip": {
     "bytes": 440978411,
