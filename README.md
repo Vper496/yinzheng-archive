@@ -6,6 +6,8 @@
 
 ## 克隆与接手
 
+社团成员用这个私库和 Release 附件就能从空库启动、修改和部署印证。合成卷宗、规则和比赛前端都随源码提供，扫描件 OCR 权重可从 Release 下载。原服务器的运行记录与访客上传文件由所有者单独保管，仅在恢复旧站历史时使用。
+
 先确认 GitHub 账号已有私库读取权限。在终端运行：
 
 ```sh
@@ -35,4 +37,4 @@ cd yinzheng-archive
 | 样例、规则、回归用例 | [data/](data/) · [tests/](tests/) |
 | 决定、AI 使用记录、比赛版本证据 | [docs/decisions.md](docs/decisions.md) · [docs/ai-usage.md](docs/ai-usage.md) · [docs/releases/](docs/releases/) · [归档核验](docs/deploy/archive-verification.md) |
 
-新工作从 `main` 建分支。历史团队任务、终止日期及原服务器地址供追溯。源码原有提交历史保留在 Git 中，本机原有分支和工作树提交可从 Release 下载 `source-all-original-refs.bundle`。Gitee 关档时的 27 条分支另存 `source-gitee-branches.bundle`，含最终演示方案与答辩地点更正。GitHub 收录可用于社团复用的合成案例、工程资料和带来源的比赛文件。旧运行数据库与匿名上传材料是单独的本机备份。新部署使用空运行库和新密钥。
+新工作从 `main` 建分支。历史团队任务、终止日期及原服务器地址供追溯。源码原有提交历史保留在 Git 中，本机原有分支和工作树提交可从 Release 下载 `source-all-original-refs.bundle`。Gitee 关档时的 27 条分支另存 `source-gitee-branches.bundle`，含最终演示方案与答辩地点更正。新部署使用空运行库和新密钥。
